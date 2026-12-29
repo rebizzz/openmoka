@@ -2255,6 +2255,7 @@ dependencies = [
  "enigo",
  "evdev",
  "gdk",
+ "gdkwayland-sys",
  "gtk",
  "libloading 0.8.9",
  "rfd",
@@ -2263,6 +2264,9 @@ dependencies = [
  "serde_json",
  "tauri",
  "tauri-build",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-protocols",
  "windows 0.58.0",
  "x11rb",
 ]

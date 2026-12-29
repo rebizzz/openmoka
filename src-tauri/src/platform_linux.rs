@@ -119,6 +119,28 @@ fn monitor_logical_bounds(win: &WebviewWindow) -> Option<(f64, f64)> {
     None
 }
 
+pub(crate) fn monitor_max_margins(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) -> (i32, i32) {
+    let (cw, ch) = {
+        let s = state.lock().unwrap();
+        cat_window_dims(&s.setting_str("size", "medium"))
+    };
+    match monitor_logical_bounds(win) {
+        Some((sw, sh)) => ((sw - cw).max(0.0).round() as i32, (sh - ch).max(0.0).round() as i32),
+        None => (1200, 650),
+    }
+}
+
+pub(crate) fn apply_layer_margins_sync(win: &WebviewWindow, mr: i32, mb: i32) {
+    if let Some(ls) = layer_shell() {
+        if let Some(ptr) = gtk_win_ptr(win) {
+            unsafe {
+                (ls.set_margin)(ptr, EDGE_RIGHT, mr);
+                (ls.set_margin)(ptr, EDGE_BOTTOM, mb);
+            }
+        }
+    }
+}
+
 fn clamp_margins_to_monitor(
     win: &WebviewWindow,
     state: &Arc<Mutex<AppState>>,
@@ -129,10 +151,7 @@ fn clamp_margins_to_monitor(
         let (w, h) = cat_window_dims(&s.setting_str("size", "medium"));
         (w, h, s.desktop.cat_margin_right, s.desktop.cat_margin_bottom)
     };
-    let (max_mr, max_mb) = match monitor_logical_bounds(win) {
-        Some((sw, sh)) => ((sw - cw).max(0.0).round() as i32, (sh - ch).max(0.0).round() as i32),
-        None => (1200, 650),
-    };
+    let (max_mr, max_mb) = monitor_max_margins(win, state);
     let cmr = mr.clamp(0, max_mr);
     let cmb = mb.clamp(0, max_mb);
     if cmr != mr || cmb != mb {
@@ -171,6 +190,7 @@ pub fn setup_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
                 (ls.set_margin)(ptr, EDGE_RIGHT, mr);
                 (ls.set_margin)(ptr, EDGE_BOTTOM, mb);
             }
+            crate::wayland_drag::init();
             return;
         }
     }
@@ -346,7 +366,7 @@ pub fn compact_cat(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
 }
 
 pub fn drag_delta(win: &WebviewWindow, state: &Arc<Mutex<AppState>>, dx: i32, dy: i32) {
-    if !is_layer_shell_active() {
+    if !is_layer_shell_active() || crate::wayland_drag::is_dragging_natively() {
         return;
     }
     let step_x = dx.clamp(-140, 140);
@@ -359,20 +379,21 @@ pub fn drag_delta(win: &WebviewWindow, state: &Arc<Mutex<AppState>>, dx: i32, dy
     let (nr, nb, _, _) = clamp_margins_to_monitor(win, state, false);
     let wc = win.clone();
     let _ = win.run_on_main_thread(move || {
-        if let Some(ls) = layer_shell() {
-            if let Some(ptr) = gtk_win_ptr(&wc) {
-                unsafe {
-                    (ls.set_margin)(ptr, EDGE_RIGHT, nr);
-                    (ls.set_margin)(ptr, EDGE_BOTTOM, nb);
-                }
-            }
-        }
+        apply_layer_margins_sync(&wc, nr, nb);
     });
 }
 
-pub fn start_drag(win: &WebviewWindow, _state: &Arc<Mutex<AppState>>) {
-    if !is_layer_shell_active() {
-        let _ = win.start_dragging();
+pub fn start_drag(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
+    if is_layer_shell_active() {
+        crate::wayland_drag::start_drag(win, state);
+        return;
+    }
+    let _ = win.start_dragging();
+}
+
+pub fn stop_drag(win: &WebviewWindow) {
+    if is_layer_shell_active() {
+        crate::wayland_drag::stop_drag(win);
     }
 }
 

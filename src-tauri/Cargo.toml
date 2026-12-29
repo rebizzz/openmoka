@@ -30,6 +30,10 @@ x11rb = { version = "0.13", features = ["record", "xinput", "xtest"] }
 libloading = "0.8"
 gtk = "0.19"
 gdk = "0.19"
+gdkwayland-sys = "0.19"
+wayland-client = { version = "0.31", features = ["system"] }
+wayland-backend = { version = "0.3", features = ["client_system"] }
+wayland-protocols = { version = "0.32", features = ["client", "unstable"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 windows = { version = "0.58", features = [

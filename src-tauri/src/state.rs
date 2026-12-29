@@ -898,12 +898,15 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Val
                     s.save_store();
                 }
             }
-            if on {
-                if let Some(win) = app.get_webview_window("cat") {
+            if let Some(win) = app.get_webview_window("cat") {
+                if on {
                     #[cfg(target_os = "linux")]
                     crate::platform_linux::start_drag(&win, state);
                     #[cfg(not(target_os = "linux"))]
                     let _ = win.start_dragging();
+                } else {
+                    #[cfg(target_os = "linux")]
+                    crate::platform_linux::stop_drag(&win);
                 }
             }
         }

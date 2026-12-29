@@ -80,6 +80,17 @@ fn emit_scroll(app: &AppHandle, dir: i32) {
     crate::eval_cat(app, &js);
 }
 
+pub fn is_evdev_active() -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        linux::EVDEV_ACTIVE.load(Ordering::Relaxed)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        true
+    }
+}
+
 pub fn start_monitors(app: AppHandle, state: Arc<Mutex<AppState>>) {
     #[cfg(target_os = "linux")]
     linux::start(app, state);
@@ -100,7 +111,7 @@ mod linux {
     use x11rb::protocol::record::{self, ConnectionExt as RecordExt};
     use x11rb::protocol::xproto::ConnectionExt as XprotoExt;
 
-    static EVDEV_ACTIVE: AtomicBool = AtomicBool::new(false);
+    pub static EVDEV_ACTIVE: AtomicBool = AtomicBool::new(false);
 
     pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
         start_evdev(app.clone(), state.clone());

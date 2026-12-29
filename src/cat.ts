@@ -994,29 +994,27 @@
     applySetting(S.mode === 'focus' ? 'focus' : S.mode === 'short' ? 'short' : 'long', next);
   });
 
-  const dampenStep = (delta: number) => {
-    if (delta === 0) return 0;
-    const scaled = Math.round(delta * 0.75);
-    return scaled !== 0 ? scaled : Math.sign(delta);
-  };
-  let lastDragSentAt = 0;
+  let dragRaf = 0;
+  let pendingDragDx = 0;
+  let pendingDragDy = 0;
   const sendDragDelta = (rawDx: number, rawDy: number) => {
-    const now = performance.now();
-    // Gate Wayland dragDelta updates until the compositor has committed the surface margin move.
-    if (now - lastDragSentAt < 38) return;
-    const dx = dampenStep(rawDx);
-    const dy = dampenStep(rawDy);
-    if (dx !== 0 || dy !== 0) {
-      lastDragSentAt = now;
-      native({ type: 'dragDelta', dx, dy });
-    }
+    pendingDragDx = Math.round(rawDx);
+    pendingDragDy = Math.round(rawDy);
+    if (dragRaf) return;
+    dragRaf = requestAnimationFrame(() => {
+      dragRaf = 0;
+      if (!lifted) return;
+      if (pendingDragDx !== 0 || pendingDragDy !== 0) {
+        native({ type: 'dragDelta', dx: pendingDragDx, dy: pendingDragDy });
+      }
+    });
   };
 
   catEl.addEventListener('pointerdown', (e) => {
     if ((e.target as HTMLElement).closest('#tomato')) return;
     const startX = e.clientX;
     const startY = e.clientY;
-    lastDragSentAt = 0;
+    pendingDragDx = pendingDragDy = 0;
     try {
       catEl.setPointerCapture(e.pointerId);
     } catch {}
@@ -1051,7 +1049,7 @@
     lifted = true;
     const startX = e.clientX;
     const startY = e.clientY;
-    lastDragSentAt = 0;
+    pendingDragDx = pendingDragDy = 0;
     try {
       $('time').setPointerCapture(e.pointerId);
     } catch {}

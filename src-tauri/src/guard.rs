@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Manager};
 
-use crate::input::{recent_scroll_burst, reset_scroll_burst};
+use crate::input::{is_evdev_active, recent_scroll_burst, reset_scroll_burst};
 use crate::state::AppState;
 
 static SWATTING: AtomicBool = AtomicBool::new(false);
@@ -240,6 +240,7 @@ fn coat_vars(coat: &str) -> &'static str {
 pub fn start_guard_loop(app: AppHandle, state: Arc<Mutex<AppState>>) {
     std::thread::spawn(move || {
         let mut warned_at: Option<std::time::Instant> = None;
+        let mut dwell_ticks: u32 = 0;
 
         loop {
             std::thread::sleep(std::time::Duration::from_millis(700));
@@ -287,23 +288,42 @@ pub fn start_guard_loop(app: AppHandle, state: Arc<Mutex<AppState>>) {
             };
 
             if !running_focus || !guard_on || SWATTING.load(Ordering::Relaxed) {
-                continue;
-            }
-
-            if recent_scroll_burst() < 4 {
-                warned_at = None;
+                dwell_ticks = 0;
                 continue;
             }
 
             let Some((app_id, title)) = active_browser_title() else {
+                dwell_ticks = 0;
+                warned_at = None;
                 continue;
             };
             if !matches_distraction(&app_id, &title, &sites) {
+                dwell_ticks = 0;
                 warned_at = None;
                 continue;
             }
 
+            let scrolling = recent_scroll_burst() >= 4;
+            if !scrolling {
+                // When native Wayland prevents /dev/input scroll tracking, fall back to active-tab dwell.
+                let wayland_no_evdev = !is_evdev_active()
+                    && std::env::var("WAYLAND_DISPLAY")
+                        .map(|v| !v.is_empty())
+                        .unwrap_or(false);
+                if !wayland_no_evdev {
+                    dwell_ticks = 0;
+                    warned_at = None;
+                    continue;
+                }
+                dwell_ticks = dwell_ticks.saturating_add(1);
+                let needed = if style == "strict" { 3 } else { 6 };
+                if dwell_ticks < needed {
+                    continue;
+                }
+            }
+
             if style == "gentle" {
+                dwell_ticks = 0;
                 reset_scroll_burst();
                 crate::eval_cat(&app, "window.PC && PC.swat('nono');");
                 continue;
@@ -313,6 +333,7 @@ pub fn start_guard_loop(app: AppHandle, state: Arc<Mutex<AppState>>) {
                 match warned_at {
                     None => {
                         warned_at = Some(std::time::Instant::now());
+                        dwell_ticks = 0;
                         reset_scroll_burst();
                         crate::eval_cat(&app, "window.PC && PC.swat('nono');");
                         continue;
@@ -324,6 +345,7 @@ pub fn start_guard_loop(app: AppHandle, state: Arc<Mutex<AppState>>) {
                 }
             }
 
+            dwell_ticks = 0;
             warned_at = None;
             reset_scroll_burst();
             trigger_swat(&app, &state, &coat);

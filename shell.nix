@@ -19,6 +19,8 @@ pkgs.mkShell {
     libx11
     libxtst
     libxi
+    wtype
+    xdotool
     glib
     gdk-pixbuf
     cairo
