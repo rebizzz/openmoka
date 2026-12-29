@@ -17,6 +17,7 @@
     <radialGradient id="gIris" cx="50%" cy="72%" r="60%"><stop offset="0" style="stop-color:var(--c-iris-light)"/><stop offset=".75" style="stop-color:var(--c-iris)"/></radialGradient>
     <radialGradient id="gShadeDark"><stop offset="0" stop-color="#000" stop-opacity=".42"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
     <radialGradient id="gShadeLight"><stop offset="0" stop-color="#FFF" stop-opacity=".22"/><stop offset="1" stop-color="#FFF" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gClockCream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF6EC"/><stop offset="1" stop-color="#E7DDCB"/></linearGradient>
     <pattern id="furTex" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M2 3l1 3M8 2l-1 4M5 8l1 3M10 9l-1 2" stroke="#fff" stroke-opacity=".06" stroke-width="1" stroke-linecap="round"/></pattern>
 
     <g id="beret" transform="rotate(-9 151 46)"><path d="M117 47Q108 38 120 31Q133 21 154 24Q178 23 184 36Q188 43 178 46L174 51Q148 46 123 53Z" fill="#bf574a" stroke="#733f36" stroke-width="1.8"/><path d="M149 25q-3-8 2-10" fill="none" stroke="#733f36" stroke-width="4" stroke-linecap="round"/></g>
@@ -67,7 +68,7 @@
           </mask>
         </defs>
         <ellipse cx="160" cy="285" rx="140" ry="20" fill="url(#gSoftShadow)" opacity=".28"/>
-        <g id="catG">
+        <g id="catG" class="catLayer">
           <g id="tail"><path id="tailShape" class="fur tex" style="fill:var(--c-tail)"/></g>
           <g id="bodyG" class="pattable">
             <path id="desk-body" class="fur tex rough" data-amp="1" data-tufts="sides:9" data-seed="3" style="fill:var(--c-coat)"
@@ -77,8 +78,14 @@
               <path fill="var(--patch-warm)" d="M83 169Q120 153 129 176T117 219Q95 240 88 218Z"/>
               <path fill="var(--patch-dark)" d="M176 223Q174 199 203 190T242 225L221 267Q177 254 176 223Z"/>
             </g>
+            <ellipse cx="146" cy="176" rx="22" ry="42" fill="url(#gShadeLight)"/>
+            <path class="fur tex rough" data-amp=".7" data-tufts="thigh:3" data-seed="5" style="fill:var(--c-coat)"
+              d="M204 202 C 221 202, 234 219, 234 240 C 234 261, 221 278, 204 278 C 187 278, 174 261, 174 240 C 174 219, 187 202, 204 202 Z"/>
             <path class="rough tex" data-amp=".9" data-tufts="chest:6" data-seed="7" style="fill:var(--c-belly)"
-              d="M160 144 C 178 144, 187 170, 189 200 C 191 224, 182 246, 160 246 C 138 246, 129 224, 131 200 C 133 170, 142 144, 160 144 Z"/>
+              d="M146 150 C 152 140, 170 140, 176 150 C 180 176, 172 196, 161 206 C 150 196, 142 176, 146 150 Z"/>
+            <g fill="none" style="stroke:var(--c-stripe);opacity:var(--c-stripe-o)" stroke-width="5" stroke-linecap="round">
+              <path class="rough-open" d="M104 196 q12 2 18 -6"/><path class="rough-open" d="M102 218 q12 2 18 -6"/><path class="rough-open" d="M226 214 q-12 2 -18 -6"/>
+            </g>
             <g class="acc-neck" mask="url(#deskNeckOpening)"></g>
           </g>
           <g id="head" class="pattable">
@@ -131,20 +138,20 @@
           </g>
         </g>
 
-        <g id="keyboard">
+        <g id="keyboard" class="catLayer">
           <path id="kbEdge" fill="url(#gKbEdge)"/>
           <path id="kbBase" fill="url(#gKb)" stroke="#555059" stroke-width=".6"/>
           <g id="keys"></g>
         </g>
 
-        <g id="pad" transform="translate(34 280)">
+        <g id="pad" class="catLayer" transform="translate(34 280)">
           <ellipse cx="0" cy="7" rx="26" ry="9" fill="#B83E2C"/>
           <ellipse cx="0" cy="4" rx="26" ry="9" fill="#E2553F"/>
           <ellipse cx="-10" cy="1" rx="8" ry="2.4" fill="#FFFFFF" opacity=".22"/>
           <path d="M-24 0 C-22 -5 -17 -6 -14 -3 C-17 0 -21 1 -24 0Z" fill="#3F8C4D"/>
         </g>
 
-        <g id="mouse" transform="translate(34 275)">
+        <g id="mouse" class="catLayer" transform="translate(34 275)">
           <ellipse cx="1.5" cy="8" rx="10.6" ry="5.1" fill="#55291D" opacity=".22"/>
           <g transform="rotate(8)">
             <path id="mouseBase" d="M0 -11 C6 -11 9.5 -6 10 .8 C11 9 7.5 13.3 .5 13.3 C-6 13.3 -10.5 9.6 -10 2 C-9.5 -5 -6 -11 0 -11Z" fill="#9C9185"/>
@@ -159,12 +166,13 @@
           </g>
         </g>
 
-        <g id="tomato" transform="translate(260 0)" role="button">
+        <g id="tomato" class="catLayer" transform="translate(260 0)" role="button">
           <ellipse cx="28" cy="290" rx="30" ry="10.6" fill="url(#gSoftShadow)" opacity=".22"/>
           <g id="tomatoBody">
             <g transform="translate(0 249)">
               <g id="clockExtra"></g>
-              <rect id="tomatoSkin" x="1" y="4" width="54" height="34" rx="7" fill="#F3ECDF" stroke="#BFB3A0" stroke-width=".8"/>
+              <rect id="tomatoSkin" x="1" y="4" width="54" height="34" rx="7" fill="url(#gClockCream)" stroke="#BFB3A0" stroke-width=".8"/>
+              <path d="M6 6.4 H50" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>
               <rect id="clockLcd" x="6" y="9" width="44" height="18" rx="3" fill="#B9C4A4" stroke="#8E9A7C" stroke-width=".8"/>
               <text id="clockText" x="28" y="23" text-anchor="middle" font-family="ui-rounded, Nunito, system-ui, sans-serif" font-weight="800" font-size="12.5" fill="#2F3A2A" style="font-variant-numeric:tabular-nums">25:00</text>
               <rect id="clockTrack" x="6" y="31" width="44" height="3" rx="1.5" fill="#DCD2C0"/>

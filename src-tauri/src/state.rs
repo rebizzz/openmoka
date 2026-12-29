@@ -776,7 +776,8 @@ fn check_input_access() -> bool {
                 }
             }
         }
-        std::env::var("DISPLAY").map(|d| !d.is_empty()).unwrap_or(false)
+        let wayland = std::env::var("WAYLAND_DISPLAY").map(|d| !d.is_empty()).unwrap_or(false);
+        !wayland && std::env::var("DISPLAY").map(|d| !d.is_empty()).unwrap_or(false)
     }
     #[cfg(not(target_os = "linux"))]
     {
@@ -822,6 +823,9 @@ pub fn push_panel_render(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
 pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Value) {
     let msg_type = msg.get("type").and_then(|v| v.as_str()).unwrap_or("");
     match msg_type {
+        "log" => {
+            eprintln!("[js-log] {}", msg);
+        }
         "state" => {
             {
                 let mut s = state.lock().unwrap();

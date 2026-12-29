@@ -221,14 +221,16 @@
     root.setProperty('--c-stripe-o', c.stripeO);
     root.setProperty('--c-sheen', c.sheen);
 
+    document.documentElement.dataset.coat = k;
+    document.documentElement.dataset.cursor = 'mochi';
     document.documentElement.classList.toggle('longhair', k === 'longhair');
     document.documentElement.classList.toggle('patched', k === 'calico' || k === 'tortoiseshell');
     if (k === 'calico') {
-      root.setProperty('--patch-warm', '#E58A3A');
-      root.setProperty('--patch-dark', '#252228');
+      root.setProperty('--patch-warm', '#D18B4D');
+      root.setProperty('--patch-dark', '#30282B');
     } else if (k === 'tortoiseshell') {
-      root.setProperty('--patch-warm', '#D8823A');
-      root.setProperty('--patch-dark', '#5D3C27');
+      root.setProperty('--patch-warm', '#B87545');
+      root.setProperty('--patch-dark', '#885339');
     }
   }
 
@@ -271,7 +273,7 @@
     }
 
     const ck = DESK.clock[settings.clock];
-    $('tomatoSkin').setAttribute('fill', ck ? ck[0][0] : '#F3ECDF');
+    $('tomatoSkin').setAttribute('fill', ck ? ck[0][0] : 'url(#gClockCream)');
     $('tomatoSkin').setAttribute('stroke', ck ? ck[1] : '#BFB3A0');
     $('clockLcd').setAttribute('fill', ck ? ck[2] : '#B9C4A4');
     $('clockText').setAttribute('fill', ck ? ck[3] : '#2F3A2A');
@@ -958,7 +960,6 @@
     applySetting(S.mode === 'focus' ? 'focus' : S.mode === 'short' ? 'short' : 'long', mins);
   });
   // Patting / dragging the cat
-  let dragLast = { x: 0, y: 0 };
   const releaseDragAndPat = () => {
     wind = null;
     if (lifted) {
@@ -997,7 +998,6 @@
     if ((e.target as HTMLElement).closest('#tomato')) return;
     const startX = e.clientX;
     const startY = e.clientY;
-    dragLast = { x: e.clientX, y: e.clientY };
     try {
       catEl.setPointerCapture(e.pointerId);
     } catch {}
@@ -1016,10 +1016,9 @@
         native({ type: 'drag', on: true });
       }
       if (lifted) {
-        const dx = Math.round(ev.clientX - dragLast.x);
-        const dy = Math.round(ev.clientY - dragLast.y);
+        const dx = Math.round(ev.clientX - startX);
+        const dy = Math.round(ev.clientY - startY);
         if (dx !== 0 || dy !== 0) {
-          dragLast = { x: ev.clientX, y: ev.clientY };
           native({ type: 'dragDelta', dx, dy });
         }
       }
@@ -1035,7 +1034,8 @@
 
   $('time').addEventListener('pointerdown', (e) => {
     lifted = true;
-    dragLast = { x: e.clientX, y: e.clientY };
+    const startX = e.clientX;
+    const startY = e.clientY;
     try {
       $('time').setPointerCapture(e.pointerId);
     } catch {}
@@ -1043,10 +1043,9 @@
     native({ type: 'drag', on: true });
     const onMove = (ev: PointerEvent) => {
       if (!lifted) return;
-      const dx = Math.round(ev.clientX - dragLast.x);
-      const dy = Math.round(ev.clientY - dragLast.y);
+      const dx = Math.round(ev.clientX - startX);
+      const dy = Math.round(ev.clientY - startY);
       if (dx !== 0 || dy !== 0) {
-        dragLast = { x: ev.clientX, y: ev.clientY };
         native({ type: 'dragDelta', dx, dy });
       }
     };

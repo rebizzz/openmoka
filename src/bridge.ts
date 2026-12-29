@@ -15,6 +15,13 @@
     }
   };
 
+  window.addEventListener('error', (ev) => {
+    post('pc_message')({ type: 'log', level: 'error', msg: String(ev.message || ev.error) });
+  });
+  window.addEventListener('unhandledrejection', (ev) => {
+    post('pc_message')({ type: 'log', level: 'rejection', msg: String(ev.reason) });
+  });
+
   window.webkit = {
     messageHandlers: {
       pc: { postMessage: post('pc_message') },

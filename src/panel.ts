@@ -163,7 +163,7 @@
     ['Evening fields', { paddy: 50, grass: 25 }],
   ];
 
-  let page = 'timer';
+  let page = new URLSearchParams(location.search).get('page') || 'timer';
   let model: any[] = [];
   let history: Record<string, any> = {};
   let info: Record<string, any> = {};
@@ -306,6 +306,10 @@
     const reset = find('Reset');
     const skip = find('Skip to');
     const sw = find('Switch to');
+    const activeCoatName = find('Coat')?.it.sub.find((o) => o.on)?.t || '';
+    const activeCoat = COAT_IMG[activeCoatName] || 'cat';
+    document.documentElement.dataset.coat = activeCoat === 'cat' ? 'black' : activeCoat;
+    document.documentElement.dataset.cursor = 'mochi';
     let h = '';
 
     if (page === 'timer') {

@@ -98,7 +98,12 @@ pub fn open_panel(app: &AppHandle, state: &Arc<Mutex<AppState>>, focus: Option<&
         s.pending_panel_focus = focus_owned;
     }
 
-    let builder = WebviewWindowBuilder::new(app, "panel", WebviewUrl::App("panel.html".into()))
+    let panel_url = match std::env::var("MOKA_PANEL_PAGE") {
+        Ok(p) if !p.is_empty() => format!("panel.html?page={p}"),
+        _ => "panel.html".to_string(),
+    };
+
+    let builder = WebviewWindowBuilder::new(app, "panel", WebviewUrl::App(panel_url.into()))
         .title("MokaTaps")
         .inner_size(900.0, 650.0)
         .min_inner_size(740.0, 520.0)
@@ -134,6 +139,9 @@ pub fn run() {
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
+
+            #[cfg(target_os = "linux")]
+            platform_linux::fix_wayland_dpi();
 
             let audio_tx = audio::spawn_audio_thread(&handle);
             {
@@ -201,6 +209,10 @@ pub fn run() {
             tray::setup_tray(&handle, &app_state);
             input::start_monitors(handle.clone(), app_state.clone());
             guard::start_guard_loop(handle.clone(), app_state.clone());
+
+            if std::env::args().any(|a| a == "--panel") || std::env::var("MOKA_OPEN_PANEL").is_ok() {
+                open_panel(&handle, &app_state, None);
+            }
 
             Ok(())
         })

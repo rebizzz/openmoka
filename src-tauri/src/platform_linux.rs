@@ -88,7 +88,21 @@ fn gtk_win_ptr(win: &WebviewWindow) -> Option<*mut c_void> {
     Some(ptr as *mut c_void)
 }
 
+pub fn fix_wayland_dpi() {
+    if let Some(screen) = gdk::Screen::default() {
+        if screen.resolution() <= 0.0 {
+            screen.set_resolution(96.0);
+        }
+    }
+    if let Some(settings) = gtk::Settings::default() {
+        if settings.gtk_xft_dpi() <= 0 {
+            settings.set_gtk_xft_dpi(96 * 1024);
+        }
+    }
+}
+
 pub fn setup_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
+    fix_wayland_dpi();
     let (mr, mb, cw, ch) = {
         let s = state.lock().unwrap();
         let (w, h) = cat_window_dims(&s.setting_str("size", "medium"));

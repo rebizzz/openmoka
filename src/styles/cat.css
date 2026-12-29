@@ -72,25 +72,28 @@ html, body {
 }
 
 .bubble {
-  position: relative;
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%) translateY(4px) scale(.96);
+  z-index: 6;
   background: var(--bubble);
   color: var(--fg);
-  padding: 6px 12px;
+  padding: 5px 10px;
   border-radius: 14px;
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 700;
   box-shadow: var(--shadow);
-  margin-bottom: 2px;
   text-align: center;
-  max-width: 215px;
+  width: max-content;
+  max-width: 206px;
   opacity: 0;
-  transform: translateY(4px) scale(.96);
   transition: opacity .22s, transform .22s;
   pointer-events: none;
 }
 .bubble.show {
   opacity: 1;
-  transform: none;
+  transform: translateX(-50%);
 }
 
 svg#cat {
@@ -110,11 +113,28 @@ html.sleepy .eyes-sleep { display: inline; }
 html.sleepy #zzz { display: inline; animation: zzzFloat 2.4s ease-in-out infinite; }
 html.longhair .long-fur { display: inline; }
 html.patched .coat-patches { display: inline; }
+[data-coat="calico"] { --patch-warm: #D18B4D; --patch-dark: #30282B; }
+[data-coat="tortoiseshell"] { --patch-warm: #B87545; --patch-dark: #885339; }
+:is([data-coat="calico"], [data-coat="tortoiseshell"]) .coat-patches,
+[data-coat="longhair"] .long-fur { display: inline; }
+:is([data-coat="calico"], [data-coat="tortoiseshell"]) .warm-fur { fill: var(--patch-warm) !important; }
+[data-coat="longhair"] #tailShape { stroke: var(--c-tail); stroke-width: 9; }
+[data-coat="longhair"] #napTailShape { stroke: var(--c-tail); stroke-width: 12; stroke-linejoin: round; }
+:is([data-coat="tabby"], [data-coat="blue"], [data-coat="longhair"]) { --shades-frame: #2b333b; }
 html.ahh .mouth, html.ahh .eyes-open { display: none; }
 html.ahh .ahh-face { display: inline; }
 html.catnip .mouth { display: none; }
 html.catnip .mouth-open { display: inline; }
 html.shades-on .eyes-open { clip-path: url(#shadesClip); }
+
+.ov-ideas {
+  list-style: none; margin: 0; padding: 0; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+}
+.ov-ideas li span {
+  display: flex; align-items: center; gap: 8px; padding: 9px 15px 9px 11px; border-radius: 14px;
+  background: var(--surface); box-shadow: var(--shadow); font-weight: 700; font-size: 13.5px; color: var(--fg);
+}
+.ov-ideas b { font-size: 16px; line-height: 1; }
 
 @keyframes zzzFloat {
   0%, 100% { transform: translateY(0); opacity: .5; }
@@ -153,14 +173,17 @@ html.desktop .app {
   width: 240px;
   height: 236px;
   margin: 0;
-  padding: 0 4px 6px;
+  padding: 6px 6px 6px;
   justify-content: flex-end;
   transform: scale(var(--catScale, 1));
   transform-origin: 0 0;
 }
-html.desktop .stage { gap: 2px; }
-html.desktop .cat-area { width: 204px; }
-html.desktop .time { font-size: 15px; padding: 3px 9px; }
+html.desktop .stage { gap: 0; }
+html.desktop .cat-area { width: 196px; margin-top: 0; }
+html.desktop .time-bar { margin-top: -10px; position: relative; z-index: 2; }
+html.desktop .time { font-size: 14.5px; padding: 3px 9px; }
+html.desktop .task-mini { left: 152px; top: 26px; }
+html.desktop .task-note { left: 132px; top: 8px; }
 html.desktop.expanded .app { visibility: hidden; }
 
 /* Sticky notes */
