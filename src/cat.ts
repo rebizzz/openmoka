@@ -994,10 +994,29 @@
     applySetting(S.mode === 'focus' ? 'focus' : S.mode === 'short' ? 'short' : 'long', next);
   });
 
+  const dampenStep = (delta: number) => {
+    if (delta === 0) return 0;
+    const scaled = Math.round(delta * 0.75);
+    return scaled !== 0 ? scaled : Math.sign(delta);
+  };
+  let lastDragSentAt = 0;
+  const sendDragDelta = (rawDx: number, rawDy: number) => {
+    const now = performance.now();
+    // Gate Wayland dragDelta updates until the compositor has committed the surface margin move.
+    if (now - lastDragSentAt < 38) return;
+    const dx = dampenStep(rawDx);
+    const dy = dampenStep(rawDy);
+    if (dx !== 0 || dy !== 0) {
+      lastDragSentAt = now;
+      native({ type: 'dragDelta', dx, dy });
+    }
+  };
+
   catEl.addEventListener('pointerdown', (e) => {
     if ((e.target as HTMLElement).closest('#tomato')) return;
     const startX = e.clientX;
     const startY = e.clientY;
+    lastDragSentAt = 0;
     try {
       catEl.setPointerCapture(e.pointerId);
     } catch {}
@@ -1016,11 +1035,7 @@
         native({ type: 'drag', on: true });
       }
       if (lifted) {
-        const dx = Math.round(ev.clientX - startX);
-        const dy = Math.round(ev.clientY - startY);
-        if (dx !== 0 || dy !== 0) {
-          native({ type: 'dragDelta', dx, dy });
-        }
+        sendDragDelta(ev.clientX - startX, ev.clientY - startY);
       }
     };
     catEl.addEventListener('pointermove', onMove);
@@ -1036,6 +1051,7 @@
     lifted = true;
     const startX = e.clientX;
     const startY = e.clientY;
+    lastDragSentAt = 0;
     try {
       $('time').setPointerCapture(e.pointerId);
     } catch {}
@@ -1043,11 +1059,7 @@
     native({ type: 'drag', on: true });
     const onMove = (ev: PointerEvent) => {
       if (!lifted) return;
-      const dx = Math.round(ev.clientX - startX);
-      const dy = Math.round(ev.clientY - startY);
-      if (dx !== 0 || dy !== 0) {
-        native({ type: 'dragDelta', dx, dy });
-      }
+      sendDragDelta(ev.clientX - startX, ev.clientY - startY);
     };
     $('time').addEventListener('pointermove', onMove);
     const done = () => {

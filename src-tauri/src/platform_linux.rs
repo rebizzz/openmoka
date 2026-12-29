@@ -101,13 +101,54 @@ pub fn fix_wayland_dpi() {
     }
 }
 
-pub fn setup_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
-    fix_wayland_dpi();
-    let (mr, mb, cw, ch) = {
+fn monitor_logical_bounds(win: &WebviewWindow) -> Option<(f64, f64)> {
+    if let Ok(Some(mon)) = win
+        .current_monitor()
+        .or_else(|_| win.primary_monitor())
+    {
+        let sf = mon.scale_factor();
+        return Some((
+            mon.size().width as f64 / sf,
+            mon.size().height as f64 / sf,
+        ));
+    }
+    if let Some(mon) = gdk::Display::default().and_then(|d| d.primary_monitor().or_else(|| d.monitor(0))) {
+        let geom = mon.geometry();
+        return Some((geom.width() as f64, geom.height() as f64));
+    }
+    None
+}
+
+fn clamp_margins_to_monitor(
+    win: &WebviewWindow,
+    state: &Arc<Mutex<AppState>>,
+    persist: bool,
+) -> (i32, i32, f64, f64) {
+    let (cw, ch, mr, mb) = {
         let s = state.lock().unwrap();
         let (w, h) = cat_window_dims(&s.setting_str("size", "medium"));
-        (s.desktop.cat_margin_right, s.desktop.cat_margin_bottom, w, h)
+        (w, h, s.desktop.cat_margin_right, s.desktop.cat_margin_bottom)
     };
+    let (max_mr, max_mb) = match monitor_logical_bounds(win) {
+        Some((sw, sh)) => ((sw - cw).max(0.0).round() as i32, (sh - ch).max(0.0).round() as i32),
+        None => (1200, 650),
+    };
+    let cmr = mr.clamp(0, max_mr);
+    let cmb = mb.clamp(0, max_mb);
+    if cmr != mr || cmb != mb {
+        let mut s = state.lock().unwrap();
+        s.desktop.cat_margin_right = cmr;
+        s.desktop.cat_margin_bottom = cmb;
+        if persist {
+            s.save_store();
+        }
+    }
+    (cmr, cmb, cw, ch)
+}
+
+pub fn setup_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
+    fix_wayland_dpi();
+    let (mr, mb, cw, ch) = clamp_margins_to_monitor(win, state, true);
 
     if let Some(ls) = layer_shell() {
         if let Some(ptr) = gtk_win_ptr(win) {
@@ -139,23 +180,24 @@ pub fn setup_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
 }
 
 pub fn move_cat_corner(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
-    let (mr, mb, cw, ch) = {
-        let s = state.lock().unwrap();
-        let (w, h) = cat_window_dims(&s.setting_str("size", "medium"));
-        (s.desktop.cat_margin_right, s.desktop.cat_margin_bottom, w, h)
-    };
-    if let Some(ls) = layer_shell() {
-        if let Some(ptr) = gtk_win_ptr(win) {
-            if let Ok(gw) = win.gtk_window() {
-                gw.set_size_request(cw as i32, ch as i32);
-                gw.set_default_size(cw as i32, ch as i32);
+    let (mr, mb, cw, ch) = clamp_margins_to_monitor(win, state, true);
+    if is_layer_shell_active() {
+        let wc = win.clone();
+        let _ = win.run_on_main_thread(move || {
+            if let Some(ls) = layer_shell() {
+                if let Some(ptr) = gtk_win_ptr(&wc) {
+                    if let Ok(gw) = wc.gtk_window() {
+                        gw.set_size_request(cw as i32, ch as i32);
+                        gw.set_default_size(cw as i32, ch as i32);
+                    }
+                    unsafe {
+                        (ls.set_margin)(ptr, EDGE_RIGHT, mr);
+                        (ls.set_margin)(ptr, EDGE_BOTTOM, mb);
+                    }
+                }
             }
-            unsafe {
-                (ls.set_margin)(ptr, EDGE_RIGHT, mr);
-                (ls.set_margin)(ptr, EDGE_BOTTOM, mb);
-            }
-            return;
-        }
+        });
+        return;
     }
     if let Ok(Some(mon)) = win.primary_monitor() {
         let sf = mon.scale_factor();
@@ -279,11 +321,7 @@ pub fn expand_cat(win: &WebviewWindow) {
 }
 
 pub fn compact_cat(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
-    let (mr, mb, cw, ch) = {
-        let s = state.lock().unwrap();
-        let (w, h) = cat_window_dims(&s.setting_str("size", "medium"));
-        (s.desktop.cat_margin_right, s.desktop.cat_margin_bottom, w, h)
-    };
+    let (mr, mb, cw, ch) = clamp_margins_to_monitor(win, state, true);
     if let Some(ls) = layer_shell() {
         if let Some(ptr) = gtk_win_ptr(win) {
             if let Ok(gw) = win.gtk_window() {
@@ -311,12 +349,14 @@ pub fn drag_delta(win: &WebviewWindow, state: &Arc<Mutex<AppState>>, dx: i32, dy
     if !is_layer_shell_active() {
         return;
     }
-    let (nr, nb) = {
+    let step_x = dx.clamp(-140, 140);
+    let step_y = dy.clamp(-140, 140);
+    {
         let mut s = state.lock().unwrap();
-        s.desktop.cat_margin_right = (s.desktop.cat_margin_right - dx).clamp(0, 2400);
-        s.desktop.cat_margin_bottom = (s.desktop.cat_margin_bottom - dy).clamp(0, 1400);
-        (s.desktop.cat_margin_right, s.desktop.cat_margin_bottom)
-    };
+        s.desktop.cat_margin_right -= step_x;
+        s.desktop.cat_margin_bottom -= step_y;
+    }
+    let (nr, nb, _, _) = clamp_margins_to_monitor(win, state, false);
     let wc = win.clone();
     let _ = win.run_on_main_thread(move || {
         if let Some(ls) = layer_shell() {
