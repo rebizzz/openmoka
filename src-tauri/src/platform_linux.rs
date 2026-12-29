@@ -97,6 +97,10 @@ pub fn setup_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
 
     if let Some(ls) = layer_shell() {
         if let Some(ptr) = gtk_win_ptr(win) {
+            if let Ok(gw) = win.gtk_window() {
+                gw.set_size_request(cw as i32, ch as i32);
+                gw.set_default_size(cw as i32, ch as i32);
+            }
             unsafe {
                 let _ = ls.is_supported;
                 (ls.init_for_window)(ptr);
@@ -128,6 +132,10 @@ pub fn move_cat_corner(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
     };
     if let Some(ls) = layer_shell() {
         if let Some(ptr) = gtk_win_ptr(win) {
+            if let Ok(gw) = win.gtk_window() {
+                gw.set_size_request(cw as i32, ch as i32);
+                gw.set_default_size(cw as i32, ch as i32);
+            }
             unsafe {
                 (ls.set_margin)(ptr, EDGE_RIGHT, mr);
                 (ls.set_margin)(ptr, EDGE_BOTTOM, mb);
@@ -236,6 +244,9 @@ pub fn set_keyboard_focusable(win: &WebviewWindow, on: bool) {
 pub fn expand_cat(win: &WebviewWindow) {
     if let Some(ls) = layer_shell() {
         if let Some(ptr) = gtk_win_ptr(win) {
+            if let Ok(gw) = win.gtk_window() {
+                gw.set_size_request(-1, -1);
+            }
             unsafe {
                 (ls.set_anchor)(ptr, EDGE_LEFT, 1);
                 (ls.set_anchor)(ptr, EDGE_RIGHT, 1);
@@ -261,6 +272,10 @@ pub fn compact_cat(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
     };
     if let Some(ls) = layer_shell() {
         if let Some(ptr) = gtk_win_ptr(win) {
+            if let Ok(gw) = win.gtk_window() {
+                gw.set_size_request(cw as i32, ch as i32);
+                gw.set_default_size(cw as i32, ch as i32);
+            }
             unsafe {
                 (ls.set_anchor)(ptr, EDGE_LEFT, 0);
                 (ls.set_anchor)(ptr, EDGE_TOP, 0);
