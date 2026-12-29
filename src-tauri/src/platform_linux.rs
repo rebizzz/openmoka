@@ -1,0 +1,458 @@
+#![allow(unsafe_code)]
+
+use std::ffi::c_void;
+use std::fs;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, OnceLock};
+use tauri::{LogicalPosition, LogicalSize, WebviewWindow};
+
+use gtk::glib::translate::ToGlibPtr;
+use gtk::prelude::*;
+use x11rb::connection::Connection;
+
+use crate::state::cat_window_dims;
+use crate::AppState;
+
+const LAYER_OVERLAY: i32 = 3;
+const EDGE_LEFT: i32 = 0;
+const EDGE_RIGHT: i32 = 1;
+const EDGE_TOP: i32 = 2;
+const EDGE_BOTTOM: i32 = 3;
+const KB_NONE: i32 = 0;
+const KB_ON_DEMAND: i32 = 2;
+
+struct LayerShellFns {
+    _lib: libloading::Library,
+    is_supported: unsafe extern "C" fn() -> i32,
+    init_for_window: unsafe extern "C" fn(*mut c_void),
+    set_layer: unsafe extern "C" fn(*mut c_void, i32),
+    set_anchor: unsafe extern "C" fn(*mut c_void, i32, i32),
+    set_margin: unsafe extern "C" fn(*mut c_void, i32, i32),
+    set_exclusive_zone: unsafe extern "C" fn(*mut c_void, i32),
+    set_keyboard_mode: unsafe extern "C" fn(*mut c_void, i32),
+    set_namespace: unsafe extern "C" fn(*mut c_void, *const i8),
+}
+
+unsafe impl Send for LayerShellFns {}
+unsafe impl Sync for LayerShellFns {}
+
+static LAYER_SHELL: OnceLock<Option<LayerShellFns>> = OnceLock::new();
+
+fn layer_shell() -> Option<&'static LayerShellFns> {
+    LAYER_SHELL
+        .get_or_init(|| unsafe {
+            let wayland = std::env::var("WAYLAND_DISPLAY")
+                .map(|v| !v.is_empty())
+                .unwrap_or(false);
+            if !wayland {
+                return None;
+            }
+            let lib = libloading::Library::new("libgtk-layer-shell.so.0")
+                .or_else(|_| libloading::Library::new("libgtk-layer-shell.so"))
+                .ok()?;
+            let is_supported =
+                *lib.get::<unsafe extern "C" fn() -> i32>(b"gtk_layer_is_supported\0").ok()?;
+            if is_supported() == 0 {
+                return None;
+            }
+            let init_for_window = *lib.get(b"gtk_layer_init_for_window\0").ok()?;
+            let set_layer = *lib.get(b"gtk_layer_set_layer\0").ok()?;
+            let set_anchor = *lib.get(b"gtk_layer_set_anchor\0").ok()?;
+            let set_margin = *lib.get(b"gtk_layer_set_margin\0").ok()?;
+            let set_exclusive_zone = *lib.get(b"gtk_layer_set_exclusive_zone\0").ok()?;
+            let set_keyboard_mode = *lib.get(b"gtk_layer_set_keyboard_mode\0").ok()?;
+            let set_namespace = *lib.get(b"gtk_layer_set_namespace\0").ok()?;
+            Some(LayerShellFns {
+                _lib: lib,
+                is_supported,
+                init_for_window,
+                set_layer,
+                set_anchor,
+                set_margin,
+                set_exclusive_zone,
+                set_keyboard_mode,
+                set_namespace,
+            })
+        })
+        .as_ref()
+}
+
+pub fn is_layer_shell_active() -> bool {
+    layer_shell().is_some()
+}
+
+fn gtk_win_ptr(win: &WebviewWindow) -> Option<*mut c_void> {
+    let gw = win.gtk_window().ok()?;
+    let w: &gtk::Window = gw.upcast_ref();
+    let ptr: *mut gtk::ffi::GtkWindow = w.to_glib_none().0;
+    Some(ptr as *mut c_void)
+}
+
+pub fn setup_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
+    let (mr, mb, cw, ch) = {
+        let s = state.lock().unwrap();
+        let (w, h) = cat_window_dims(&s.setting_str("size", "medium"));
+        (s.desktop.cat_margin_right, s.desktop.cat_margin_bottom, w, h)
+    };
+
+    if let Some(ls) = layer_shell() {
+        if let Some(ptr) = gtk_win_ptr(win) {
+            unsafe {
+                let _ = ls.is_supported;
+                (ls.init_for_window)(ptr);
+                (ls.set_layer)(ptr, LAYER_OVERLAY);
+                (ls.set_exclusive_zone)(ptr, -1);
+                (ls.set_keyboard_mode)(ptr, KB_NONE);
+                let ns = b"mokataps-cat\0";
+                (ls.set_namespace)(ptr, ns.as_ptr() as *const i8);
+                (ls.set_anchor)(ptr, EDGE_RIGHT, 1);
+                (ls.set_anchor)(ptr, EDGE_BOTTOM, 1);
+                (ls.set_anchor)(ptr, EDGE_LEFT, 0);
+                (ls.set_anchor)(ptr, EDGE_TOP, 0);
+                (ls.set_margin)(ptr, EDGE_RIGHT, mr);
+                (ls.set_margin)(ptr, EDGE_BOTTOM, mb);
+            }
+            return;
+        }
+    }
+
+    move_cat_corner(win, state);
+    let _ = win.set_size(LogicalSize::new(cw, ch));
+}
+
+pub fn move_cat_corner(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
+    let (mr, mb, cw, ch) = {
+        let s = state.lock().unwrap();
+        let (w, h) = cat_window_dims(&s.setting_str("size", "medium"));
+        (s.desktop.cat_margin_right, s.desktop.cat_margin_bottom, w, h)
+    };
+    if let Some(ls) = layer_shell() {
+        if let Some(ptr) = gtk_win_ptr(win) {
+            unsafe {
+                (ls.set_margin)(ptr, EDGE_RIGHT, mr);
+                (ls.set_margin)(ptr, EDGE_BOTTOM, mb);
+            }
+            return;
+        }
+    }
+    if let Ok(Some(mon)) = win.primary_monitor() {
+        let sf = mon.scale_factor();
+        let sw = mon.size().width as f64 / sf;
+        let sh = mon.size().height as f64 / sf;
+        let sx = mon.position().x as f64 / sf;
+        let sy = mon.position().y as f64 / sf;
+        let _ = win.set_position(LogicalPosition::new(
+            sx + sw - cw - (mr as f64),
+            sy + sh - ch - (mb as f64),
+        ));
+    }
+}
+
+pub fn setup_walk_window(win: &WebviewWindow) {
+    if let Some(ls) = layer_shell() {
+        if let Some(ptr) = gtk_win_ptr(win) {
+            unsafe {
+                (ls.init_for_window)(ptr);
+                (ls.set_layer)(ptr, LAYER_OVERLAY);
+                (ls.set_exclusive_zone)(ptr, -1);
+                (ls.set_keyboard_mode)(ptr, KB_NONE);
+                let ns = b"mokataps-walk\0";
+                (ls.set_namespace)(ptr, ns.as_ptr() as *const i8);
+                (ls.set_anchor)(ptr, EDGE_LEFT, 1);
+                (ls.set_anchor)(ptr, EDGE_RIGHT, 1);
+                (ls.set_anchor)(ptr, EDGE_TOP, 1);
+                (ls.set_anchor)(ptr, EDGE_BOTTOM, 1);
+            }
+        }
+    } else {
+        let _ = win.set_fullscreen(true);
+    }
+    if let Ok(gw) = win.gtk_window() {
+        gw.connect_map(|w| {
+            if let Some(gdk_win) = w.window() {
+                let empty = gdk::cairo::Region::create();
+                gdk_win.input_shape_combine_region(&empty, 0, 0);
+            }
+        });
+    }
+}
+
+pub fn set_through(win: &WebviewWindow, on: bool) {
+    set_through_raw(win, on, is_layer_shell_active());
+}
+
+fn set_through_raw(win: &WebviewWindow, on: bool, keep_cat_hitbox: bool) {
+    let win_c = win.clone();
+    let _ = win.run_on_main_thread(move || {
+        if let Ok(gw) = win_c.gtk_window() {
+            if let Some(gdk_win) = gw.window() {
+                let alloc = gw.allocation();
+                if on {
+                    if keep_cat_hitbox && alloc.width() > 40 && alloc.height() > 40 {
+                        // On Wayland layer-shell, keep a tight hitbox over the cat+clock so hover
+                        // can wake natively without relying on X11 query_pointer.
+                        let x = (alloc.width() as f64 * 0.10) as i32;
+                        let y = (alloc.height() as f64 * 0.24) as i32;
+                        let w = (alloc.width() as f64 * 0.84) as i32;
+                        let h = (alloc.height() as f64 * 0.74) as i32;
+                        let rect = gdk::cairo::RectangleInt::new(x, y, w.max(1), h.max(1));
+                        let region = gdk::cairo::Region::create_rectangle(&rect);
+                        gdk_win.input_shape_combine_region(&region, 0, 0);
+                        return;
+                    }
+                    let empty = gdk::cairo::Region::create();
+                    gdk_win.input_shape_combine_region(&empty, 0, 0);
+                } else {
+                    let rect = gdk::cairo::RectangleInt::new(
+                        0,
+                        0,
+                        alloc.width().max(1),
+                        alloc.height().max(1),
+                    );
+                    let full = gdk::cairo::Region::create_rectangle(&rect);
+                    gdk_win.input_shape_combine_region(&full, 0, 0);
+                }
+                if !keep_cat_hitbox {
+                    let _ = win_c.set_ignore_cursor_events(on);
+                }
+            }
+        }
+    });
+}
+
+pub fn set_keyboard_focusable(win: &WebviewWindow, on: bool) {
+    if let Some(ls) = layer_shell() {
+        if let Some(ptr) = gtk_win_ptr(win) {
+            unsafe {
+                (ls.set_keyboard_mode)(ptr, if on { KB_ON_DEMAND } else { KB_NONE });
+            }
+        }
+    }
+    if on {
+        let _ = win.set_focus();
+    }
+}
+
+pub fn expand_cat(win: &WebviewWindow) {
+    if let Some(ls) = layer_shell() {
+        if let Some(ptr) = gtk_win_ptr(win) {
+            unsafe {
+                (ls.set_anchor)(ptr, EDGE_LEFT, 1);
+                (ls.set_anchor)(ptr, EDGE_RIGHT, 1);
+                (ls.set_anchor)(ptr, EDGE_TOP, 1);
+                (ls.set_anchor)(ptr, EDGE_BOTTOM, 1);
+                (ls.set_margin)(ptr, EDGE_RIGHT, 0);
+                (ls.set_margin)(ptr, EDGE_BOTTOM, 0);
+                (ls.set_keyboard_mode)(ptr, KB_ON_DEMAND);
+            }
+            set_through_raw(win, false, false);
+            return;
+        }
+    }
+    let _ = win.set_fullscreen(true);
+    set_through_raw(win, false, false);
+}
+
+pub fn compact_cat(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
+    let (mr, mb, cw, ch) = {
+        let s = state.lock().unwrap();
+        let (w, h) = cat_window_dims(&s.setting_str("size", "medium"));
+        (s.desktop.cat_margin_right, s.desktop.cat_margin_bottom, w, h)
+    };
+    if let Some(ls) = layer_shell() {
+        if let Some(ptr) = gtk_win_ptr(win) {
+            unsafe {
+                (ls.set_anchor)(ptr, EDGE_LEFT, 0);
+                (ls.set_anchor)(ptr, EDGE_TOP, 0);
+                (ls.set_anchor)(ptr, EDGE_RIGHT, 1);
+                (ls.set_anchor)(ptr, EDGE_BOTTOM, 1);
+                (ls.set_margin)(ptr, EDGE_RIGHT, mr);
+                (ls.set_margin)(ptr, EDGE_BOTTOM, mb);
+                (ls.set_keyboard_mode)(ptr, KB_NONE);
+            }
+            let _ = win.set_size(LogicalSize::new(cw, ch));
+            return;
+        }
+    }
+    let _ = win.set_fullscreen(false);
+    let _ = win.set_size(LogicalSize::new(cw, ch));
+}
+
+pub fn drag_delta(win: &WebviewWindow, state: &Arc<Mutex<AppState>>, dx: i32, dy: i32) {
+    if !is_layer_shell_active() {
+        return;
+    }
+    let (nr, nb) = {
+        let mut s = state.lock().unwrap();
+        s.desktop.cat_margin_right = (s.desktop.cat_margin_right - dx).clamp(0, 2400);
+        s.desktop.cat_margin_bottom = (s.desktop.cat_margin_bottom - dy).clamp(0, 1400);
+        (s.desktop.cat_margin_right, s.desktop.cat_margin_bottom)
+    };
+    let wc = win.clone();
+    let _ = win.run_on_main_thread(move || {
+        if let Some(ls) = layer_shell() {
+            if let Some(ptr) = gtk_win_ptr(&wc) {
+                unsafe {
+                    (ls.set_margin)(ptr, EDGE_RIGHT, nr);
+                    (ls.set_margin)(ptr, EDGE_BOTTOM, nb);
+                }
+            }
+        }
+    });
+}
+
+pub fn start_drag(win: &WebviewWindow, _state: &Arc<Mutex<AppState>>) {
+    if !is_layer_shell_active() {
+        let _ = win.start_dragging();
+    }
+}
+
+pub fn cat_screen_rect(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) -> (i32, i32, i32, i32) {
+    let (cw, ch, mr, mb) = {
+        let s = state.lock().unwrap();
+        let (w, h) = cat_window_dims(&s.setting_str("size", "medium"));
+        (w as i32, h as i32, s.desktop.cat_margin_right, s.desktop.cat_margin_bottom)
+    };
+    if is_layer_shell_active() {
+        if let Ok(Some(mon)) = win.primary_monitor() {
+            let sf = mon.scale_factor();
+            let sw = (mon.size().width as f64 / sf) as i32;
+            let sh = (mon.size().height as f64 / sf) as i32;
+            return (sw - cw - mr, sh - ch - mb, cw, ch);
+        }
+    }
+    let sf = win
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .map(|m| m.scale_factor())
+        .unwrap_or(1.0);
+    if let (Ok(pos), Ok(sz)) = (win.outer_position(), win.outer_size()) {
+        return (
+            (pos.x as f64 / sf).round() as i32,
+            (pos.y as f64 / sf).round() as i32,
+            (sz.width as f64 / sf).round() as i32,
+            (sz.height as f64 / sf).round() as i32,
+        );
+    }
+    (1100, 500, cw, ch)
+}
+
+pub fn is_active_window_fullscreen() -> bool {
+    if std::env::var("XDG_CURRENT_DESKTOP")
+        .map(|d| d.to_lowercase().contains("umbriel"))
+        .unwrap_or(false)
+    {
+        if let Ok(out) = std::process::Command::new("umbriel")
+            .arg("focused-window")
+            .output()
+        {
+            return String::from_utf8_lossy(&out.stdout).contains("[fullscreen");
+        }
+    }
+    if std::env::var("HYPRLAND_INSTANCE_SIGNATURE").is_ok() {
+        if let Ok(out) = std::process::Command::new("hyprctl")
+            .args(["activewindow", "-j"])
+            .output()
+        {
+            if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
+                return v.get("fullscreen").and_then(|x| x.as_u64()).unwrap_or(0) > 0
+                    || v.get("fullscreen").and_then(|x| x.as_bool()).unwrap_or(false);
+            }
+        }
+    }
+    if std::env::var("SWAYSOCK").is_ok() {
+        if let Ok(out) = std::process::Command::new("swaymsg")
+            .args(["-t", "get_tree"])
+            .output()
+        {
+            if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
+                return sway_find_focused_fullscreen(&v);
+            }
+        }
+    }
+    if let Ok((conn, screen_num)) = x11rb::connect(None) {
+        use x11rb::protocol::xproto::ConnectionExt;
+        let root = conn.setup().roots[screen_num].root;
+        if let (Ok(act_atom), Ok(state_atom), Ok(fs_atom)) = (
+            conn.intern_atom(false, b"_NET_ACTIVE_WINDOW"),
+            conn.intern_atom(false, b"_NET_WM_STATE"),
+            conn.intern_atom(false, b"_NET_WM_STATE_FULLSCREEN"),
+        ) {
+            if let (Ok(act_r), Ok(st_r), Ok(fs_r)) =
+                (act_atom.reply(), state_atom.reply(), fs_atom.reply())
+            {
+                if let Ok(prop) = conn.get_property(
+                    false,
+                    root,
+                    act_r.atom,
+                    x11rb::protocol::xproto::AtomEnum::WINDOW,
+                    0,
+                    1,
+                ) {
+                    if let Ok(rep) = prop.reply() {
+                        if let Some(win_id) = rep.value32().and_then(|mut it| it.next()) {
+                            if win_id != 0 {
+                                if let Ok(wp) = conn.get_property(
+                                    false,
+                                    win_id,
+                                    st_r.atom,
+                                    x11rb::protocol::xproto::AtomEnum::ATOM,
+                                    0,
+                                    16,
+                                ) {
+                                    if let Ok(wrep) = wp.reply() {
+                                        if let Some(mut atoms) = wrep.value32() {
+                                            return atoms.any(|a| a == fs_r.atom);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    false
+}
+
+fn sway_find_focused_fullscreen(node: &serde_json::Value) -> bool {
+    if node.get("focused").and_then(|v| v.as_bool()).unwrap_or(false) {
+        return node
+            .get("fullscreen_mode")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0)
+            > 0;
+    }
+    for key in ["nodes", "floating_nodes"] {
+        if let Some(arr) = node.get(key).and_then(|v| v.as_array()) {
+            for child in arr {
+                if sway_find_focused_fullscreen(child) {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+pub fn set_autostart(enable: bool) {
+    let dir = dirs::config_dir()
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("autostart");
+    let file = dir.join("mokataps.desktop");
+    if enable {
+        let _ = fs::create_dir_all(&dir);
+        let exe = std::env::current_exe()
+            .map(|p| p.to_string_lossy().to_string())
+            .unwrap_or_else(|_| "mokataps".to_string());
+        let desktop = format!(
+            "[Desktop Entry]\nType=Application\nName=MokaTaps\nExec={}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
+            exe
+        );
+        let _ = fs::write(file, desktop);
+    } else {
+        let _ = fs::remove_file(file);
+    }
+}

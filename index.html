@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MokaTaps</title>
+  <link rel="stylesheet" href="/src/styles/cat.css">
+  <script type="module" src="/src/bridge.ts"></script>
+  <script type="module" src="/src/ambient.ts"></script>
+</head>
+<body>
+  <main class="app">
+    <section class="stage" aria-label="Pomodoro Cat">
+      <div class="cat-area" id="catWrap">
+        <div class="bubble" id="bubble" aria-live="polite">Click the clock to start.</div>
+
+        <button class="task-mini" id="taskMini" hidden data-style="classic" data-done="0" aria-label="Current task">
+          <span class="tm-pin"></span>
+          <span class="tm-t" id="taskMiniText"></span>
+          <span class="tm-bar"><i id="taskMiniBar"></i></span>
+          <span class="tm-count" id="taskMiniCount"></span>
+          <span class="tm-dot"></span>
+          <span class="tm-done" id="taskMiniDone" role="button" title="Done">✓</span>
+        </button>
+
+        <div class="task-note" id="taskNote" data-style="classic" data-done="0" role="dialog" aria-label="Current task">
+          <button class="tn-edit" id="taskEdit" title="Change task">✎</button>
+          <span class="tn-pin"></span>
+          <span class="tn-k">Working on</span>
+          <span class="tn-t"><span id="taskText">+ Add a task</span></span>
+          <div class="tn-picks" id="taskPicks"></div>
+          <textarea class="tn-in" id="taskInput" rows="3" maxlength="120" spellcheck="false" placeholder="Type a task…"></textarea>
+          <div class="tn-ask">
+            <button class="tn-yes" id="taskYes" title="Done">✓</button>
+            <button class="tn-no" id="taskNo" title="Not yet">✗</button>
+          </div>
+          <span class="tn-bar"><i id="taskBar"></i></span>
+          <span class="tn-stamp">DONE!</span>
+        </div>
+
+        <svg id="cat" viewBox="2 0 316 312" role="img" aria-label="Desktop Pomodoro cat"></svg>
+      </div>
+
+      <div class="time-bar">
+        <div class="time" id="time" title="Drag to move · Click clock to start">25:00</div>
+      </div>
+    </section>
+  </main>
+
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" hidden>
+    <div class="ov-top">
+      <span class="ov-chip"><i></i><span id="ovTitle">Break time</span></span>
+      <div class="ov-time" id="ovTime">5:00</div>
+      <div class="ov-bar"><span id="ovBar"></span></div>
+    </div>
+    <div class="ov-cat-wrap">
+      <svg id="lyingCat" viewBox="0 0 440 300" role="img" aria-label="Cat napping in basket"></svg>
+    </div>
+    <div class="ov-note" id="ovNote">Step away for a moment and rest your eyes.</div>
+    <div class="ov-actions">
+      <button class="ov-btn" id="ovToggle">Pause</button>
+      <button class="ov-btn primary" id="ovSkip">Skip break</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/sprites.ts"></script>
+  <script type="module" src="/src/cat.ts"></script>
+</body>
+</html>

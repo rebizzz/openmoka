@@ -1,0 +1,13 @@
+target/
+src-tauri/target/
+dist/
+node_modules/
+.DS_Store
+*.log
+
+# Optional local media assets (not tracked in git; SVG/WebAudio fallbacks work without them)
+public/coats/
+public/cursors/
+public/cat.webp
+public/mark.webp
+public/nono.mp3

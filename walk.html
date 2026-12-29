@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>MokaTaps Reach</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+  </style>
+  <script type="module" src="/src/bridge.ts"></script>
+</head>
+<body>
+  <svg id="stage">
+    <g id="arm" opacity="0">
+      <path id="limb" fill="none" stroke-linecap="round" style="stroke: var(--c-leg, #141318)"/>
+      <path id="limbHi" fill="none" stroke-linecap="round" style="stroke: var(--c-sheen, rgba(255,255,255,.1))"/>
+      <g id="paw">
+        <path style="fill: var(--c-paw, #141318)"
+              d="M-12 1 C -12 -6, -6 -8.5, 0 -8.5 C 6 -8.5, 12 -6, 12 1 C 12 5.5, 8.5 7.5, 5 6.4 C 3 8.4, -3 8.4, -5 6.4 C -8.5 7.5, -12 5.5, -12 1 Z"/>
+        <path d="M-5 3.5 v2.4 M 5 3.5 v2.4" fill="none"
+              style="stroke: var(--c-sheen, rgba(255,255,255,.25))" stroke-width="1.1" stroke-linecap="round"/>
+      </g>
+    </g>
+  </svg>
+  <script type="module" src="/src/walk.ts"></script>
+</body>
+</html>
