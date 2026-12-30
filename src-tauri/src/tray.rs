@@ -55,7 +55,7 @@ pub fn setup_tray(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
         .menu(&menu)
         .tooltip("OpenMoka")
         .on_menu_event(move |app, event| match event.id.as_ref() {
-            "open" => crate::open_panel(app, &state_menu, None),
+            "open" => crate::app::open_panel(app, &state_menu, None),
             "toggle" => state::execute_menu_action(app, &state_menu, MenuAction::ToggleTimer),
             "reset" => state::execute_menu_action(app, &state_menu, MenuAction::ResetTimer),
             "skip" => state::execute_menu_action(app, &state_menu, MenuAction::SkipTimer),
@@ -70,7 +70,7 @@ pub fn setup_tray(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
                 ..
             } = event
             {
-                crate::open_panel(tray.app_handle(), &state_click, None);
+                crate::app::open_panel(tray.app_handle(), &state_click, None);
             }
         });
 

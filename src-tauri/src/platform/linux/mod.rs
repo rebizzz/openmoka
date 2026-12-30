@@ -1,18 +1,18 @@
-use std::fs;
-use std::path::PathBuf;
+pub mod autostart;
+mod layer_shell_ffi;
+pub mod wayland_drag;
+mod wayland_ffi;
+pub mod window_query;
+
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 use tauri::{LogicalPosition, LogicalSize, WebviewWindow};
 
 use gtk::prelude::*;
 
-use crate::guard::{run_cmd_timeout, x11_is_fullscreen, x11_window_rect};
-use crate::layer_shell_linux;
-use crate::state::cat_window_dims;
-use crate::AppState;
+use crate::state::{cat_window_dims, AppState};
 
-/// Tight clickable box around the cat & clock when `through` is enabled on layer-shell:
-/// `(x_frac, y_frac, w_frac, h_frac)` relative to window allocation.
+pub use window_query::{active_window_rect, is_active_window_fullscreen};
+
 const CAT_HITBOX_FRACS: (f64, f64, f64, f64) = (0.10, 0.24, 0.84, 0.74);
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -44,14 +44,14 @@ pub fn placement_capability() -> PlacementCapability {
 }
 
 pub fn is_layer_shell_active() -> bool {
-    layer_shell_linux::is_active()
+    layer_shell_ffi::is_active()
 }
 
 fn run_on_gtk_main<F: FnOnce() + Send + 'static>(win: &WebviewWindow, f: F) {
     if gtk::is_initialized_main_thread() {
         f();
     } else if let Err(err) = win.run_on_main_thread(f) {
-        eprintln!("[platform_linux] run_on_main_thread failed: {err}");
+        eprintln!("[platform/linux] run_on_main_thread failed: {err}");
     }
 }
 
@@ -146,7 +146,7 @@ pub(crate) fn apply_layer_margins_sync(win: &WebviewWindow, mr: i32, mb: i32) {
     let wc = win.clone();
     run_on_gtk_main(win, move || {
         if let Ok(gw) = wc.gtk_window() {
-            layer_shell_linux::set_margins(&gw, mr, mb);
+            layer_shell_ffi::set_margins(&gw, mr, mb);
         }
     });
 }
@@ -203,15 +203,15 @@ pub fn setup_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
             );
         });
 
-        if layer_shell_linux::setup_cat_layer(&gw, cw_i, ch_i, mr, mb) {
-            crate::wayland_drag::init();
+        if layer_shell_ffi::setup_cat_layer(&gw, cw_i, ch_i, mr, mb) {
+            wayland_drag::init();
             return;
         }
     }
 
     if placement_capability() == PlacementCapability::LimitedWayland {
         eprintln!(
-            "[platform_linux] wlr-layer-shell unavailable on this Wayland compositor; falling back to standard window placement"
+            "[platform/linux] wlr-layer-shell unavailable; falling back to standard window placement"
         );
     }
     move_cat_corner(win, state);
@@ -231,7 +231,7 @@ pub fn move_cat_corner(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
                 gw.set_size_request(w, h);
                 gw.set_default_size(w, h);
                 gw.resize(w, h);
-                layer_shell_linux::set_margins(&gw, mr, mb);
+                layer_shell_ffi::set_margins(&gw, mr, mb);
                 apply_input_region(&gw, is_through, true, w, h);
             }
             let _ = wc.set_size(LogicalSize::new(cw, ch));
@@ -251,7 +251,7 @@ pub fn resize_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
 
 pub fn setup_walk_window(win: &WebviewWindow) {
     if let Ok(gw) = win.gtk_window() {
-        if !layer_shell_linux::setup_walk_layer(&gw) {
+        if !layer_shell_ffi::setup_walk_layer(&gw) {
             let _ = win.set_fullscreen(true);
         }
         gw.connect_map(|w| {
@@ -326,7 +326,7 @@ pub fn set_keyboard_focusable(win: &WebviewWindow, on: bool) {
     let wc = win.clone();
     run_on_gtk_main(win, move || {
         if let Ok(gw) = wc.gtk_window() {
-            layer_shell_linux::set_keyboard_mode(&gw, on);
+            layer_shell_ffi::set_keyboard_mode(&gw, on);
         }
         if on {
             let _ = wc.set_focus();
@@ -338,7 +338,7 @@ pub fn expand_cat(win: &WebviewWindow) {
     let wc = win.clone();
     run_on_gtk_main(win, move || {
         if let Ok(gw) = wc.gtk_window() {
-            if layer_shell_linux::expand_layer(&gw) {
+            if layer_shell_ffi::expand_layer(&gw) {
                 set_through_raw(&wc, false, false);
                 return;
             }
@@ -353,7 +353,7 @@ pub fn compact_cat(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
     let wc = win.clone();
     run_on_gtk_main(win, move || {
         if let Ok(gw) = wc.gtk_window() {
-            if layer_shell_linux::compact_layer(&gw, cw.round() as i32, ch.round() as i32, mr, mb) {
+            if layer_shell_ffi::compact_layer(&gw, cw.round() as i32, ch.round() as i32, mr, mb) {
                 let _ = wc.set_size(LogicalSize::new(cw, ch));
                 return;
             }
@@ -364,7 +364,7 @@ pub fn compact_cat(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
 }
 
 pub fn drag_delta(win: &WebviewWindow, state: &Arc<Mutex<AppState>>, dx: i32, dy: i32) {
-    if !is_layer_shell_active() || crate::wayland_drag::is_dragging_natively() {
+    if !is_layer_shell_active() || wayland_drag::is_dragging_natively() {
         return;
     }
     let step_x = dx.clamp(-140, 140);
@@ -380,7 +380,7 @@ pub fn drag_delta(win: &WebviewWindow, state: &Arc<Mutex<AppState>>, dx: i32, dy
 
 pub fn start_drag(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
     if is_layer_shell_active() {
-        crate::wayland_drag::start_drag(win, state);
+        wayland_drag::start_drag(win, state);
         return;
     }
     let _ = win.start_dragging();
@@ -388,7 +388,7 @@ pub fn start_drag(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
 
 pub fn stop_drag(win: &WebviewWindow) {
     if is_layer_shell_active() {
-        crate::wayland_drag::stop_drag(win);
+        wayland_drag::stop_drag(win);
     }
 }
 
@@ -426,239 +426,6 @@ pub fn cat_screen_rect(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) -> (i3
     (1100, 500, cw.round() as i32, ch.round() as i32)
 }
 
-pub fn active_window_rect() -> Option<(i32, i32, i32, i32)> {
-    const CMD_TIMEOUT: Duration = Duration::from_millis(350);
-    if std::env::var("HYPRLAND_INSTANCE_SIGNATURE").is_ok() {
-        if let Some(out) = run_cmd_timeout("hyprctl", &["activewindow", "-j"], CMD_TIMEOUT) {
-            if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
-                let at = v.get("at")?.as_array()?;
-                let sz = v.get("size")?.as_array()?;
-                return Some((
-                    at.first()?.as_i64()? as i32,
-                    at.get(1)?.as_i64()? as i32,
-                    sz.first()?.as_i64()? as i32,
-                    sz.get(1)?.as_i64()? as i32,
-                ));
-            }
-        }
-    }
-    if std::env::var("SWAYSOCK").is_ok() {
-        if let Some(out) = run_cmd_timeout("swaymsg", &["-t", "get_tree"], CMD_TIMEOUT) {
-            if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
-                if let Some(rect) = sway_focused_rect(&v) {
-                    return Some(rect);
-                }
-            }
-        }
-    }
-    if let Some(out) = run_cmd_timeout(
-        "kdotool",
-        &["getactivewindow", "getwindowgeometry"],
-        CMD_TIMEOUT,
-    ) {
-        if out.status.success() {
-            if let Some(rect) = parse_kdotool_geom(&String::from_utf8_lossy(&out.stdout)) {
-                return Some(rect);
-            }
-        }
-    }
-    x11_window_rect()
-}
-
-fn parse_kdotool_geom(text: &str) -> Option<(i32, i32, i32, i32)> {
-    let mut x = None;
-    let mut y = None;
-    let mut w = None;
-    let mut h = None;
-    for line in text.lines() {
-        let line = line.trim();
-        if let Some(rest) = line.strip_prefix("Position:") {
-            let coords = rest.split_whitespace().next()?;
-            let (px, py) = coords.split_once(',')?;
-            x = px.parse().ok();
-            y = py.parse().ok();
-        } else if let Some(rest) = line.strip_prefix("Geometry:") {
-            let size = rest.split_whitespace().next()?;
-            let (gw, gh) = size.split_once('x')?;
-            w = gw.parse().ok();
-            h = gh.parse().ok();
-        }
-    }
-    Some((x?, y?, w?, h?))
-}
-
-fn sway_focused_rect(node: &serde_json::Value) -> Option<(i32, i32, i32, i32)> {
-    if node
-        .get("focused")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false)
-    {
-        let r = node.get("rect")?;
-        return Some((
-            r.get("x")?.as_i64()? as i32,
-            r.get("y")?.as_i64()? as i32,
-            r.get("width")?.as_i64()? as i32,
-            r.get("height")?.as_i64()? as i32,
-        ));
-    }
-    for key in ["nodes", "floating_nodes"] {
-        if let Some(arr) = node.get(key).and_then(|v| v.as_array()) {
-            for child in arr {
-                if let Some(res) = sway_focused_rect(child) {
-                    return Some(res);
-                }
-            }
-        }
-    }
-    None
-}
-
-pub fn is_active_window_fullscreen() -> bool {
-    const CMD_TIMEOUT: Duration = Duration::from_millis(350);
-    if let Some((_, _, fs)) = crate::wayland_drag::active_toplevel() {
-        return fs;
-    }
-    if std::env::var("HYPRLAND_INSTANCE_SIGNATURE").is_ok() {
-        if let Some(out) = run_cmd_timeout("hyprctl", &["activewindow", "-j"], CMD_TIMEOUT) {
-            if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
-                return v.get("fullscreen").and_then(|x| x.as_u64()).unwrap_or(0) > 0
-                    || v.get("fullscreen")
-                        .and_then(|x| x.as_bool())
-                        .unwrap_or(false);
-            }
-        }
-    }
-    if std::env::var("SWAYSOCK").is_ok() {
-        if let Some(out) = run_cmd_timeout("swaymsg", &["-t", "get_tree"], CMD_TIMEOUT) {
-            if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
-                return sway_find_focused_fullscreen(&v);
-            }
-        }
-    }
-    if std::env::var("NIRI_SOCKET").is_ok() {
-        if let Some(out) = run_cmd_timeout("niri", &["msg", "-j", "focused-window"], CMD_TIMEOUT) {
-            if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
-                if let Some(fs) = v.get("is_fullscreen").and_then(|x| x.as_bool()) {
-                    return fs;
-                }
-            }
-        }
-    }
-    x11_is_fullscreen()
-}
-
-fn sway_find_focused_fullscreen(node: &serde_json::Value) -> bool {
-    if node
-        .get("focused")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false)
-    {
-        return node
-            .get("fullscreen_mode")
-            .and_then(|v| v.as_u64())
-            .unwrap_or(0)
-            > 0;
-    }
-    for key in ["nodes", "floating_nodes"] {
-        if let Some(arr) = node.get(key).and_then(|v| v.as_array()) {
-            for child in arr {
-                if sway_find_focused_fullscreen(child) {
-                    return true;
-                }
-            }
-        }
-    }
-    false
-}
-
-fn resolve_xdg_config_dir() -> Result<PathBuf, String> {
-    if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME") {
-        if !xdg.is_empty() {
-            return Ok(PathBuf::from(xdg));
-        }
-    }
-    if let Some(home) = std::env::var_os("HOME") {
-        if !home.is_empty() {
-            return Ok(PathBuf::from(home).join(".config"));
-        }
-    }
-    dirs::config_dir().ok_or_else(|| "Unable to determine XDG config directory".to_string())
-}
-
-fn escape_desktop_exec_arg(arg: &str) -> Result<String, String> {
-    if arg.is_empty() || arg.bytes().any(|b| b == 0 || b == b'\n' || b == b'\r') {
-        return Err("Executable path contains invalid control characters".into());
-    }
-    let mut out = String::with_capacity(arg.len() + 4);
-    out.push('"');
-    for ch in arg.chars() {
-        match ch {
-            '\\' | '"' | '`' | '$' => {
-                out.push('\\');
-                out.push(ch);
-            }
-            '%' => out.push_str("%%"),
-            _ => out.push(ch),
-        }
-    }
-    out.push('"');
-    Ok(out)
-}
-
-pub fn format_desktop_entry(exe: &str) -> Result<String, String> {
-    let quoted_exec = escape_desktop_exec_arg(exe)?;
-    Ok(format!(
-        "[Desktop Entry]\nType=Application\nName=OpenMoka\nExec={quoted_exec}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
-    ))
-}
-
-pub fn set_autostart(enable: bool) -> Result<(), String> {
-    let dir = resolve_xdg_config_dir()?.join("autostart");
-    let file = dir.join("openmoka.desktop");
-    if enable {
-        fs::create_dir_all(&dir).map_err(|e| format!("Failed creating autostart dir: {e}"))?;
-        let exe = std::env::current_exe()
-            .map_err(|e| format!("Failed resolving executable path: {e}"))?;
-        let desktop = format_desktop_entry(&exe.to_string_lossy())?;
-        let tmp = dir.join(format!(".openmoka.desktop.tmp.{}", std::process::id()));
-        {
-            use std::io::Write;
-            let mut f = fs::File::create(&tmp)
-                .map_err(|e| format!("Failed creating temp desktop file: {e}"))?;
-            f.write_all(desktop.as_bytes())
-                .and_then(|_| f.sync_all())
-                .map_err(|e| format!("Failed writing desktop entry: {e}"))?;
-        }
-        fs::rename(&tmp, &file).map_err(|e| {
-            let _ = fs::remove_file(&tmp);
-            format!("Failed replacing autostart file: {e}")
-        })?;
-        Ok(())
-    } else {
-        match fs::remove_file(&file) {
-            Ok(()) => Ok(()),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-            Err(e) => Err(format!("Failed removing autostart file: {e}")),
-        }
-    }
-}
-
-#[cfg(test)]
-mod autostart_tests {
-    use super::*;
-
-    #[test]
-    fn desktop_entry_quotes_spaces_and_escapes_percent() {
-        let entry = format_desktop_entry("/opt/My Apps/100% openmoka").unwrap();
-        assert!(entry.contains("Exec=\"/opt/My Apps/100%% openmoka\"\n"));
-    }
-
-    #[test]
-    fn desktop_entry_rejects_newlines() {
-        assert!(format_desktop_entry("/usr/bin/openmoka\nBad=true").is_err());
-    }
-}
-
 #[cfg(test)]
 mod geometry_tests {
     use super::*;
@@ -669,7 +436,6 @@ mod geometry_tests {
             clamp_margins_in_bounds(-50, 9999, 1920.0, 1080.0, 240.0, 236.0),
             (0, 844)
         );
-        // Tiny monitor smaller than cat stays clamped at 0 instead of negative.
         assert_eq!(
             clamp_margins_in_bounds(10, 10, 180.0, 180.0, 240.0, 236.0),
             (0, 0)
@@ -699,21 +465,5 @@ mod geometry_tests {
             anchored_bottom_right_rect(mon_left, 300.0, 295.0, 24, 24),
             (-324, 761, 300, 295)
         );
-    }
-
-    #[test]
-    fn kdotool_and_sway_parsers_work() {
-        let kdo = "Window 12345\n  Position: 100,200 (screen: 0)\n  Geometry: 1200x800\n";
-        assert_eq!(parse_kdotool_geom(kdo), Some((100, 200, 1200, 800)));
-
-        let sway = serde_json::json!({
-            "nodes": [{
-                "focused": true,
-                "fullscreen_mode": 1,
-                "rect": { "x": 1920, "y": 0, "width": 1920, "height": 1080 }
-            }]
-        });
-        assert_eq!(sway_focused_rect(&sway), Some((1920, 0, 1920, 1080)));
-        assert!(sway_find_focused_fullscreen(&sway));
     }
 }

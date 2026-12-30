@@ -17,8 +17,8 @@ use wayland_protocols_wlr::foreign_toplevel::v1::client::{
     zwlr_foreign_toplevel_manager_v1::{self, ZwlrForeignToplevelManagerV1},
 };
 
-use crate::platform_linux;
-use crate::AppState;
+use super::wayland_ffi;
+use crate::state::AppState;
 
 static NATIVE_DRAG_ACTIVE: AtomicBool = AtomicBool::new(false);
 static DRAG_GEN: AtomicU64 = AtomicU64::new(0);
@@ -67,8 +67,6 @@ pub fn toplevel_support() -> ToplevelSupport {
     }
 }
 
-/// Returns `(app_id, title, fullscreen)` for the currently focused Wayland toplevel
-/// when the compositor supports `zwlr_foreign_toplevel_manager_v1`.
 pub fn active_toplevel() -> Option<(String, String, bool)> {
     match toplevel_support() {
         ToplevelSupport::Active {
@@ -224,9 +222,7 @@ impl Dispatch<ZwlrForeignToplevelManagerV1, ()> for DragQueueState {
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
-        if let zwlr_foreign_toplevel_manager_v1::Event::Toplevel { .. } = event {
-            // Child handle events are tracked in `Dispatch<ZwlrForeignToplevelHandleV1, ()>`.
-        }
+        if let zwlr_foreign_toplevel_manager_v1::Event::Toplevel { .. } = event {}
     }
 
     wayland_client::event_created_child!(DragQueueState, ZwlrForeignToplevelManagerV1, [
@@ -278,72 +274,6 @@ thread_local! {
     static WAYLAND_CTX: RefCell<Option<WaylandCtx>> = const { RefCell::new(None) };
 }
 
-mod gdk_ffi {
-    #![allow(unsafe_code)]
-
-    use gdk::prelude::SeatExt;
-    use gtk::glib;
-    use gtk::glib::translate::ToGlibPtr;
-    use wayland_backend::client::ObjectId;
-    use wayland_backend::sys::client::Backend;
-    use wayland_client::protocol::wl_pointer::WlPointer;
-    use wayland_client::{Connection, Proxy};
-
-    pub(super) fn is_gdk_wayland_display(disp: &gdk::Display) -> bool {
-        debug_assert!(gtk::is_initialized_main_thread());
-        // SAFETY: `disp` is a live GTK-main-thread `GdkDisplay` wrapper.
-        unsafe {
-            let ptr: *mut gdk::ffi::GdkDisplay = disp.to_glib_none().0;
-            let ty = gdk_wayland_sys::gdk_wayland_display_get_type();
-            glib::gobject_ffi::g_type_check_instance_is_a(ptr as *mut _, ty) != 0
-        }
-    }
-
-    pub(super) fn foreign_wayland_connection(disp: &gdk::Display) -> Option<Connection> {
-        debug_assert!(gtk::is_initialized_main_thread());
-        if !is_gdk_wayland_display(disp) {
-            return None;
-        }
-        // SAFETY: `disp` was verified as a `GdkWaylandDisplay`; `wl_display` outlives
-        // the GTK main loop for the process lifetime.
-        unsafe {
-            let gdk_disp: *mut gdk::ffi::GdkDisplay = disp.to_glib_none().0;
-            let wl_disp = gdk_wayland_sys::gdk_wayland_display_get_wl_display(
-                gdk_disp as *mut gdk_wayland_sys::GdkWaylandDisplay,
-            );
-            if wl_disp.is_null() {
-                return None;
-            }
-            let backend = Backend::from_foreign_display(wl_disp as *mut _);
-            Some(Connection::from_backend(backend))
-        }
-    }
-
-    pub(super) fn acquire_wl_pointer(conn: &Connection) -> Option<WlPointer> {
-        debug_assert!(gtk::is_initialized_main_thread());
-        let disp = gdk::Display::default()?;
-        if !is_gdk_wayland_display(&disp) {
-            return None;
-        }
-        let seat = disp.default_seat()?;
-        let ptr_dev = seat.pointer()?;
-        // SAFETY: `ptr_dev` is the live pointer device on a verified `GdkWaylandDisplay`.
-        unsafe {
-            let dev_ptr: *mut gdk::ffi::GdkDevice = ptr_dev.to_glib_none().0;
-            let wl_ptr = gdk_wayland_sys::gdk_wayland_device_get_wl_pointer(
-                dev_ptr as *mut gdk_wayland_sys::GdkWaylandDevice,
-            );
-            if wl_ptr.is_null() {
-                return None;
-            }
-            let id = ObjectId::from_ptr(WlPointer::interface(), wl_ptr as *mut _).ok()?;
-            WlPointer::from_id(conn, id).ok()
-        }
-    }
-}
-
-/// Bind `zwp_relative_pointer_manager_v1` and `zwlr_foreign_toplevel_manager_v1` on GTK's
-/// `wl_display` using a private event queue, plus a lightweight GLib timer for window focus/fullscreen.
 pub fn init() {
     if !gtk::is_initialized_main_thread() {
         return;
@@ -355,7 +285,7 @@ pub fn init() {
         let Some(disp) = gdk::Display::default() else {
             return;
         };
-        let Some(conn) = gdk_ffi::foreign_wayland_connection(&disp) else {
+        let Some(conn) = wayland_ffi::foreign_wayland_connection(&disp) else {
             return;
         };
 
@@ -364,7 +294,6 @@ pub fn init() {
         let mut dq = DragQueueState::default();
         let _reg = conn.display().get_registry(&qh, ());
         let _ = evq.roundtrip(&mut dq);
-        // Second roundtrip drains initial foreign-toplevel Done events.
         if dq.toplevel_mgr.is_some() {
             let _ = evq.roundtrip(&mut dq);
         }
@@ -432,7 +361,6 @@ impl Drop for DragSessionGuard {
     }
 }
 
-/// Start vblank-synchronized Wayland relative-pointer dragging for the layer-shell cat window.
 pub fn start_drag(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
     let wc = win.clone();
     let state_c = state.clone();
@@ -448,7 +376,7 @@ pub fn start_drag(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
                 eprintln!("[wayland] start_drag skipped: zwp_relative_pointer_manager_v1 missing");
                 return;
             };
-            let Some(wl_pointer) = gdk_ffi::acquire_wl_pointer(&ctx.conn) else {
+            let Some(wl_pointer) = wayland_ffi::acquire_wl_pointer(&ctx.conn) else {
                 eprintln!("[wayland] start_drag skipped: unable to acquire wl_pointer");
                 return;
             };
@@ -474,10 +402,10 @@ pub fn start_drag(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
             let last_applied = RefCell::new((init_mr, init_mb));
             let wc_tick = wc.clone();
             let state_tick = state_c.clone();
-            let _drag_guard = DragSessionGuard { gen_id: my_gen };
+            let drag_guard = DragSessionGuard { gen_id: my_gen };
 
             gw.add_tick_callback(move |_widget, _clock| {
-                let _keep_alive = &_drag_guard;
+                let _keep_alive = &drag_guard;
                 if DRAG_GEN.load(Ordering::Acquire) != my_gen
                     || !NATIVE_DRAG_ACTIVE.load(Ordering::Acquire)
                 {
@@ -497,8 +425,7 @@ pub fn start_drag(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
                 });
 
                 if dx != 0.0 || dy != 0.0 {
-                    let (max_mr, max_mb) =
-                        platform_linux::monitor_max_margins(&wc_tick, &state_tick);
+                    let (max_mr, max_mb) = super::monitor_max_margins(&wc_tick, &state_tick);
                     let mut mr_f = acc_mr.borrow_mut();
                     let mut mb_f = acc_mb.borrow_mut();
                     *mr_f = (*mr_f - dx).clamp(0.0, max_mr as f64);
@@ -514,7 +441,7 @@ pub fn start_drag(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
                             s.desktop.cat_margin_right = mr;
                             s.desktop.cat_margin_bottom = mb;
                         }
-                        platform_linux::apply_layer_margins_sync(&wc_tick, mr, mb);
+                        super::apply_layer_margins_sync(&wc_tick, mr, mb);
                     }
                 }
 
@@ -567,7 +494,6 @@ mod tests {
         tracker.set_app_id(10, "Brave-browser");
         tracker.set_title(10, "Instagram");
         tracker.set_state(10, &encode_states(&[2]));
-        // Pending mutations must not publish before Done.
         assert_eq!(tracker.active(), None);
 
         let committed = tracker.commit(10).expect("should activate on Done");
@@ -576,7 +502,6 @@ mod tests {
         assert!(committed.activated);
         assert!(!committed.fullscreen);
 
-        // Pending update without Done keeps previous committed snapshot intact.
         tracker.set_state(10, &encode_states(&[2, 3]));
         assert!(
             !tracker

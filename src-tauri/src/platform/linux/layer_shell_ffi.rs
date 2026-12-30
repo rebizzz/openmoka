@@ -112,7 +112,6 @@ fn with_layer_shell<R>(f: impl FnOnce(&LayerShellFns) -> R) -> Option<R> {
     LAYER_SHELL_FNS.with(|cell| {
         let mut slot = cell.borrow_mut();
         if slot.is_none() {
-            // Only cache once GDK has an active display so pre-init probes aren't sticky.
             gdk::Display::default()?;
             let loaded = load_layer_shell();
             LAYER_SHELL_ACTIVE.store(loaded.is_some(), Ordering::Relaxed);
@@ -128,7 +127,6 @@ fn gtk_win_ptr(gw: &gtk::ApplicationWindow) -> *mut c_void {
     ptr as *mut c_void
 }
 
-/// Lockless cached indicator usable from any thread once GDK/GTK initialized.
 pub fn is_active() -> bool {
     if LAYER_SHELL_ACTIVE.load(Ordering::Relaxed) {
         return true;
