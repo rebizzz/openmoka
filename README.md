@@ -1,51 +1,57 @@
 # OpenMoka
 
-A free, open-source, cross-platform desktop focus cat companion built with **Tauri v2**, **Rust**, **TypeScript**, **Vite**, and **Bun**.
+A free, open-source (**AGPL-3.0**), cross-platform desktop focus cat companion built with **Tauri v2**, **Rust**, **TypeScript**, **Vite**, and **Bun**.
 
-Works on **Linux** (Wayland compositors with `wlr-layer-shell` / `wlr-foreign-toplevel` like Hyprland, Sway, Niri, River, Wayfire, Labwc, plus GNOME/KDE/X11), **Windows**, and **macOS**.
+Works seamlessly across **Linux** (Wayland compositors with `wlr-layer-shell` like Hyprland, Sway, Niri, River, Wayfire, Labwc, plus GNOME, KDE, and X11/XWayland), **Windows**, and **macOS**.
 
 ## Features
 
-- **Desktop Cat Companion**: Transparent, click-through, always-on-top cat sitting at a tiny keyboard, mouse, and LCD clock.
-- **Reacts to Everything**: Types along on the matching keys as you type, clicks & scrolls the mouse, tracks your cursor with its eyes, purrs when patted, naps when idle, and has a secret `catnip` easter egg.
-- **Pomodoro Timer & Break Takeover**: Windable desk clock, Focus / Short break / Long break modes, customizable presets, optional full-screen break nap basket, and auto-start next focus.
-- **Sticky Task Note & To-dos**: Inline sticky note next to the cat with 5 styles (`Classic`, `Handwritten`, `Pushpin`, `Progress`, `Stack`) and 5 colors, plus session completion check-ins and a full to-do list.
-- **Stats & Insights**: Daily goal ring, streak counter, 7-day bar chart, 30-day focus-time-of-day breakdown, and weekly task log.
-- **Wardrobe & Desk Themes**: 10 coats, 24 accessories (hats, eyewear, neckwear), 8 keyboard themes, 8 mouse themes, and 8 clock themes.
-- **Keyboard & Ambient Sounds**: 4 CC0 mechanical keyboard sound packs (`Classic`, `Deep`, `Crisp`, `Soft`) + custom audio file support, plus a live WebAudio ambient mixer (fireplace, white/brown noise, rain, thunder, ocean, birds, grassland, paddy field, stream) with 6 mixes.
-- **Doom-Scroll Guard**: Detects distracting browser tabs while you scroll during Focus mode and swats them (`Warn first`, `Strict`, or `Gentle` mode) with an animated paw reach overlay.
-- **Global Shortcuts**: `Ctrl + Alt + P/N/D/S/R/C/O` to control the timer, tasks, cat visibility, and dashboard from anywhere.
+- **Desktop Cat Companion:** Transparent, click-through, always-on-top cat sitting at an interactive miniature keyboard, mouse, and LCD clock.
+- **Reacts to Everything:** Taps the matching keys as you type, mirrors mouse clicks & scrolling, follows your pointer with its eyes, purrs when patted, naps when idle, and hides a full `catnip` easter egg (type `catnip` anywhere!).
+- **Pomodoro Timer & Break Takeover:** Scroll or drag the desk clock to wind minutes, switch between Focus / Short break / Long break, save presets, and take full-screen nap breaks.
+- **Sticky Task Note & To-dos:** Floats beside the cat in 5 styles (`Classic`, `Handwritten`, `Pushpin`, `Progress`, `Stack`) and 5 colors with live session check-ins and a full to-do list.
+- **Stats & Insights:** Daily goal ring, streak tracker, 7-day chart, monthly focus heatmap, 30-day time-of-day breakdown, and weekly task log.
+- **Wardrobe & Desk Themes:** 10 cat coats, 24 accessories (headwear, eyewear, neckwear), 8 keyboard styles, 8 mouse styles, and 8 clock styles.
+- **Keyboard & Ambient Sounds:** 4 CC0 mechanical keyboard sound packs (`Classic`, `Deep`, `Crisp`, `Soft`) + custom WAV/MP3 support, alongside a 10-channel procedural WebAudio ambient mixer with 6 curated mixes.
+- **Focus Guard (Distraction Swatter):** Detects distracting browser tabs when you doom-scroll during focus sessions (`Warn first`, `Strict`, or `Gentle` mode) and swats them away with a live paw overlay.
+- **Global Shortcuts:** `Ctrl + Alt + P/N/D/S/R/C/O` to toggle/reset/skip the timer, add/finish tasks, hide/show the cat, or open the dashboard from any app.
+- **100% Local & Private:** Zero accounts, zero telemetry, zero network requests. Everything lives locally on your machine.
 
-## Building
+## Download & Install
+
+Pre-built installers for **Linux** (`.deb`, `.rpm`, `.pkg.tar.zst`, `.tar.zst`, `.AppImage`), **macOS** (Apple Silicon & Intel `.dmg` / `.app.tar.gz`), and **Windows** (`.msi` / `.exe`) are published on the [Releases page](https://github.com/rebizzz/openmoka/releases).
+
+### Arch Linux (from source via `PKGBUILD`)
+
+```bash
+makepkg -si -p packaging/PKGBUILD
+```
+
+Or download `openmoka-<version>-1-x86_64.pkg.tar.zst` from Releases and install with `sudo pacman -U ...`.
+
+## Building from Source
 
 ### NixOS / Nix
 
 ```bash
-nix develop        # or: nix-shell
+nix-shell
 bun install
 bun run build
 cd src-tauri && cargo build --release
 ```
 
-Or run directly in dev mode:
+Or launch directly with the helper script:
 
 ```bash
-nix-shell --run "bun run dev"
+./run.sh --panel
 ```
 
-### Linux (Debian / Ubuntu / Arch / Fedora)
+> **Wayland global keystrokes tip:** Wayland isolates keyboard events per window. To let the cat react to keystrokes globally across native Wayland apps, add your user to the `input` group (`sudo usermod -aG input $USER` or `"input"` in `extraGroups` on NixOS) and log back in. X11 and XWayland work out of the box.
 
-Install Tauri v2 system prerequisites (`webkit2gtk-4.1`, `gtk3`, `libayatana-appindicator3`, `libx11`, `libxtst`, `libxi`, `alsa`, optional `gtk-layer-shell` for Wayland overlay), Bun, and Rust:
+### Linux / macOS / Windows
 
-```bash
-bun install
-bun run build
-cd src-tauri && cargo build --release
-```
-
-> **Wayland global keystrokes tip:** On Wayland, add your user to the `input` group (`sudo usermod -aG input $USER` and log back in) to allow global `evdev` keystroke detection across native Wayland windows. X11 and XWayland work without extra setup.
-
-### Windows & macOS
+1. Install **Bun**, **Rust** (stable), and (on Linux) Tauri v2 system libraries (`webkit2gtk-4.1`, `gtk3`, `libayatana-appindicator3`, `gtk-layer-shell`, `alsa-lib`, `libx11`, `libxtst`, `libxi`, `openssl`).
+2. Build & run:
 
 ```bash
 bun install
@@ -53,8 +59,14 @@ bun run build
 cd src-tauri && cargo build --release
 ```
 
-## Credits & License
+## Documentation
 
-- Code: **GNU Affero General Public License v3.0 (AGPL-3.0)** (see `LICENSE`)
-- Sound packs in `public/sounds/`: **CC0 1.0 Public Domain** (see `public/sounds/LICENSE.txt`)
-- Repository: <https://github.com/rebizzz/openmoka>
+- [`AGENTS.md`](AGENTS.md) — Guide for human contributors and AI coding agents
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Multi-window architecture, IPC bridge, and Wayland/X11 internals
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — Development setup and PR checklist
+- [`CHANGELOG.md`](CHANGELOG.md) — Release history
+
+## License
+
+- Code: **GNU Affero General Public License v3.0 (`AGPL-3.0-only`)** — see [`LICENSE`](LICENSE)
+- Keyboard sound packs in `public/sounds/`: **CC0 1.0 Public Domain** — see [`public/sounds/LICENSE.txt`](public/sounds/LICENSE.txt)
