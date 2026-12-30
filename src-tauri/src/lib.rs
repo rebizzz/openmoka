@@ -203,9 +203,9 @@ pub fn run() {
                 .resizable(false)
                 .shadow(false)
                 .visible(false);
-            if let Ok(walk_win) = walk_builder.build() {
+            if let Ok(_walk_win) = walk_builder.build() {
                 #[cfg(target_os = "linux")]
-                platform_linux::setup_walk_window(&walk_win);
+                platform_linux::setup_walk_window(&_walk_win);
             }
 
             tray::setup_tray(&handle, &app_state);

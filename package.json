@@ -10,6 +10,7 @@
     "build": "bun --bun x tsc --noEmit && bun --bun x vite build"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
     "typescript": "^5.8.0",
     "vite": "^6.3.0"
   }

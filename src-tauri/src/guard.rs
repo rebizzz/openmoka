@@ -117,20 +117,7 @@ fn active_browser_title() -> Option<(String, String)> {
 
     #[cfg(target_os = "windows")]
     {
-        use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowTextW};
-        unsafe {
-            let hwnd = GetForegroundWindow();
-            if hwnd.0.is_null() {
-                return None;
-            }
-            let mut buf = [0u16; 512];
-            let len = GetWindowTextW(hwnd, &mut buf);
-            if len > 0 {
-                let title = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
-                return Some((title.clone(), title));
-            }
-        }
-        None
+        crate::platform_win::active_window_title()
     }
 
     #[cfg(target_os = "macos")]

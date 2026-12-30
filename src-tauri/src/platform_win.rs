@@ -84,6 +84,23 @@ pub fn is_active_window_fullscreen() -> bool {
     false
 }
 
+pub fn active_window_title() -> Option<(String, String)> {
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowTextW};
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.0.is_null() {
+            return None;
+        }
+        let mut buf = [0u16; 512];
+        let len = GetWindowTextW(hwnd, &mut buf);
+        if len > 0 {
+            let title = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
+            return Some((title.clone(), title));
+        }
+    }
+    None
+}
+
 pub fn set_autostart(enable: bool) {
     let subkey: Vec<u16> = "Software\\Microsoft\\Windows\\CurrentVersion\\Run\0"
         .encode_utf16()

@@ -70,8 +70,6 @@ jobs:
         with:
           workspaces: src-tauri
 
-      - uses: taiki-e/install-action@tauri-cli
-
       - name: Build frontend with Bun
         run: |
           bun install --frozen-lockfile
@@ -81,7 +79,7 @@ jobs:
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
           NO_STRIP: 'true'
-        run: cargo tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+        run: bun x tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
 
       - name: Package Linux Arch (.pkg.tar.zst), portable (.tar.zst), and collect bundles
         if: runner.os == 'Linux'
@@ -155,5 +153,6 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
+          name: ${{ github.ref_name }}
+          body_path: RELEASE_NOTES.md
           files: all-artifacts/*
