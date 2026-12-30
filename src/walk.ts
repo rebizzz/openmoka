@@ -104,5 +104,9 @@
         { d: fast ? (0.1 * speed) / 0.4 : 1.0, f: () => {}, end: () => post('done') },
       ]);
     },
+    cancel() {
+      $('arm').setAttribute('opacity', '0');
+      post('done');
+    },
   };
 })();

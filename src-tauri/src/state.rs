@@ -1495,7 +1495,7 @@ pub fn apply_cat_visibility(app: &AppHandle, state: &Arc<Mutex<AppState>>, show:
     }
 }
 
-pub fn handle_walk_message(app: &AppHandle, _state: &Arc<Mutex<AppState>>, msg: Value) {
+pub fn handle_walk_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Value) {
     let msg_type = msg.get("type").and_then(|v| v.as_str()).unwrap_or("");
     match msg_type {
         "left" => {
@@ -1503,7 +1503,9 @@ pub fn handle_walk_message(app: &AppHandle, _state: &Arc<Mutex<AppState>>, msg: 
         }
         "hit" => {
             crate::eval_cat(app, "window.PC && PC.swat('hit');");
-            crate::guard::close_active_tab();
+            if let Err(err) = crate::guard::close_active_tab_verified(state) {
+                eprintln!("[guard] tab close skipped/failed: {err}");
+            }
         }
         "back" => {
             crate::eval_cat(app, "window.PC && PC.swat('back');");

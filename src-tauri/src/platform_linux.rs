@@ -1,11 +1,12 @@
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 use tauri::{LogicalPosition, LogicalSize, WebviewWindow};
 
 use gtk::prelude::*;
-use x11rb::connection::Connection;
 
+use crate::guard::{run_cmd_timeout, x11_is_fullscreen, x11_window_rect};
 use crate::layer_shell_linux;
 use crate::state::cat_window_dims;
 use crate::AppState;
@@ -426,11 +427,9 @@ pub fn cat_screen_rect(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) -> (i3
 }
 
 pub fn active_window_rect() -> Option<(i32, i32, i32, i32)> {
+    const CMD_TIMEOUT: Duration = Duration::from_millis(350);
     if std::env::var("HYPRLAND_INSTANCE_SIGNATURE").is_ok() {
-        if let Ok(out) = std::process::Command::new("hyprctl")
-            .args(["activewindow", "-j"])
-            .output()
-        {
+        if let Some(out) = run_cmd_timeout("hyprctl", &["activewindow", "-j"], CMD_TIMEOUT) {
             if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
                 let at = v.get("at")?.as_array()?;
                 let sz = v.get("size")?.as_array()?;
@@ -444,10 +443,7 @@ pub fn active_window_rect() -> Option<(i32, i32, i32, i32)> {
         }
     }
     if std::env::var("SWAYSOCK").is_ok() {
-        if let Ok(out) = std::process::Command::new("swaymsg")
-            .args(["-t", "get_tree"])
-            .output()
-        {
+        if let Some(out) = run_cmd_timeout("swaymsg", &["-t", "get_tree"], CMD_TIMEOUT) {
             if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
                 if let Some(rect) = sway_focused_rect(&v) {
                     return Some(rect);
@@ -455,17 +451,18 @@ pub fn active_window_rect() -> Option<(i32, i32, i32, i32)> {
             }
         }
     }
-    if let Ok(out) = std::process::Command::new("kdotool")
-        .args(["getactivewindow", "getwindowgeometry"])
-        .output()
-    {
+    if let Some(out) = run_cmd_timeout(
+        "kdotool",
+        &["getactivewindow", "getwindowgeometry"],
+        CMD_TIMEOUT,
+    ) {
         if out.status.success() {
             if let Some(rect) = parse_kdotool_geom(&String::from_utf8_lossy(&out.stdout)) {
                 return Some(rect);
             }
         }
     }
-    x11_active_window_rect()
+    x11_window_rect()
 }
 
 fn parse_kdotool_geom(text: &str) -> Option<(i32, i32, i32, i32)> {
@@ -488,36 +485,6 @@ fn parse_kdotool_geom(text: &str) -> Option<(i32, i32, i32, i32)> {
         }
     }
     Some((x?, y?, w?, h?))
-}
-
-fn x11_active_window_rect() -> Option<(i32, i32, i32, i32)> {
-    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
-    let (conn, screen_num) = x11rb::connect(None).ok()?;
-    let root = conn.setup().roots[screen_num].root;
-    let act_atom = conn
-        .intern_atom(false, b"_NET_ACTIVE_WINDOW")
-        .ok()?
-        .reply()
-        .ok()?
-        .atom;
-    let prop = conn
-        .get_property(false, root, act_atom, AtomEnum::WINDOW, 0, 1)
-        .ok()?
-        .reply()
-        .ok()?;
-    let win_id = prop.value32()?.next().filter(|&id| id != 0)?;
-    let geom = conn.get_geometry(win_id).ok()?.reply().ok()?;
-    let trans = conn
-        .translate_coordinates(win_id, root, 0, 0)
-        .ok()?
-        .reply()
-        .ok()?;
-    Some((
-        trans.dst_x as i32,
-        trans.dst_y as i32,
-        geom.width as i32,
-        geom.height as i32,
-    ))
 }
 
 fn sway_focused_rect(node: &serde_json::Value) -> Option<(i32, i32, i32, i32)> {
@@ -547,14 +514,12 @@ fn sway_focused_rect(node: &serde_json::Value) -> Option<(i32, i32, i32, i32)> {
 }
 
 pub fn is_active_window_fullscreen() -> bool {
+    const CMD_TIMEOUT: Duration = Duration::from_millis(350);
     if let Some((_, _, fs)) = crate::wayland_drag::active_toplevel() {
         return fs;
     }
     if std::env::var("HYPRLAND_INSTANCE_SIGNATURE").is_ok() {
-        if let Ok(out) = std::process::Command::new("hyprctl")
-            .args(["activewindow", "-j"])
-            .output()
-        {
+        if let Some(out) = run_cmd_timeout("hyprctl", &["activewindow", "-j"], CMD_TIMEOUT) {
             if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
                 return v.get("fullscreen").and_then(|x| x.as_u64()).unwrap_or(0) > 0
                     || v.get("fullscreen")
@@ -564,20 +529,14 @@ pub fn is_active_window_fullscreen() -> bool {
         }
     }
     if std::env::var("SWAYSOCK").is_ok() {
-        if let Ok(out) = std::process::Command::new("swaymsg")
-            .args(["-t", "get_tree"])
-            .output()
-        {
+        if let Some(out) = run_cmd_timeout("swaymsg", &["-t", "get_tree"], CMD_TIMEOUT) {
             if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
                 return sway_find_focused_fullscreen(&v);
             }
         }
     }
     if std::env::var("NIRI_SOCKET").is_ok() {
-        if let Ok(out) = std::process::Command::new("niri")
-            .args(["msg", "-j", "focused-window"])
-            .output()
-        {
+        if let Some(out) = run_cmd_timeout("niri", &["msg", "-j", "focused-window"], CMD_TIMEOUT) {
             if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
                 if let Some(fs) = v.get("is_fullscreen").and_then(|x| x.as_bool()) {
                     return fs;
@@ -585,50 +544,7 @@ pub fn is_active_window_fullscreen() -> bool {
             }
         }
     }
-    if let Ok((conn, screen_num)) = x11rb::connect(None) {
-        use x11rb::protocol::xproto::ConnectionExt;
-        let root = conn.setup().roots[screen_num].root;
-        if let (Ok(act_atom), Ok(state_atom), Ok(fs_atom)) = (
-            conn.intern_atom(false, b"_NET_ACTIVE_WINDOW"),
-            conn.intern_atom(false, b"_NET_WM_STATE"),
-            conn.intern_atom(false, b"_NET_WM_STATE_FULLSCREEN"),
-        ) {
-            if let (Ok(act_r), Ok(st_r), Ok(fs_r)) =
-                (act_atom.reply(), state_atom.reply(), fs_atom.reply())
-            {
-                if let Ok(prop) = conn.get_property(
-                    false,
-                    root,
-                    act_r.atom,
-                    x11rb::protocol::xproto::AtomEnum::WINDOW,
-                    0,
-                    1,
-                ) {
-                    if let Ok(rep) = prop.reply() {
-                        if let Some(win_id) = rep.value32().and_then(|mut it| it.next()) {
-                            if win_id != 0 {
-                                if let Ok(wp) = conn.get_property(
-                                    false,
-                                    win_id,
-                                    st_r.atom,
-                                    x11rb::protocol::xproto::AtomEnum::ATOM,
-                                    0,
-                                    16,
-                                ) {
-                                    if let Ok(wrep) = wp.reply() {
-                                        if let Some(mut atoms) = wrep.value32() {
-                                            return atoms.any(|a| a == fs_r.atom);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    false
+    x11_is_fullscreen()
 }
 
 fn sway_find_focused_fullscreen(node: &serde_json::Value) -> bool {
@@ -783,5 +699,21 @@ mod geometry_tests {
             anchored_bottom_right_rect(mon_left, 300.0, 295.0, 24, 24),
             (-324, 761, 300, 295)
         );
+    }
+
+    #[test]
+    fn kdotool_and_sway_parsers_work() {
+        let kdo = "Window 12345\n  Position: 100,200 (screen: 0)\n  Geometry: 1200x800\n";
+        assert_eq!(parse_kdotool_geom(kdo), Some((100, 200, 1200, 800)));
+
+        let sway = serde_json::json!({
+            "nodes": [{
+                "focused": true,
+                "fullscreen_mode": 1,
+                "rect": { "x": 1920, "y": 0, "width": 1920, "height": 1080 }
+            }]
+        });
+        assert_eq!(sway_focused_rect(&sway), Some((1920, 0, 1920, 1080)));
+        assert!(sway_find_focused_fullscreen(&sway));
     }
 }
