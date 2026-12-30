@@ -1,32 +1,32 @@
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
-use crate::state::{cat_window_dims, flush_store_on_exit, push_panel_render, AppState};
+use crate::state::{AppState, cat_window_dims, flush_store_on_exit, push_panel_render};
 use crate::{audio, commands, guard, input, platform, tray};
 
 pub struct SharedState(pub Arc<Mutex<AppState>>);
 
 pub fn eval_cat(app: &AppHandle, js: &str) {
-    if let Some(win) = app.get_webview_window("cat") {
-        if let Err(err) = win.eval(js) {
-            eprintln!("[eval/cat] failed: {err}");
-        }
+    if let Some(win) = app.get_webview_window("cat")
+        && let Err(err) = win.eval(js)
+    {
+        eprintln!("[eval/cat] failed: {err}");
     }
 }
 
 pub fn eval_panel(app: &AppHandle, js: &str) {
-    if let Some(win) = app.get_webview_window("panel") {
-        if let Err(err) = win.eval(js) {
-            eprintln!("[eval/panel] failed: {err}");
-        }
+    if let Some(win) = app.get_webview_window("panel")
+        && let Err(err) = win.eval(js)
+    {
+        eprintln!("[eval/panel] failed: {err}");
     }
 }
 
 pub fn eval_walk(app: &AppHandle, js: &str) {
-    if let Some(win) = app.get_webview_window("walk") {
-        if let Err(err) = win.eval(js) {
-            eprintln!("[eval/walk] failed: {err}");
-        }
+    if let Some(win) = app.get_webview_window("walk")
+        && let Err(err) = win.eval(js)
+    {
+        eprintln!("[eval/walk] failed: {err}");
     }
 }
 

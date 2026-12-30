@@ -5,7 +5,7 @@ mod stats;
 pub mod store;
 mod visibility;
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
@@ -17,7 +17,7 @@ use crate::util::paths::resolve_app_config_dir;
 pub use actions::execute_menu_action;
 #[cfg(test)]
 pub use config::COATS;
-pub use config::{cat_window_dims, DesktopConfig, LiveCatState, DEFAULT_GUARD_SITES};
+pub use config::{DEFAULT_GUARD_SITES, DesktopConfig, LiveCatState, cat_window_dims};
 pub use panel_model::MenuAction;
 pub use store::{flush_store_on_exit, is_valid_store_entry};
 pub use visibility::{

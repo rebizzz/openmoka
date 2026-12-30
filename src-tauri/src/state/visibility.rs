@@ -1,10 +1,10 @@
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Manager};
 
+use super::AppState;
 #[cfg(not(target_os = "linux"))]
 use super::config::cat_window_dims;
-use super::AppState;
 
 pub fn sync_ambient_to_cat(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
     let (levels_json, play) = {

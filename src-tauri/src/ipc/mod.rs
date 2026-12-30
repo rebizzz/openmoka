@@ -44,7 +44,10 @@ mod tests {
 
     #[test]
     fn panel_path_parser_rejects_malformed_or_non_integer_arrays() {
-        assert_eq!(parse_strict_path(&json!([1, 2])).unwrap(), vec![1, 2]);
+        assert_eq!(
+            parse_strict_path(&json!([1, 2])).expect("valid path"),
+            vec![1, 2]
+        );
         assert!(parse_strict_path(&json!([1, "x", 2])).is_err());
         assert!(parse_strict_path(&json!([])).is_err());
         assert!(parse_strict_path(&json!([1, 2, 3, 4, 5, 6, 7])).is_err());

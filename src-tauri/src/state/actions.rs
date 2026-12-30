@@ -2,11 +2,11 @@ use serde_json::Value;
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Manager};
 
+use super::AppState;
 use super::panel_model::MenuAction;
 use super::visibility::{
     apply_cat_size, apply_cat_visibility, push_panel_render, sync_ambient_to_cat,
 };
-use super::AppState;
 use crate::platform;
 
 pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: MenuAction) {

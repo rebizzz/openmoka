@@ -1,7 +1,7 @@
 use super::{emit_click, emit_key, emit_scroll, trigger_shortcut};
 use crate::platform::linux as plat_linux;
 use crate::state::AppState;
-use evdev::{AbsoluteAxisType, EventType, InputEventKind, Key, RelativeAxisType};
+use evdev::{AbsoluteAxisCode, EventSummary, EventType, KeyCode, RelativeAxisCode};
 use std::collections::HashSet;
 use std::fs;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -135,104 +135,104 @@ pub fn update_local_pointer(
     }
 }
 
-pub fn evdev_key_to_js(key: Key) -> Option<&'static str> {
+pub fn evdev_key_to_js(key: KeyCode) -> Option<&'static str> {
     Some(match key {
-        Key::KEY_A => "KeyA",
-        Key::KEY_B => "KeyB",
-        Key::KEY_C => "KeyC",
-        Key::KEY_D => "KeyD",
-        Key::KEY_E => "KeyE",
-        Key::KEY_F => "KeyF",
-        Key::KEY_G => "KeyG",
-        Key::KEY_H => "KeyH",
-        Key::KEY_I => "KeyI",
-        Key::KEY_J => "KeyJ",
-        Key::KEY_K => "KeyK",
-        Key::KEY_L => "KeyL",
-        Key::KEY_M => "KeyM",
-        Key::KEY_N => "KeyN",
-        Key::KEY_O => "KeyO",
-        Key::KEY_P => "KeyP",
-        Key::KEY_Q => "KeyQ",
-        Key::KEY_R => "KeyR",
-        Key::KEY_S => "KeyS",
-        Key::KEY_T => "KeyT",
-        Key::KEY_U => "KeyU",
-        Key::KEY_V => "KeyV",
-        Key::KEY_W => "KeyW",
-        Key::KEY_X => "KeyX",
-        Key::KEY_Y => "KeyY",
-        Key::KEY_Z => "KeyZ",
-        Key::KEY_1 => "Digit1",
-        Key::KEY_2 => "Digit2",
-        Key::KEY_3 => "Digit3",
-        Key::KEY_4 => "Digit4",
-        Key::KEY_5 => "Digit5",
-        Key::KEY_6 => "Digit6",
-        Key::KEY_7 => "Digit7",
-        Key::KEY_8 => "Digit8",
-        Key::KEY_9 => "Digit9",
-        Key::KEY_0 => "Digit0",
-        Key::KEY_GRAVE => "Backquote",
-        Key::KEY_LEFTBRACE => "BracketLeft",
-        Key::KEY_RIGHTBRACE => "BracketRight",
-        Key::KEY_BACKSLASH => "Backslash",
-        Key::KEY_CAPSLOCK => "CapsLock",
-        Key::KEY_LEFTMETA => "MetaLeft",
-        Key::KEY_RIGHTMETA => "MetaRight",
-        Key::KEY_SPACE => "Space",
-        Key::KEY_ENTER => "Enter",
-        Key::KEY_KPENTER => "NumpadEnter",
-        Key::KEY_BACKSPACE => "Backspace",
-        Key::KEY_DELETE => "Delete",
-        Key::KEY_TAB => "Tab",
-        Key::KEY_ESC => "Escape",
-        Key::KEY_LEFTSHIFT => "ShiftLeft",
-        Key::KEY_RIGHTSHIFT => "ShiftRight",
-        Key::KEY_LEFTCTRL => "ControlLeft",
-        Key::KEY_RIGHTCTRL => "ControlRight",
-        Key::KEY_LEFTALT => "AltLeft",
-        Key::KEY_RIGHTALT => "AltRight",
-        Key::KEY_COMMA => "Comma",
-        Key::KEY_DOT => "Period",
-        Key::KEY_SLASH => "Slash",
-        Key::KEY_SEMICOLON => "Semicolon",
-        Key::KEY_APOSTROPHE => "Quote",
-        Key::KEY_MINUS => "Minus",
-        Key::KEY_EQUAL => "Equal",
-        Key::KEY_UP => "ArrowUp",
-        Key::KEY_DOWN => "ArrowDown",
-        Key::KEY_LEFT => "ArrowLeft",
-        Key::KEY_RIGHT => "ArrowRight",
-        Key::KEY_HOME => "Home",
-        Key::KEY_END => "End",
-        Key::KEY_PAGEUP => "PageUp",
-        Key::KEY_PAGEDOWN => "PageDown",
-        Key::KEY_F1 => "F1",
-        Key::KEY_F2 => "F2",
-        Key::KEY_F3 => "F3",
-        Key::KEY_F4 => "F4",
-        Key::KEY_F5 => "F5",
-        Key::KEY_F6 => "F6",
-        Key::KEY_F7 => "F7",
-        Key::KEY_F8 => "F8",
-        Key::KEY_F9 => "F9",
-        Key::KEY_F10 => "F10",
-        Key::KEY_F11 => "F11",
-        Key::KEY_F12 => "F12",
+        KeyCode::KEY_A => "KeyA",
+        KeyCode::KEY_B => "KeyB",
+        KeyCode::KEY_C => "KeyC",
+        KeyCode::KEY_D => "KeyD",
+        KeyCode::KEY_E => "KeyE",
+        KeyCode::KEY_F => "KeyF",
+        KeyCode::KEY_G => "KeyG",
+        KeyCode::KEY_H => "KeyH",
+        KeyCode::KEY_I => "KeyI",
+        KeyCode::KEY_J => "KeyJ",
+        KeyCode::KEY_K => "KeyK",
+        KeyCode::KEY_L => "KeyL",
+        KeyCode::KEY_M => "KeyM",
+        KeyCode::KEY_N => "KeyN",
+        KeyCode::KEY_O => "KeyO",
+        KeyCode::KEY_P => "KeyP",
+        KeyCode::KEY_Q => "KeyQ",
+        KeyCode::KEY_R => "KeyR",
+        KeyCode::KEY_S => "KeyS",
+        KeyCode::KEY_T => "KeyT",
+        KeyCode::KEY_U => "KeyU",
+        KeyCode::KEY_V => "KeyV",
+        KeyCode::KEY_W => "KeyW",
+        KeyCode::KEY_X => "KeyX",
+        KeyCode::KEY_Y => "KeyY",
+        KeyCode::KEY_Z => "KeyZ",
+        KeyCode::KEY_1 => "Digit1",
+        KeyCode::KEY_2 => "Digit2",
+        KeyCode::KEY_3 => "Digit3",
+        KeyCode::KEY_4 => "Digit4",
+        KeyCode::KEY_5 => "Digit5",
+        KeyCode::KEY_6 => "Digit6",
+        KeyCode::KEY_7 => "Digit7",
+        KeyCode::KEY_8 => "Digit8",
+        KeyCode::KEY_9 => "Digit9",
+        KeyCode::KEY_0 => "Digit0",
+        KeyCode::KEY_GRAVE => "Backquote",
+        KeyCode::KEY_LEFTBRACE => "BracketLeft",
+        KeyCode::KEY_RIGHTBRACE => "BracketRight",
+        KeyCode::KEY_BACKSLASH => "Backslash",
+        KeyCode::KEY_CAPSLOCK => "CapsLock",
+        KeyCode::KEY_LEFTMETA => "MetaLeft",
+        KeyCode::KEY_RIGHTMETA => "MetaRight",
+        KeyCode::KEY_SPACE => "Space",
+        KeyCode::KEY_ENTER => "Enter",
+        KeyCode::KEY_KPENTER => "NumpadEnter",
+        KeyCode::KEY_BACKSPACE => "Backspace",
+        KeyCode::KEY_DELETE => "Delete",
+        KeyCode::KEY_TAB => "Tab",
+        KeyCode::KEY_ESC => "Escape",
+        KeyCode::KEY_LEFTSHIFT => "ShiftLeft",
+        KeyCode::KEY_RIGHTSHIFT => "ShiftRight",
+        KeyCode::KEY_LEFTCTRL => "ControlLeft",
+        KeyCode::KEY_RIGHTCTRL => "ControlRight",
+        KeyCode::KEY_LEFTALT => "AltLeft",
+        KeyCode::KEY_RIGHTALT => "AltRight",
+        KeyCode::KEY_COMMA => "Comma",
+        KeyCode::KEY_DOT => "Period",
+        KeyCode::KEY_SLASH => "Slash",
+        KeyCode::KEY_SEMICOLON => "Semicolon",
+        KeyCode::KEY_APOSTROPHE => "Quote",
+        KeyCode::KEY_MINUS => "Minus",
+        KeyCode::KEY_EQUAL => "Equal",
+        KeyCode::KEY_UP => "ArrowUp",
+        KeyCode::KEY_DOWN => "ArrowDown",
+        KeyCode::KEY_LEFT => "ArrowLeft",
+        KeyCode::KEY_RIGHT => "ArrowRight",
+        KeyCode::KEY_HOME => "Home",
+        KeyCode::KEY_END => "End",
+        KeyCode::KEY_PAGEUP => "PageUp",
+        KeyCode::KEY_PAGEDOWN => "PageDown",
+        KeyCode::KEY_F1 => "F1",
+        KeyCode::KEY_F2 => "F2",
+        KeyCode::KEY_F3 => "F3",
+        KeyCode::KEY_F4 => "F4",
+        KeyCode::KEY_F5 => "F5",
+        KeyCode::KEY_F6 => "F6",
+        KeyCode::KEY_F7 => "F7",
+        KeyCode::KEY_F8 => "F8",
+        KeyCode::KEY_F9 => "F9",
+        KeyCode::KEY_F10 => "F10",
+        KeyCode::KEY_F11 => "F11",
+        KeyCode::KEY_F12 => "F12",
         _ => return None,
     })
 }
 
-pub fn evdev_shortcut_char(key: Key) -> Option<char> {
+pub fn evdev_shortcut_char(key: KeyCode) -> Option<char> {
     match key {
-        Key::KEY_P => Some('P'),
-        Key::KEY_N => Some('N'),
-        Key::KEY_D => Some('D'),
-        Key::KEY_S => Some('S'),
-        Key::KEY_R => Some('R'),
-        Key::KEY_C => Some('C'),
-        Key::KEY_O => Some('O'),
+        KeyCode::KEY_P => Some('P'),
+        KeyCode::KEY_N => Some('N'),
+        KeyCode::KEY_D => Some('D'),
+        KeyCode::KEY_S => Some('S'),
+        KeyCode::KEY_R => Some('R'),
+        KeyCode::KEY_C => Some('C'),
+        KeyCode::KEY_O => Some('O'),
         _ => None,
     }
 }
@@ -264,9 +264,9 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                             && dev
                                 .supported_keys()
                                 .map(|keys| {
-                                    keys.contains(Key::KEY_A)
-                                        || keys.contains(Key::KEY_ENTER)
-                                        || keys.contains(Key::KEY_SPACE)
+                                    keys.contains(KeyCode::KEY_A)
+                                        || keys.contains(KeyCode::KEY_ENTER)
+                                        || keys.contains(KeyCode::KEY_SPACE)
                                 })
                                 .unwrap_or(false);
                         let has_rel = dev.supported_events().contains(EventType::RELATIVE);
@@ -275,15 +275,15 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                             && dev
                                 .supported_absolute_axes()
                                 .map(|axes| {
-                                    axes.contains(AbsoluteAxisType::ABS_MT_POSITION_X)
-                                        && axes.contains(AbsoluteAxisType::ABS_MT_POSITION_Y)
+                                    axes.contains(AbsoluteAxisCode::ABS_MT_POSITION_X)
+                                        && axes.contains(AbsoluteAxisCode::ABS_MT_POSITION_Y)
                                 })
                                 .unwrap_or(false)
                             && dev
                                 .supported_keys()
                                 .map(|keys| {
-                                    keys.contains(Key::BTN_TOUCH)
-                                        || keys.contains(Key::BTN_TOOL_FINGER)
+                                    keys.contains(KeyCode::BTN_TOUCH)
+                                        || keys.contains(KeyCode::BTN_TOOL_FINGER)
                                 })
                                 .unwrap_or(false);
                         if !has_keys && !has_rel && !is_touchpad {
@@ -293,8 +293,8 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                             dev.get_abs_state()
                                 .ok()
                                 .map(|st| {
-                                    let ix = AbsoluteAxisType::ABS_MT_POSITION_X.0 as usize;
-                                    let iy = AbsoluteAxisType::ABS_MT_POSITION_Y.0 as usize;
+                                    let ix = AbsoluteAxisCode::ABS_MT_POSITION_X.0 as usize;
+                                    let iy = AbsoluteAxisCode::ABS_MT_POSITION_Y.0 as usize;
                                     let sx = (st[ix].maximum - st[ix].minimum).max(1) as f64;
                                     let sy = (st[iy].maximum - st[iy].minimum).max(1) as f64;
                                     (sx, sy)
@@ -305,7 +305,7 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                         };
                         let has_lo_res_wheel = dev
                             .supported_relative_axes()
-                            .map(|a| a.contains(RelativeAxisType::REL_WHEEL))
+                            .map(|a| a.contains(RelativeAxisCode::REL_WHEEL))
                             .unwrap_or(false);
                         opened
                             .lock()
@@ -341,22 +341,21 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                                 match dev.fetch_events() {
                                     Ok(events) => {
                                         for ev in events {
-                                            match ev.kind() {
-                                                InputEventKind::Key(k) => {
-                                                    let val = ev.value();
-                                                    if k == Key::KEY_LEFTCTRL
-                                                        || k == Key::KEY_RIGHTCTRL
+                                            match ev.destructure() {
+                                                EventSummary::Key(_, k, val) => {
+                                                    if k == KeyCode::KEY_LEFTCTRL
+                                                        || k == KeyCode::KEY_RIGHTCTRL
                                                     {
                                                         ctrl_down = val > 0;
                                                     }
-                                                    if k == Key::KEY_LEFTALT
-                                                        || k == Key::KEY_RIGHTALT
+                                                    if k == KeyCode::KEY_LEFTALT
+                                                        || k == KeyCode::KEY_RIGHTALT
                                                     {
                                                         alt_down = val > 0;
                                                     }
                                                     if is_touchpad {
                                                         match k {
-                                                            Key::BTN_TOOL_DOUBLETAP => {
+                                                            KeyCode::BTN_TOOL_DOUBLETAP => {
                                                                 doubletap = val > 0;
                                                                 if !doubletap {
                                                                     tp_scroll_acc = 0.0;
@@ -364,12 +363,12 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                                                                 has_x = false;
                                                                 has_y = false;
                                                             }
-                                                            Key::BTN_TOOL_TRIPLETAP => {
+                                                            KeyCode::BTN_TOOL_TRIPLETAP => {
                                                                 tripletap = val > 0;
                                                                 has_x = false;
                                                                 has_y = false;
                                                             }
-                                                            Key::BTN_TOUCH => {
+                                                            KeyCode::BTN_TOUCH => {
                                                                 touch_down = val > 0;
                                                                 if !touch_down {
                                                                     has_x = false;
@@ -381,87 +380,95 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                                                         }
                                                     }
                                                     if val == 1 {
-                                                        if k == Key::BTN_LEFT {
+                                                        if k == KeyCode::BTN_LEFT {
                                                             emit_click(&app_c, 0);
-                                                        } else if k == Key::BTN_RIGHT {
+                                                        } else if k == KeyCode::BTN_RIGHT {
                                                             emit_click(&app_c, 2);
-                                                        } else if k == Key::BTN_MIDDLE {
+                                                        } else if k == KeyCode::BTN_MIDDLE {
                                                             emit_click(&app_c, 1);
                                                         } else if let Some(code) =
                                                             evdev_key_to_js(k)
                                                         {
-                                                            if ctrl_down && alt_down {
-                                                                if let Some(ch) =
+                                                            if ctrl_down
+                                                                && alt_down
+                                                                && let Some(ch) =
                                                                     evdev_shortcut_char(k)
-                                                                {
-                                                                    trigger_shortcut(
-                                                                        &app_c, &state_c, ch,
-                                                                    );
-                                                                    continue;
-                                                                }
+                                                            {
+                                                                trigger_shortcut(
+                                                                    &app_c, &state_c, ch,
+                                                                );
+                                                                continue;
                                                             }
                                                             emit_key(&app_c, code);
                                                         }
                                                     }
                                                 }
-                                                InputEventKind::RelAxis(axis) => match axis {
-                                                    RelativeAxisType::REL_X => {
-                                                        let dx = ev.value() as f64;
-                                                        if dx != 0.0 {
-                                                            pointer_tracker()
-                                                                .lock()
-                                                                .unwrap_or_else(|e| e.into_inner())
-                                                                .apply_delta(dx, 0.0);
+                                                EventSummary::RelativeAxis(_, axis, value) => {
+                                                    match axis {
+                                                        RelativeAxisCode::REL_X => {
+                                                            let dx = value as f64;
+                                                            if dx != 0.0 {
+                                                                pointer_tracker()
+                                                                    .lock()
+                                                                    .unwrap_or_else(|e| {
+                                                                        e.into_inner()
+                                                                    })
+                                                                    .apply_delta(dx, 0.0);
+                                                            }
                                                         }
-                                                    }
-                                                    RelativeAxisType::REL_Y => {
-                                                        let dy = ev.value() as f64;
-                                                        if dy != 0.0 {
-                                                            pointer_tracker()
-                                                                .lock()
-                                                                .unwrap_or_else(|e| e.into_inner())
-                                                                .apply_delta(0.0, dy);
+                                                        RelativeAxisCode::REL_Y => {
+                                                            let dy = value as f64;
+                                                            if dy != 0.0 {
+                                                                pointer_tracker()
+                                                                    .lock()
+                                                                    .unwrap_or_else(|e| {
+                                                                        e.into_inner()
+                                                                    })
+                                                                    .apply_delta(0.0, dy);
+                                                            }
                                                         }
-                                                    }
-                                                    RelativeAxisType::REL_WHEEL => {
-                                                        let dir =
-                                                            if ev.value() > 0 { -1 } else { 1 };
-                                                        emit_scroll(&app_c, dir);
-                                                    }
-                                                    RelativeAxisType::REL_WHEEL_HI_RES
-                                                        if !has_lo_res_wheel =>
-                                                    {
-                                                        hi_res_wheel += ev.value();
-                                                        if hi_res_wheel.abs() >= 120 {
-                                                            let dir = if hi_res_wheel > 0 {
-                                                                -1
-                                                            } else {
-                                                                1
-                                                            };
-                                                            hi_res_wheel %= 120;
+                                                        RelativeAxisCode::REL_WHEEL => {
+                                                            let dir =
+                                                                if value > 0 { -1 } else { 1 };
                                                             emit_scroll(&app_c, dir);
                                                         }
-                                                    }
-                                                    _ => {}
-                                                },
-                                                InputEventKind::AbsAxis(axis) if is_touchpad => {
-                                                    match axis {
-                                                        AbsoluteAxisType::ABS_MT_SLOT => {
-                                                            cur_slot = ev.value();
+                                                        RelativeAxisCode::REL_WHEEL_HI_RES
+                                                            if !has_lo_res_wheel =>
+                                                        {
+                                                            hi_res_wheel += value;
+                                                            if hi_res_wheel.abs() >= 120 {
+                                                                let dir = if hi_res_wheel > 0 {
+                                                                    -1
+                                                                } else {
+                                                                    1
+                                                                };
+                                                                hi_res_wheel %= 120;
+                                                                emit_scroll(&app_c, dir);
+                                                            }
                                                         }
-                                                        AbsoluteAxisType::ABS_MT_TRACKING_ID
+                                                        _ => {}
+                                                    }
+                                                }
+                                                EventSummary::AbsoluteAxis(_, axis, value)
+                                                    if is_touchpad =>
+                                                {
+                                                    match axis {
+                                                        AbsoluteAxisCode::ABS_MT_SLOT => {
+                                                            cur_slot = value;
+                                                        }
+                                                        AbsoluteAxisCode::ABS_MT_TRACKING_ID
                                                             if cur_slot == 0 =>
                                                         {
-                                                            if ev.value() == -1 {
+                                                            if value == -1 {
                                                                 has_x = false;
                                                                 has_y = false;
                                                                 tp_scroll_acc = 0.0;
                                                             }
                                                         }
-                                                        AbsoluteAxisType::ABS_MT_POSITION_X
+                                                        AbsoluteAxisCode::ABS_MT_POSITION_X
                                                             if cur_slot == 0 =>
                                                         {
-                                                            let x = ev.value();
+                                                            let x = value;
                                                             if has_x
                                                                 && touch_down
                                                                 && !doubletap
@@ -483,10 +490,10 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                                                             prev_x = x;
                                                             has_x = true;
                                                         }
-                                                        AbsoluteAxisType::ABS_MT_POSITION_Y
+                                                        AbsoluteAxisCode::ABS_MT_POSITION_Y
                                                             if cur_slot == 0 =>
                                                         {
-                                                            let y = ev.value();
+                                                            let y = value;
                                                             if has_y && touch_down && !tripletap {
                                                                 let dy = (y - prev_y) as f64;
                                                                 if dy.abs() < tp_span_y * 0.35 {

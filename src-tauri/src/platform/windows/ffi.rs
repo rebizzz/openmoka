@@ -3,21 +3,20 @@
 //! Isolated Win32 FFI bindings for Windows placement, registry autostart, URL launch,
 //! foreground window inspection, and per-monitor fullscreen checks.
 
-use std::path::Path;
-use windows::core::PCWSTR;
 use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, HWND, NO_ERROR, RECT};
 use windows::Win32::Graphics::Gdi::{
-    GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+    GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
 };
 use windows::Win32::System::Registry::{
-    RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegSetValueExW, HKEY, HKEY_CURRENT_USER,
-    KEY_WRITE, REG_OPTION_NON_VOLATILE, REG_SZ,
+    HKEY, HKEY_CURRENT_USER, KEY_WRITE, REG_OPTION_NON_VOLATILE, REG_SZ, RegCloseKey,
+    RegCreateKeyExW, RegDeleteValueW, RegSetValueExW,
 };
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetClassNameW, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, GetWindowTextW, IsZoomed,
-    GWL_STYLE, SW_SHOWNORMAL, WS_CAPTION, WS_THICKFRAME,
+    GWL_STYLE, GetClassNameW, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect,
+    GetWindowTextW, IsZoomed, SW_SHOWNORMAL, WS_CAPTION, WS_THICKFRAME,
 };
+use windows::core::PCWSTR;
 
 struct OwnedHkey(HKEY);
 
@@ -32,15 +31,7 @@ impl Drop for OwnedHkey {
     }
 }
 
-pub fn format_autostart_cmd(exe: &Path) -> Result<String, String> {
-    let s = exe.to_string_lossy();
-    if s.is_empty() || s.contains(['"', '\0', '\r', '\n']) {
-        return Err("Executable path contains invalid characters".into());
-    }
-    Ok(format!("\"{s}\""))
-}
-
-pub fn set_autostart_registry(enable: bool) -> Result<(), String> {
+pub fn set_autostart_registry(cmd: Option<&str>) -> Result<(), String> {
     let subkey: Vec<u16> = "Software\\Microsoft\\Windows\\CurrentVersion\\Run\0"
         .encode_utf16()
         .collect();
@@ -63,10 +54,7 @@ pub fn set_autostart_registry(enable: bool) -> Result<(), String> {
             return Err(format!("RegCreateKeyExW failed with code {}", err.0));
         }
         let hkey = OwnedHkey(raw_hkey);
-        if enable {
-            let exe = std::env::current_exe()
-                .map_err(|e| format!("Failed resolving executable path: {e}"))?;
-            let cmd = format_autostart_cmd(&exe)?;
+        if let Some(cmd) = cmd {
             let wide: Vec<u16> = cmd.encode_utf16().chain(std::iter::once(0)).collect();
             let bytes = std::slice::from_raw_parts(wide.as_ptr() as *const u8, wide.len() * 2);
             let err = RegSetValueExW(hkey.0, PCWSTR(valname.as_ptr()), 0, REG_SZ, Some(bytes));

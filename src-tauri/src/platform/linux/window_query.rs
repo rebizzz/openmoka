@@ -6,39 +6,34 @@ use crate::util::process::run_cmd_timeout;
 const CMD_TIMEOUT: Duration = Duration::from_millis(350);
 
 pub fn active_window_rect() -> Option<(i32, i32, i32, i32)> {
-    if std::env::var("HYPRLAND_INSTANCE_SIGNATURE").is_ok() {
-        if let Some(out) = run_cmd_timeout("hyprctl", &["activewindow", "-j"], CMD_TIMEOUT) {
-            if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
-                let at = v.get("at")?.as_array()?;
-                let sz = v.get("size")?.as_array()?;
-                return Some((
-                    at.first()?.as_i64()? as i32,
-                    at.get(1)?.as_i64()? as i32,
-                    sz.first()?.as_i64()? as i32,
-                    sz.get(1)?.as_i64()? as i32,
-                ));
-            }
-        }
+    if std::env::var("HYPRLAND_INSTANCE_SIGNATURE").is_ok()
+        && let Some(out) = run_cmd_timeout("hyprctl", &["activewindow", "-j"], CMD_TIMEOUT)
+        && let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout)
+    {
+        let at = v.get("at")?.as_array()?;
+        let sz = v.get("size")?.as_array()?;
+        return Some((
+            at.first()?.as_i64()? as i32,
+            at.get(1)?.as_i64()? as i32,
+            sz.first()?.as_i64()? as i32,
+            sz.get(1)?.as_i64()? as i32,
+        ));
     }
-    if std::env::var("SWAYSOCK").is_ok() {
-        if let Some(out) = run_cmd_timeout("swaymsg", &["-t", "get_tree"], CMD_TIMEOUT) {
-            if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
-                if let Some(rect) = sway_focused_rect(&v) {
-                    return Some(rect);
-                }
-            }
-        }
+    if std::env::var("SWAYSOCK").is_ok()
+        && let Some(out) = run_cmd_timeout("swaymsg", &["-t", "get_tree"], CMD_TIMEOUT)
+        && let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout)
+        && let Some(rect) = sway_focused_rect(&v)
+    {
+        return Some(rect);
     }
     if let Some(out) = run_cmd_timeout(
         "kdotool",
         &["getactivewindow", "getwindowgeometry"],
         CMD_TIMEOUT,
-    ) {
-        if out.status.success() {
-            if let Some(rect) = parse_kdotool_geom(&String::from_utf8_lossy(&out.stdout)) {
-                return Some(rect);
-            }
-        }
+    ) && out.status.success()
+        && let Some(rect) = parse_kdotool_geom(&String::from_utf8_lossy(&out.stdout))
+    {
+        return Some(rect);
     }
     x11_window_rect()
 }
@@ -47,31 +42,27 @@ pub fn is_active_window_fullscreen() -> bool {
     if let Some((_, _, fs)) = super::wayland_drag::active_toplevel() {
         return fs;
     }
-    if std::env::var("HYPRLAND_INSTANCE_SIGNATURE").is_ok() {
-        if let Some(out) = run_cmd_timeout("hyprctl", &["activewindow", "-j"], CMD_TIMEOUT) {
-            if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
-                return v.get("fullscreen").and_then(|x| x.as_u64()).unwrap_or(0) > 0
-                    || v.get("fullscreen")
-                        .and_then(|x| x.as_bool())
-                        .unwrap_or(false);
-            }
-        }
+    if std::env::var("HYPRLAND_INSTANCE_SIGNATURE").is_ok()
+        && let Some(out) = run_cmd_timeout("hyprctl", &["activewindow", "-j"], CMD_TIMEOUT)
+        && let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout)
+    {
+        return v.get("fullscreen").and_then(|x| x.as_u64()).unwrap_or(0) > 0
+            || v.get("fullscreen")
+                .and_then(|x| x.as_bool())
+                .unwrap_or(false);
     }
-    if std::env::var("SWAYSOCK").is_ok() {
-        if let Some(out) = run_cmd_timeout("swaymsg", &["-t", "get_tree"], CMD_TIMEOUT) {
-            if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
-                return sway_find_focused_fullscreen(&v);
-            }
-        }
+    if std::env::var("SWAYSOCK").is_ok()
+        && let Some(out) = run_cmd_timeout("swaymsg", &["-t", "get_tree"], CMD_TIMEOUT)
+        && let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout)
+    {
+        return sway_find_focused_fullscreen(&v);
     }
-    if std::env::var("NIRI_SOCKET").is_ok() {
-        if let Some(out) = run_cmd_timeout("niri", &["msg", "-j", "focused-window"], CMD_TIMEOUT) {
-            if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
-                if let Some(fs) = v.get("is_fullscreen").and_then(|x| x.as_bool()) {
-                    return fs;
-                }
-            }
-        }
+    if std::env::var("NIRI_SOCKET").is_ok()
+        && let Some(out) = run_cmd_timeout("niri", &["msg", "-j", "focused-window"], CMD_TIMEOUT)
+        && let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout)
+        && let Some(fs) = v.get("is_fullscreen").and_then(|x| x.as_bool())
+    {
+        return fs;
     }
     x11_is_fullscreen()
 }

@@ -9,7 +9,7 @@ use tauri::{LogicalPosition, LogicalSize, WebviewWindow};
 
 use gtk::prelude::*;
 
-use crate::state::{cat_window_dims, AppState};
+use crate::state::{AppState, cat_window_dims};
 
 pub use window_query::{active_window_rect, is_active_window_fullscreen};
 
@@ -57,15 +57,15 @@ fn run_on_gtk_main<F: FnOnce() + Send + 'static>(win: &WebviewWindow, f: F) {
 
 pub fn fix_wayland_dpi() {
     debug_assert!(gtk::is_initialized_main_thread());
-    if let Some(screen) = gdk::Screen::default() {
-        if screen.resolution() <= 0.0 {
-            screen.set_resolution(96.0);
-        }
+    if let Some(screen) = gdk::Screen::default()
+        && screen.resolution() <= 0.0
+    {
+        screen.set_resolution(96.0);
     }
-    if let Some(settings) = gtk::Settings::default() {
-        if settings.gtk_xft_dpi() <= 0 {
-            settings.set_gtk_xft_dpi(96 * 1024);
-        }
+    if let Some(settings) = gtk::Settings::default()
+        && settings.gtk_xft_dpi() <= 0
+    {
+        settings.set_gtk_xft_dpi(96 * 1024);
     }
 }
 
@@ -337,11 +337,11 @@ pub fn set_keyboard_focusable(win: &WebviewWindow, on: bool) {
 pub fn expand_cat(win: &WebviewWindow) {
     let wc = win.clone();
     run_on_gtk_main(win, move || {
-        if let Ok(gw) = wc.gtk_window() {
-            if layer_shell_ffi::expand_layer(&gw) {
-                set_through_raw(&wc, false, false);
-                return;
-            }
+        if let Ok(gw) = wc.gtk_window()
+            && layer_shell_ffi::expand_layer(&gw)
+        {
+            set_through_raw(&wc, false, false);
+            return;
         }
         let _ = wc.set_fullscreen(true);
         set_through_raw(&wc, false, false);
@@ -352,11 +352,11 @@ pub fn compact_cat(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
     let (mr, mb, cw, ch) = clamp_margins_to_monitor(win, state, true);
     let wc = win.clone();
     run_on_gtk_main(win, move || {
-        if let Ok(gw) = wc.gtk_window() {
-            if layer_shell_ffi::compact_layer(&gw, cw.round() as i32, ch.round() as i32, mr, mb) {
-                let _ = wc.set_size(LogicalSize::new(cw, ch));
-                return;
-            }
+        if let Ok(gw) = wc.gtk_window()
+            && layer_shell_ffi::compact_layer(&gw, cw.round() as i32, ch.round() as i32, mr, mb)
+        {
+            let _ = wc.set_size(LogicalSize::new(cw, ch));
+            return;
         }
         let _ = wc.set_fullscreen(false);
         let _ = wc.set_size(LogicalSize::new(cw, ch));
@@ -403,10 +403,10 @@ pub fn cat_screen_rect(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) -> (i3
             s.desktop.cat_margin_bottom,
         )
     };
-    if is_layer_shell_active() {
-        if let Some(mon) = monitor_logical_rect(win) {
-            return anchored_bottom_right_rect(mon, cw, ch, mr, mb);
-        }
+    if is_layer_shell_active()
+        && let Some(mon) = monitor_logical_rect(win)
+    {
+        return anchored_bottom_right_rect(mon, cw, ch, mr, mb);
     }
     let sf = win
         .current_monitor()

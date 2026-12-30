@@ -525,7 +525,7 @@ mod tests {
             fullscreen: true,
         }));
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let _g = slot.lock().unwrap();
+            let _g = slot.lock().expect("acquire lock before poison panic");
             panic!("intentional poison test");
         }));
         let recovered = read_active_snapshot(&slot).expect("poisoned mutex recovers");

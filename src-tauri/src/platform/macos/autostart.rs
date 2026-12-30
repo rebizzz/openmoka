@@ -1,5 +1,3 @@
-use std::fs;
-
 fn escape_xml(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for ch in s.chars() {
@@ -25,6 +23,7 @@ pub fn format_launch_agent_plist(exe: &str) -> Result<String, String> {
     ))
 }
 
+#[cfg(target_os = "macos")]
 fn current_uid_domain() -> Option<String> {
     let out = std::process::Command::new("id").arg("-u").output().ok()?;
     if !out.status.success() {
@@ -38,6 +37,7 @@ fn current_uid_domain() -> Option<String> {
     }
 }
 
+#[cfg(target_os = "macos")]
 pub fn set_autostart(enable: bool) -> Result<(), String> {
     let home =
         dirs::home_dir().ok_or_else(|| "Unable to determine user home directory".to_string())?;
@@ -89,7 +89,8 @@ mod tests {
 
     #[test]
     fn plist_escapes_xml_special_chars() {
-        let body = format_launch_agent_plist("/Apps/Moka & Cats/<v1>/openmoka").unwrap();
+        let body =
+            format_launch_agent_plist("/Apps/Moka & Cats/<v1>/openmoka").expect("valid plist path");
         assert!(body.contains("/Apps/Moka &amp; Cats/&lt;v1&gt;/openmoka"));
     }
 

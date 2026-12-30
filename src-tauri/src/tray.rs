@@ -109,10 +109,9 @@ pub fn update_tray_title(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .as_ref()
+        && let Err(err) = item.set_text(toggle_label)
     {
-        if let Err(err) = item.set_text(toggle_label) {
-            eprintln!("[tray] failed updating toggle label: {err}");
-        }
+        eprintln!("[tray] failed updating toggle label: {err}");
     }
     if let Some(tray) = app.tray_by_id("main") {
         if let Err(err) = tray.set_tooltip(Some(&tip)) {

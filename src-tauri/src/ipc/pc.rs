@@ -7,8 +7,8 @@ use crate::audio::AudioCmd;
 #[cfg(not(target_os = "linux"))]
 use crate::state::cat_window_dims;
 use crate::state::{
-    apply_cat_size, is_valid_store_entry, push_panel_render, sync_ambient_to_cat, AppState,
-    LiveCatState,
+    AppState, LiveCatState, apply_cat_size, is_valid_store_entry, push_panel_render,
+    sync_ambient_to_cat,
 };
 
 #[derive(Debug, Deserialize)]
@@ -137,11 +137,7 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, raw: Val
                 s.save_store();
                 if let Some(old_sz) = prev_size {
                     let new_sz = s.setting_str("size", "medium");
-                    if new_sz != old_sz {
-                        Some(new_sz)
-                    } else {
-                        None
-                    }
+                    if new_sz != old_sz { Some(new_sz) } else { None }
                 } else {
                     None
                 }

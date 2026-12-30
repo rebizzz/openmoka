@@ -1,9 +1,9 @@
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
 use tauri::AppHandle;
 
 use crate::state::{
-    execute_menu_action, open_url, push_panel_render, sync_ambient_to_cat, AppState,
+    AppState, execute_menu_action, open_url, push_panel_render, sync_ambient_to_cat,
 };
 
 pub fn parse_strict_path(raw: &Value) -> Result<Vec<usize>, &'static str> {

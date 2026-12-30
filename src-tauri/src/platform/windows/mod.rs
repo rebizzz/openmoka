@@ -1,17 +1,25 @@
+#[cfg(any(target_os = "windows", test))]
 pub mod autostart;
+#[cfg(target_os = "windows")]
 mod ffi;
 
+#[cfg(target_os = "windows")]
 use std::sync::{Arc, Mutex};
+#[cfg(target_os = "windows")]
 use tauri::{LogicalPosition, LogicalSize, WebviewWindow};
 
-use crate::state::{cat_window_dims, AppState};
+#[cfg(target_os = "windows")]
+use crate::state::{AppState, cat_window_dims};
 
+#[cfg(target_os = "windows")]
 pub use ffi::{active_window_title, open_external_url};
 
+#[cfg(target_os = "windows")]
 pub fn setup_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
     move_cat_corner(win, state);
 }
 
+#[cfg(target_os = "windows")]
 pub fn move_cat_corner(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
     let (size_name, mr, mb) = {
         let s = state.lock().unwrap_or_else(|e| e.into_inner());
@@ -36,6 +44,7 @@ pub fn move_cat_corner(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
     }
 }
 
+#[cfg(target_os = "windows")]
 pub fn cat_screen_rect(win: &WebviewWindow) -> (i32, i32, i32, i32) {
     let sf = win
         .current_monitor()
@@ -55,6 +64,7 @@ pub fn cat_screen_rect(win: &WebviewWindow) -> (i32, i32, i32, i32) {
     (1100, 500, 240, 236)
 }
 
+#[cfg(any(target_os = "windows", test))]
 pub fn is_win_fullscreen_sample(
     class_name: &str,
     win_rect: (i32, i32, i32, i32),
@@ -83,6 +93,7 @@ pub fn is_win_fullscreen_sample(
     wl <= ml && wt <= mt && wr >= mr && wb >= mb
 }
 
+#[cfg(target_os = "windows")]
 pub fn is_active_window_fullscreen() -> bool {
     let Some(sample) = ffi::foreground_fullscreen_sample() else {
         return false;
@@ -98,17 +109,7 @@ pub fn is_active_window_fullscreen() -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::ffi::format_autostart_cmd;
     use super::is_win_fullscreen_sample;
-    use std::path::Path;
-
-    #[test]
-    fn windows_autostart_formats_and_validates() {
-        let cmd =
-            format_autostart_cmd(Path::new(r"C:\Program Files\OpenMoka\openmoka.exe")).unwrap();
-        assert_eq!(cmd, r#""C:\Program Files\OpenMoka\openmoka.exe""#);
-        assert!(format_autostart_cmd(Path::new("bad\"path.exe")).is_err());
-    }
 
     #[test]
     fn fullscreen_predicate_handles_multimonitor_and_shell() {

@@ -83,10 +83,12 @@ pub fn load_custom_cached(
     }
     let modified = meta.modified().ok();
     let len = meta.len();
-    if let Some(cached) = slot {
-        if cached.path == path_str && cached.modified == modified && cached.len == len {
-            return Some(Arc::clone(&cached.bytes));
-        }
+    if let Some(cached) = slot
+        && cached.path == path_str
+        && cached.modified == modified
+        && cached.len == len
+    {
+        return Some(Arc::clone(&cached.bytes));
     }
     let raw: Arc<[u8]> = fs::read(path).ok()?.into();
     *slot = Some(CachedCustomAudio {
@@ -151,12 +153,12 @@ mod tests {
     #[test]
     fn validate_custom_audio_rejects_bad_extension_and_invalid_wav() {
         let bad_ext = std::env::temp_dir().join("openmoka-test.ogg");
-        let err = validate_custom_audio(&bad_ext).unwrap_err();
+        let err = validate_custom_audio(&bad_ext).expect_err("ogg extension should fail");
         assert!(err.contains("Unsupported audio format"));
 
         let bad_wav = std::env::temp_dir().join("openmoka-invalid-test.wav");
         fs::write(&bad_wav, b"not-a-valid-wav").expect("write temp invalid wav");
-        let err = validate_custom_audio(&bad_wav).unwrap_err();
+        let err = validate_custom_audio(&bad_wav).expect_err("corrupt wav should fail");
         let _ = fs::remove_file(&bad_wav);
         assert!(err.contains("Cannot decode"));
     }

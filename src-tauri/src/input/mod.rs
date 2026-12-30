@@ -2,8 +2,10 @@
 mod linux_evdev;
 #[cfg(target_os = "linux")]
 mod linux_x11;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", test))]
 mod macos;
+#[cfg(target_os = "macos")]
+mod macos_ffi;
 #[cfg(any(target_os = "windows", test))]
 mod windows;
 #[cfg(target_os = "windows")]

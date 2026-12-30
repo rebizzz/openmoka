@@ -4,7 +4,7 @@ use super::linux_evdev::{
 use super::{emit_click, emit_key, emit_scroll, trigger_shortcut};
 use crate::platform::linux as plat_linux;
 use crate::state::AppState;
-use evdev::Key;
+use evdev::KeyCode;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -131,17 +131,17 @@ fn build_x11_keymap(conn: &RustConnection) -> HashMap<u8, (&'static str, Option<
     let min_kc = conn.setup().min_keycode;
     let max_kc = conn.setup().max_keycode;
     let count = max_kc.saturating_sub(min_kc).saturating_add(1);
-    if let Ok(cookie) = conn.get_keyboard_mapping(min_kc, count) {
-        if let Ok(rep) = cookie.reply() {
-            let stride = rep.keysyms_per_keycode as usize;
-            if stride > 0 {
-                for (idx, chunk) in rep.keysyms.chunks(stride).enumerate() {
-                    let kc = min_kc.saturating_add(idx as u8);
-                    if let Some(&sym) = chunk.first() {
-                        if let Some(mapped) = x11_keysym_to_js(sym) {
-                            map.insert(kc, mapped);
-                        }
-                    }
+    if let Ok(cookie) = conn.get_keyboard_mapping(min_kc, count)
+        && let Ok(rep) = cookie.reply()
+    {
+        let stride = rep.keysyms_per_keycode as usize;
+        if stride > 0 {
+            for (idx, chunk) in rep.keysyms.chunks(stride).enumerate() {
+                let kc = min_kc.saturating_add(idx as u8);
+                if let Some(&sym) = chunk.first()
+                    && let Some(mapped) = x11_keysym_to_js(sym)
+                {
+                    map.insert(kc, mapped);
                 }
             }
         }
@@ -195,23 +195,23 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
             let mut x11_moved = false;
             if let Some((ref conn, screen_num)) = x11 {
                 let root = conn.setup().roots[screen_num].root;
-                if let Ok(cookie) = conn.query_pointer(root) {
-                    if let Ok(rep) = cookie.reply() {
-                        let rx = rep.root_x as i32;
-                        let ry = rep.root_y as i32;
-                        if (last_x11_x != -1 || last_x11_y != -1)
-                            && (rx != last_x11_x || ry != last_x11_y)
-                        {
-                            let mut p = pointer_tracker().lock().unwrap_or_else(|e| e.into_inner());
-                            p.x = (rx as f64) / sf;
-                            p.y = (ry as f64) / sf;
-                            p.initialized = true;
-                            p.dirty = true;
-                            x11_moved = true;
-                        }
-                        last_x11_x = rx;
-                        last_x11_y = ry;
+                if let Ok(cookie) = conn.query_pointer(root)
+                    && let Ok(rep) = cookie.reply()
+                {
+                    let rx = rep.root_x as i32;
+                    let ry = rep.root_y as i32;
+                    if (last_x11_x != -1 || last_x11_y != -1)
+                        && (rx != last_x11_x || ry != last_x11_y)
+                    {
+                        let mut p = pointer_tracker().lock().unwrap_or_else(|e| e.into_inner());
+                        p.x = (rx as f64) / sf;
+                        p.y = (ry as f64) / sf;
+                        p.initialized = true;
+                        p.dirty = true;
+                        x11_moved = true;
                     }
+                    last_x11_x = rx;
+                    last_x11_y = ry;
                 }
             }
 
@@ -300,7 +300,7 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
             match ev_type {
                 2 => {
                     let mapped = keymap.get(&detail).copied().or_else(|| {
-                        let ev_k = Key::new((detail as u16).saturating_sub(8));
+                        let ev_k = KeyCode::new((detail as u16).saturating_sub(8));
                         evdev_key_to_js(ev_k).map(|js| (js, evdev_shortcut_char(ev_k)))
                     });
                     if let Some((code, shortcut)) = mapped {
@@ -309,11 +309,12 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                         } else if code == "AltLeft" || code == "AltRight" {
                             alt_down = true;
                         } else {
-                            if ctrl_down && alt_down {
-                                if let Some(ch) = shortcut {
-                                    trigger_shortcut(&app, &state, ch);
-                                    continue;
-                                }
+                            if ctrl_down
+                                && alt_down
+                                && let Some(ch) = shortcut
+                            {
+                                trigger_shortcut(&app, &state, ch);
+                                continue;
                             }
                             emit_key(&app, code);
                         }
@@ -321,7 +322,7 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                 }
                 3 => {
                     let mapped = keymap.get(&detail).copied().or_else(|| {
-                        let ev_k = Key::new((detail as u16).saturating_sub(8));
+                        let ev_k = KeyCode::new((detail as u16).saturating_sub(8));
                         evdev_key_to_js(ev_k).map(|js| (js, evdev_shortcut_char(ev_k)))
                     });
                     if let Some((code, _)) = mapped {
@@ -355,7 +356,7 @@ mod tests {
         assert_eq!(x11_keysym_to_js(0x0070), Some(("KeyP", Some('P'))));
         assert_eq!(x11_keysym_to_js(0xff52), Some(("ArrowUp", None)));
         assert_eq!(x11_keysym_to_js(0x123456), None);
-        assert_eq!(evdev_key_to_js(evdev::Key::KEY_F12), Some("F12"));
-        assert_eq!(evdev_key_to_js(evdev::Key::BTN_C), None);
+        assert_eq!(evdev_key_to_js(evdev::KeyCode::KEY_F12), Some("F12"));
+        assert_eq!(evdev_key_to_js(evdev::KeyCode::BTN_C), None);
     }
 }

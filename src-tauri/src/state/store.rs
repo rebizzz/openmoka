@@ -2,8 +2,8 @@ use serde_json::json;
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{self, Sender};
 use std::sync::OnceLock;
+use std::sync::mpsc::{self, Sender};
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
 
@@ -51,18 +51,18 @@ fn store_writer_tx() -> &'static Sender<StoreWriteMsg> {
                             pending = Some((path, bytes));
                         }
                         Ok(StoreWriteMsg::Flush(ack)) => {
-                            if let Some((path, bytes)) = pending.take() {
-                                if let Err(err) = save_atomic(&path, &bytes) {
-                                    eprintln!("[store] atomic write failed: {err}");
-                                }
+                            if let Some((path, bytes)) = pending.take()
+                                && let Err(err) = save_atomic(&path, &bytes)
+                            {
+                                eprintln!("[store] atomic write failed: {err}");
                             }
                             let _ = ack.send(());
                         }
                         Err(mpsc::RecvTimeoutError::Timeout) => {
-                            if let Some((path, bytes)) = pending.take() {
-                                if let Err(err) = save_atomic(&path, &bytes) {
-                                    eprintln!("[store] atomic write failed: {err}");
-                                }
+                            if let Some((path, bytes)) = pending.take()
+                                && let Err(err) = save_atomic(&path, &bytes)
+                            {
+                                eprintln!("[store] atomic write failed: {err}");
                             }
                         }
                         Err(mpsc::RecvTimeoutError::Disconnected) => {

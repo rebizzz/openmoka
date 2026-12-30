@@ -1,4 +1,4 @@
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 #[cfg(target_os = "linux")]
 use std::fs;
 
@@ -123,7 +123,11 @@ pub fn check_input_access() -> bool {
                 .map(|d| !d.is_empty())
                 .unwrap_or(false)
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "macos")]
+    {
+        crate::platform::macos::is_accessibility_trusted()
+    }
+    #[cfg(target_os = "windows")]
     {
         true
     }

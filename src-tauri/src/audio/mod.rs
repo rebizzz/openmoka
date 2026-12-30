@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::time::{Duration, Instant};
 
-pub use cache::{validate_custom_audio, AUDIO_EXTENSIONS};
+pub use cache::{AUDIO_EXTENSIONS, validate_custom_audio};
 
 const STREAM_RETRY_BACKOFF: Duration = Duration::from_secs(5);
 
@@ -77,14 +77,14 @@ pub fn spawn_audio_thread() -> Sender<AudioCmd> {
                             .map(cache::AudioPayload::Static)
                     };
 
-                    if let Some(bytes) = payload {
-                        if let Err(err) = cache::play_payload(handle, bytes, &preset, rng) {
-                            eprintln!("[audio] {err}");
-                            if err.starts_with("sink init") {
-                                AUDIO_AVAILABLE.store(false, Ordering::Release);
-                                output = None;
-                                last_retry = Instant::now();
-                            }
+                    if let Some(bytes) = payload
+                        && let Err(err) = cache::play_payload(handle, bytes, &preset, rng)
+                    {
+                        eprintln!("[audio] {err}");
+                        if err.starts_with("sink init") {
+                            AUDIO_AVAILABLE.store(false, Ordering::Release);
+                            output = None;
+                            last_retry = Instant::now();
                         }
                     }
                 }

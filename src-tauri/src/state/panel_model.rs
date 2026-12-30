@@ -1,10 +1,10 @@
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::path::PathBuf;
 
+use super::AppState;
 use super::config::{
     AMBIENT_GROUPS, CLOCK_STYLES, COATS, EYEWEAR, HEADWEAR, KB_STYLES, MOUSE_STYLES, NECKWEAR,
 };
-use super::AppState;
 
 #[derive(Debug, Clone)]
 pub enum MenuAction {
@@ -340,15 +340,15 @@ pub fn build_panel_model(state: &mut AppState) -> Value {
         json!({ "t": "Crisp", "on": cur_kb == "crisp", "en": true }),
         json!({ "t": "Soft", "on": cur_kb == "soft", "en": true }),
     ];
-    if cur_kb == "custom" {
-        if let Some(ref p) = state.desktop.custom_sound_path {
-            let name = PathBuf::from(p)
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("Custom")
-                .to_string();
-            kb_sub.push(json!({ "t": name, "on": true, "en": false }));
-        }
+    if cur_kb == "custom"
+        && let Some(ref p) = state.desktop.custom_sound_path
+    {
+        let name = PathBuf::from(p)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("Custom")
+            .to_string();
+        kb_sub.push(json!({ "t": name, "on": true, "en": false }));
     }
     b.bind_path(vec![kb_idx, kb_sub.len()], MenuAction::ChooseCustomKbSound);
     kb_sub.push(json!({ "t": "Choose Audio File…", "en": true }));

@@ -53,7 +53,7 @@ mod tests {
 
     #[test]
     fn desktop_entry_quotes_spaces_and_escapes_percent() {
-        let entry = format_desktop_entry("/opt/My Apps/100% openmoka").unwrap();
+        let entry = format_desktop_entry("/opt/My Apps/100% openmoka").expect("valid path");
         assert!(entry.contains("Exec=\"/opt/My Apps/100%% openmoka\"\n"));
     }
 

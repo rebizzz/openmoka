@@ -4,7 +4,8 @@ version = "1.6.2"
 description = "Open-source cross-platform focus cat companion"
 authors = ["OpenMoka Contributors"]
 license = "AGPL-3.0-only"
-edition = "2021"
+edition = "2024"
+rust-version = "1.92"
 
 [features]
 default = ["custom-protocol"]
@@ -18,17 +19,17 @@ tauri = { version = "2.13", features = ["tray-icon", "image-png", "macos-private
 tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-dirs = "6"
+dirs = "7"
 rodio = { version = "0.20", default-features = false, features = ["wav", "mp3", "symphonia-mp3"] }
-rfd = "0.15"
+rfd = "0.18"
 
 [target.'cfg(not(target_os = "linux"))'.dependencies]
-enigo = "0.3"
+enigo = "0.6"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-evdev = "0.12"
-x11rb = { version = "0.13", features = ["record", "xinput", "xtest"] }
-libloading = "0.8"
+evdev = "0.13"
+x11rb = { version = "0.14", features = ["record", "xinput", "xtest"] }
+libloading = "0.9"
 gtk = "0.19"
 gdk = "0.19"
 gdkwayland-sys = "0.19"
@@ -38,14 +39,19 @@ wayland-protocols = { version = "0.32", features = ["client", "unstable"] }
 wayland-protocols-wlr = { version = "0.3", features = ["client"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-windows = { version = "0.58", features = [
+windows = { version = "0.61", features = [
   "Win32_Foundation",
+  "Win32_Graphics_Gdi",
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_System_Threading",
   "Win32_System_Registry",
 ] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+core-graphics = "0.24"
+core-foundation = "0.10"
 
 [lints.rust]
 dead_code = "deny"
@@ -56,4 +62,5 @@ unsafe_code = "deny"
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }
-unwrap_used = "allow"
+unwrap_used = "warn"
+undocumented_unsafe_blocks = "warn"

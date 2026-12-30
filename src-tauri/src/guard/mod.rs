@@ -9,7 +9,7 @@ use tauri::AppHandle;
 
 use crate::input::{recent_scroll_burst, reset_scroll_burst};
 use crate::platform;
-use crate::state::{apply_cat_visibility, AppState};
+use crate::state::{AppState, apply_cat_visibility};
 
 pub use close_tab::close_active_tab_verified;
 #[cfg(target_os = "linux")]

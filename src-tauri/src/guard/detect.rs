@@ -222,72 +222,66 @@ fn sway_focused_info(node: &serde_json::Value) -> Option<(String, String)> {
 pub fn active_browser_title() -> Option<(String, String)> {
     #[cfg(target_os = "linux")]
     {
-        if let Some((app_id, title, _)) = crate::platform::linux::wayland_drag::active_toplevel() {
-            if !app_id.is_empty() || !title.is_empty() {
-                return Some((app_id, title));
-            }
+        if let Some((app_id, title, _)) = crate::platform::linux::wayland_drag::active_toplevel()
+            && (!app_id.is_empty() || !title.is_empty())
+        {
+            return Some((app_id, title));
         }
-        if std::env::var("HYPRLAND_INSTANCE_SIGNATURE").is_ok() {
-            if let Some(out) = run_cmd_timeout("hyprctl", &["activewindow", "-j"], CMD_TIMEOUT) {
-                if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
-                    let cls = v
-                        .get("class")
-                        .and_then(|x| x.as_str())
-                        .unwrap_or("")
-                        .to_lowercase();
-                    let title = v
-                        .get("title")
-                        .and_then(|x| x.as_str())
-                        .unwrap_or("")
-                        .to_lowercase();
-                    return Some((cls, title));
-                }
-            }
+        if std::env::var("HYPRLAND_INSTANCE_SIGNATURE").is_ok()
+            && let Some(out) = run_cmd_timeout("hyprctl", &["activewindow", "-j"], CMD_TIMEOUT)
+            && let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout)
+        {
+            let cls = v
+                .get("class")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_lowercase();
+            let title = v
+                .get("title")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_lowercase();
+            return Some((cls, title));
         }
-        if std::env::var("SWAYSOCK").is_ok() {
-            if let Some(out) = run_cmd_timeout("swaymsg", &["-t", "get_tree"], CMD_TIMEOUT) {
-                if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
-                    if let Some((app_id, title)) = sway_focused_info(&v) {
-                        return Some((app_id.to_lowercase(), title.to_lowercase()));
-                    }
-                }
-            }
+        if std::env::var("SWAYSOCK").is_ok()
+            && let Some(out) = run_cmd_timeout("swaymsg", &["-t", "get_tree"], CMD_TIMEOUT)
+            && let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout)
+            && let Some((app_id, title)) = sway_focused_info(&v)
+        {
+            return Some((app_id.to_lowercase(), title.to_lowercase()));
         }
-        if std::env::var("NIRI_SOCKET").is_ok() {
-            if let Some(out) =
+        if std::env::var("NIRI_SOCKET").is_ok()
+            && let Some(out) =
                 run_cmd_timeout("niri", &["msg", "-j", "focused-window"], CMD_TIMEOUT)
-            {
-                if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
-                    let app = v
-                        .get("app_id")
-                        .and_then(|x| x.as_str())
-                        .unwrap_or("")
-                        .to_lowercase();
-                    let title = v
-                        .get("title")
-                        .and_then(|x| x.as_str())
-                        .unwrap_or("")
-                        .to_lowercase();
-                    return Some((app, title));
-                }
-            }
+            && let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout)
+        {
+            let app = v
+                .get("app_id")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_lowercase();
+            let title = v
+                .get("title")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_lowercase();
+            return Some((app, title));
         }
         if let Some(out) = run_cmd_timeout(
             "kdotool",
             &["getactivewindow", "getwindowclassname"],
             CMD_TIMEOUT,
-        ) {
-            if out.status.success() {
-                let cls = String::from_utf8_lossy(&out.stdout).trim().to_lowercase();
-                let title = run_cmd_timeout(
-                    "kdotool",
-                    &["getactivewindow", "getwindowname"],
-                    CMD_TIMEOUT,
-                )
-                .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_lowercase())
-                .unwrap_or_default();
-                return Some((cls, title));
-            }
+        ) && out.status.success()
+        {
+            let cls = String::from_utf8_lossy(&out.stdout).trim().to_lowercase();
+            let title = run_cmd_timeout(
+                "kdotool",
+                &["getactivewindow", "getwindowname"],
+                CMD_TIMEOUT,
+            )
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_lowercase())
+            .unwrap_or_default();
+            return Some((cls, title));
         }
         if let Some((cls, title)) = x11_query::active_window_info() {
             return Some((cls, title));
@@ -296,11 +290,10 @@ pub fn active_browser_title() -> Option<(String, String)> {
             "xdotool",
             &["getactivewindow", "getwindowname"],
             CMD_TIMEOUT,
-        ) {
-            if out.status.success() {
-                let title = String::from_utf8_lossy(&out.stdout).trim().to_lowercase();
-                return Some((title.clone(), title));
-            }
+        ) && out.status.success()
+        {
+            let title = String::from_utf8_lossy(&out.stdout).trim().to_lowercase();
+            return Some((title.clone(), title));
         }
         None
     }
