@@ -22,7 +22,7 @@ pub struct SharedState(pub Arc<Mutex<AppState>>);
 
 #[tauri::command]
 fn get_store(state: tauri::State<'_, SharedState>) -> serde_json::Value {
-    let guard = state.0.lock().unwrap();
+    let guard = state.0.lock().unwrap_or_else(|e| e.into_inner());
     serde_json::to_value(&guard.store).unwrap_or_default()
 }
 
@@ -44,7 +44,7 @@ fn walk_message(app: AppHandle, state: tauri::State<'_, SharedState>, msg: serde
 #[tauri::command]
 fn save_guard_sites(app: AppHandle, state: tauri::State<'_, SharedState>, sites: Vec<String>) {
     {
-        let mut s = state.0.lock().unwrap();
+        let mut s = state.0.lock().unwrap_or_else(|e| e.into_inner());
         s.set_guard_sites(sites);
         s.save_store();
     }
@@ -53,7 +53,7 @@ fn save_guard_sites(app: AppHandle, state: tauri::State<'_, SharedState>, sites:
 
 #[tauri::command]
 fn get_guard_sites(state: tauri::State<'_, SharedState>) -> Vec<String> {
-    let s = state.0.lock().unwrap();
+    let s = state.0.lock().unwrap_or_else(|e| e.into_inner());
     s.guard_sites()
 }
 
@@ -96,7 +96,7 @@ pub fn open_panel(app: &AppHandle, state: &Arc<Mutex<AppState>>, focus: Option<&
 
     let focus_owned = focus.map(|s| s.to_string());
     {
-        let mut s = state.lock().unwrap();
+        let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
         s.pending_panel_focus = focus_owned;
     }
 
@@ -129,7 +129,7 @@ pub fn run() {
     let app_state = Arc::new(Mutex::new(AppState::load()));
     let shared = SharedState(app_state.clone());
 
-    tauri::Builder::default()
+    let result = tauri::Builder::default()
         .manage(shared)
         .invoke_handler(tauri::generate_handler![
             get_store,
@@ -147,12 +147,12 @@ pub fn run() {
 
             let audio_tx = audio::spawn_audio_thread(&handle);
             {
-                let mut s = app_state.lock().unwrap();
+                let mut s = app_state.lock().unwrap_or_else(|e| e.into_inner());
                 s.audio_tx = Some(audio_tx);
             }
 
             let store_json = {
-                let s = app_state.lock().unwrap();
+                let s = app_state.lock().unwrap_or_else(|e| e.into_inner());
                 serde_json::to_string(&s.store).unwrap_or_else(|_| "{}".to_string())
             };
             let init_js = format!(
@@ -161,7 +161,7 @@ pub fn run() {
             );
 
             let (w, h) = {
-                let s = app_state.lock().unwrap();
+                let s = app_state.lock().unwrap_or_else(|e| e.into_inner());
                 match s.setting_str("size", "medium").as_str() {
                     "small" => (192.0, 189.0),
                     "large" => (300.0, 295.0),
@@ -169,7 +169,7 @@ pub fn run() {
                 }
             };
 
-            let show_cat = app_state.lock().unwrap().desktop.show_cat;
+            let show_cat = app_state.lock().unwrap_or_else(|e| e.into_inner()).desktop.show_cat;
             let cat_builder = WebviewWindowBuilder::new(&handle, "cat", WebviewUrl::App("index.html".into()))
                 .title("MokaTaps")
                 .inner_size(w, h)
@@ -218,6 +218,10 @@ pub fn run() {
 
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running MokaTaps");
+        .run(tauri::generate_context!());
+
+    if let Err(err) = result {
+        eprintln!("MokaTaps failed to run: {err}");
+        std::process::exit(1);
+    }
 }

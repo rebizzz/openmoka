@@ -4,7 +4,9 @@ use tauri::AppHandle;
 #[cfg(not(target_os = "macos"))]
 use tauri::Manager;
 
-use crate::state::{self, AppState, MenuAction};
+use crate::state::AppState;
+#[cfg(not(target_os = "macos"))]
+use crate::state::{self, MenuAction};
 
 static LAST_SCROLL_MS: AtomicU64 = AtomicU64::new(0);
 static SCROLL_COUNT: AtomicU64 = AtomicU64::new(0);
@@ -32,14 +34,14 @@ fn now_ms() -> u64 {
 
 #[cfg(not(target_os = "macos"))]
 fn trigger_shortcut(app: &AppHandle, state: &Arc<Mutex<AppState>>, letter: char) {
-    let enabled = state.lock().unwrap().desktop.shortcuts;
+    let enabled = state.lock().unwrap_or_else(|e| e.into_inner()).desktop.shortcuts;
     if !enabled {
         return;
     }
     match letter {
         'P' => state::execute_menu_action(app, state, MenuAction::ToggleTimer),
         'N' => {
-            let show = state.lock().unwrap().desktop.show_cat;
+            let show = state.lock().unwrap_or_else(|e| e.into_inner()).desktop.show_cat;
             if show {
                 crate::eval_cat(app, "window.PC && PC.quickAdd();");
             } else {
@@ -314,7 +316,7 @@ mod linux {
             loop {
                 std::thread::sleep(std::time::Duration::from_millis(33));
                 let show = {
-                    let s = state_ptr.lock().unwrap();
+                    let s = state_ptr.lock().unwrap_or_else(|e| e.into_inner());
                     s.desktop.show_cat && !s.cat_hidden_by_fullscreen
                 };
                 if !show {
@@ -504,7 +506,7 @@ mod win {
             loop {
                 std::thread::sleep(std::time::Duration::from_millis(33));
                 let show = {
-                    let s = state.lock().unwrap();
+                    let s = state.lock().unwrap_or_else(|e| e.into_inner());
                     s.desktop.show_cat && !s.cat_hidden_by_fullscreen
                 };
                 if !show {

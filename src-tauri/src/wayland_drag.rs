@@ -340,7 +340,7 @@ pub fn start_drag(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
             NATIVE_DRAG_ACTIVE.store(true, Ordering::Release);
 
             let (init_mr, init_mb) = {
-                let s = state_c.lock().unwrap();
+                let s = state_c.lock().unwrap_or_else(|e| e.into_inner());
                 (s.desktop.cat_margin_right, s.desktop.cat_margin_bottom)
             };
             let acc_mr = RefCell::new(init_mr as f64);
@@ -387,7 +387,7 @@ pub fn start_drag(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
                     if (mr, mb) != *prev {
                         *prev = (mr, mb);
                         {
-                            let mut s = state_tick.lock().unwrap();
+                            let mut s = state_tick.lock().unwrap_or_else(|e| e.into_inner());
                             s.desktop.cat_margin_right = mr;
                             s.desktop.cat_margin_bottom = mb;
                         }

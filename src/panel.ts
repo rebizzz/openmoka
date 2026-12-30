@@ -203,16 +203,22 @@
 
   const toggleRow = (f, title, subText = '') =>
     f
-      ? `<button class="row" role="switch" aria-checked="${!!f.it.on}" ${P(f.p)}><div class="lbl"><b>${esc(title || f.it.t)}</b>${
-          subText ? `<span>${esc(subText)}</span>` : ''
-        }</div><span class="switch${f.it.on ? ' on' : ''}"></span></button>`
+      ? `<button class="row" role="switch" aria-checked="${!!f.it.on}" aria-label="${esc(title || f.it.t)}" ${P(f.p)}><div class="lbl"><b>${esc(
+          title || f.it.t
+        )}</b>${subText ? `<span>${esc(subText)}</span>` : ''}</div><span class="switch${f.it.on ? ' on' : ''}"></span></button>`
       : '';
 
   const lengthRow = (pre, title, subText) => {
     const f = find(pre);
     if (!f) return '';
     return `<div class="row"><div class="lbl"><b>${esc(title)}</b><span>${esc(subText)}</span></div><div class="pills">${f.it.sub
-      .map((o, j) => `<button class="${o.on ? 'on' : ''}" ${P([...f.p, j])}>${parseInt(o.t, 10)}</button>`)
+      .map(
+        (o, j) =>
+          `<button class="${o.on ? 'on' : ''}" aria-pressed="${!!o.on}" aria-label="${esc(title)} ${esc(o.t)}" ${P([
+            ...f.p,
+            j,
+          ])}>${parseInt(o.t, 10)}</button>`
+      )
       .join('')}</div></div>`;
   };
 
@@ -224,7 +230,10 @@
           .map((o, j) =>
             o.sep || !o.en || o.toggle || /…$|^(Save|Remove|Turn all)/.test(o.t)
               ? ''
-              : `<button class="${o.on ? 'on' : ''}" ${P([...f.p, j])}>${esc(label(o.t))}</button>`
+              : `<button class="${o.on ? 'on' : ''}" aria-pressed="${!!o.on}" aria-label="${esc(title)} ${esc(o.t)}" ${P([
+                  ...f.p,
+                  j,
+                ])}>${esc(label(o.t))}</button>`
           )
           .join('')}</div></div>`
       : '';
@@ -350,9 +359,9 @@
         ? `<div class="taskline"><span class="k">Last session</span><span class="q">Did you finish “${esc(asked.t)}”?</span><div class="ask"><button class="btn small okbtn" data-task-done="1">Done</button><button class="btn small" data-task-done="0">Not yet</button></div></div>`
         : `<label class="taskline"><span class="k">Working on</span><input id="taskIn" type="text" maxlength="120" autocomplete="off" spellcheck="false" placeholder="Add a task…" value="${esc(
             diary.task
-          )}">${
+          )}" aria-label="This session's task">${
             diary.task
-              ? `<button class="tback" data-todo-park="1" title="Back to the list">↩</button><button class="tdone" data-task-done="1" title="Done">✓</button>`
+              ? `<button class="tback" data-todo-park="1" title="Back to the list" aria-label="Put the task back on the list">↩</button><button class="tdone" data-task-done="1" title="Done: mark it finished now" aria-label="Mark the task done">✓</button>`
               : ''
           }</label>`;
 
@@ -363,32 +372,42 @@
         open
           .map(
             (x) =>
-              `<div class="td" data-todo-pick="${esc(x.id)}"><button class="tck" data-todo-done="${esc(x.id)}">✓</button><span class="tt">${esc(
-                x.t
-              )}</span><span class="wk">Work on it</span><button class="tx" data-todo-del="${esc(x.id)}">×</button></div>`
+              `<div class="td" data-todo-pick="${esc(x.id)}" title="Work on this now"><button class="tck" data-todo-done="${esc(
+                x.id
+              )}" title="Done" aria-label="Mark “${esc(x.t)}” done">✓</button><span class="tt">${esc(x.t)}</span><span class="wk">Work on it</span><button class="tx" data-todo-del="${esc(
+                x.id
+              )}" title="Remove" aria-label="Remove “${esc(x.t)}”">×</button></div>`
           )
           .join('') +
         shut
           .map(
             (x) =>
-              `<div class="td ticked"><button class="tck" data-todo-undo="${esc(x.id)}">✓</button><span class="tt">${esc(
+              `<div class="td ticked"><button class="tck" data-todo-undo="${esc(x.id)}" title="Not done yet" aria-label="Put “${esc(
                 x.t
-              )}</span><button class="tx" data-todo-del="${esc(x.id)}">×</button></div>`
+              )}” back on the list">✓</button><span class="tt">${esc(x.t)}</span><button class="tx" data-todo-del="${esc(
+                x.id
+              )}" title="Remove" aria-label="Remove “${esc(x.t)}”">×</button></div>`
           )
           .join('') +
         `<input id="todoIn" type="text" maxlength="120" autocomplete="off" spellcheck="false" placeholder="${
           diary.task || open.length ? 'Add a to-do…' : 'Add a to-do… the first one is what you’re working on'
-        }"></div>`;
+        }" aria-label="Add a to-do"></div>`;
 
       h += `<div class="card timer"><div class="dial"><svg viewBox="0 0 170 170"><circle cx="85" cy="85" r="${R}" fill="var(--white)" stroke="var(--line)" stroke-width="10"/><circle cx="85" cy="85" r="${R}" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(
         C * frac
-      ).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 85 85)"/></svg><div class="c"><div class="mode">${esc(
+      ).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 85 85)" style="transition:stroke-dasharray .6s"/></svg><div class="c"><div class="mode">${esc(
         modeName
       )}</div><div class="time">${esc(time)}</div><div class="state">${esc(extra)}</div></div></div><div class="ctrl">`;
 
       if (sw) {
         h += `<div class="pills">${sw.it.sub
-          .map((o, j) => `<button class="${o.on ? 'on' : ''}" ${P([...sw.p, j])}>${esc(o.t.replace(' break', ''))}</button>`)
+          .map(
+            (o, j) =>
+              `<button class="${o.on ? 'on' : ''}" aria-pressed="${!!o.on}" aria-label="Switch to ${esc(o.t)}" ${P([
+                ...sw.p,
+                j,
+              ])}>${esc(o.t.replace(' break', ''))}</button>`
+          )
           .join('')}</div>`;
       }
       if (go) h += `<button class="btn primary" data-p="1">${esc(go.t)}</button>`;
@@ -444,31 +463,41 @@
         ? { text: `${wkCount} session${wkCount === 1 ? '' : 's'}`, cls: '' }
         : !diff
         ? { text: 'Same as last week', cls: '' }
-        : { text: `${diff > 0 ? '▲' : '▼'} ${hm(Math.abs(diff))} vs last week`, cls: diff > 0 ? ' up' : '' };
+        : { text: `${diff > 0 ? '▲' : '▼'} ${hm(Math.abs(diff))} vs last week`, cls: diff > 0 ? ' up' : ' down' };
 
+      const lead =
+        streak >= 2
+          ? `You’re on a ${streak}-day streak. Keep it going!`
+          : t.count
+          ? 'Nice start! Come back tomorrow to build a streak.'
+          : 'Finish a focus session today to start a streak.';
       const frac = Math.min(1, t.count / goal);
       const R = 22;
       const C = 2 * Math.PI * R;
-      h += `<h1>Your stats</h1><p class="lead">${
-        streak >= 2 ? `You’re on a ${streak}-day streak!` : t.count ? 'Nice start! Come back tomorrow to build a streak.' : 'Finish a focus session today to start a streak.'
-      }</p>`;
-      h += `<div class="tiles3">
-        <div class="tile3"><span class="k">Streak</span><b>${streak}<small> day${streak === 1 ? '' : 's'}</small></b><span class="s">Best: ${best} day${best === 1 ? '' : 's'}</span></div>
-        <div class="tile3 goal"><div><span class="k">Today</span><b>${t.count}<small> / ${goal}</small></b><span class="s">${t.minutes ? hm(t.minutes) + ' focused' : 'Toward your goal'}</span></div><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="${R}" fill="none" stroke="var(--line)" stroke-width="6"/><circle cx="27" cy="27" r="${R}" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(
+      h += `<h1>Your stats</h1><p class="lead">${lead}</p>`;
+      h += `<div class="sec">Focus</div><div class="tiles3">
+        <div class="tile3"><span class="k">Streak</span><b>${streak}<small> day${streak === 1 ? '' : 's'}</small></b><span class="s">${
+        streak && streak >= best ? '🔥 Your best yet' : `Best: ${best} day${best === 1 ? '' : 's'}`
+      }</span></div>
+        <div class="tile3 goal"><div><span class="k">Today</span><b>${t.count}<small> / ${goal}</small></b><span class="s">${
+        t.count >= goal ? 'Goal reached 🎉' : t.minutes ? hm(t.minutes) + ' focused' : 'Sessions toward your goal'
+      }</span></div><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="${R}" fill="none" stroke="var(--line)" stroke-width="6"/><circle cx="27" cy="27" r="${R}" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(
         C * frac
       ).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 27 27)"/></svg></div>
         <div class="tile3"><span class="k">This week</span><b>${hm(wkMin)}</b><span class="s${vs.cls}">${vs.text}</span></div></div>`;
 
       const top = Math.max(goal, ...week.map((x) => x.r.count), 1);
       const sWeek =
-        `<div class="sec">Last 7 days</div><div class="card chart"><div class="chead"><b>Sessions per day</b><span><i></i>Daily goal: ${goal}</span></div><div class="bars">${week
+        `<div class="card chart"><div class="chead"><b>Last 7 days</b><span><i></i>Daily goal: ${goal}</span></div><div class="bars">${week
           .map(
             ({ d, r }, i) =>
-              `<div class="bar${i === 6 ? ' today' : ''}"><div class="track"><i style="height:${r.count ? Math.max(6, (r.count / top) * 100) : 3}%"><em>${
+              `<div class="bar${i === 6 ? ' today' : ''}" title="${r.count} session${r.count === 1 ? '' : 's'}, ${hm(
+                r.minutes
+              )}"><div class="track"><i style="height:${r.count ? Math.max(6, (r.count / top) * 100) : 3}%"><em>${
                 r.count || ''
               }</em></i></div><span>${i === 6 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' })}</span></div>`
           )
-          .join('')}<div class="goalline" style="bottom:${22 + (goal / top) * 104}px"><span>Goal</span></div></div></div>`;
+          .join('')}<div class="goalline" style="bottom:${22 + (goal / top) * 104}px"></div></div></div>`;
 
       const sGoal = `<div class="sec">Daily goal</div><div class="card">${lengthRow('Daily goal', 'Daily goal', 'Focus sessions a day')}</div>`;
 
@@ -523,7 +552,17 @@
             ? 'Yesterday'
             : day(doneDay).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
         doneHtml += `<div class="dh"><span>${label}</span>${
-          list.length ? `<span>${list.filter((e) => e.ok === true).length} done${minsDone ? ` · ${hm(minsDone)} focused` : ''}</span>` : ''
+          list.length
+            ? `<span>${list.filter((e) => e.ok === true).length} done${
+                minsDone
+                  ? ` · ${
+                      minsDone >= 60
+                        ? `${Math.floor(minsDone / 60)} h${minsDone % 60 ? ` ${minsDone % 60} min` : ''}`
+                        : `${minsDone} min`
+                    } focused`
+                  : ''
+              }</span>`
+            : ''
         }</div><div class="gd-list">`;
         if (!list.length) doneHtml += `<div class="gd-empty">Nothing logged ${doneDay === 0 ? 'yet today' : 'this day'}.</div>`;
         for (const e of list) {
@@ -563,13 +602,13 @@
           c ? `${c} session${c === 1 ? '' : 's'}, ${hm(m)}` : 'No focus'
         }">${d}</i>`;
       }
-      const calHtml = `<div class="sec">Calendar</div><div class="card cal"><div class="calhead"><button class="ibtn" data-cal="-1"${
+      const calHtml = `<div class="sec">Calendar</div><div class="card cal"><div class="calhead"><button class="ibtn" data-cal="-1" aria-label="Previous month"${
         calOff <= minOff ? ' disabled' : ''
       }>‹</button><div><b>${calM.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</b><span>${
         moMin ? `${hm(moMin)} focused` : 'No focus yet'
-      }</span></div><button class="ibtn" data-cal="1"${
+      }</span></div><button class="ibtn" data-cal="1" aria-label="Next month"${
         calOff >= 0 ? ' disabled' : ''
-      }>›</button></div><div class="grid">${calCells}</div><div class="calkey"><span>Less</span><i class="d"></i><i class="d l1"></i><i class="d l2"></i><i class="d l3"></i><i class="d l4"></i><span>More</span></div></div>`;
+      }>›</button></div><div class="grid">${calCells}</div><div class="calkey">Less <i class="d"></i><i class="d l1"></i><i class="d l2"></i><i class="d l3"></i><i class="d l4"></i> More</div></div>`;
 
       // All-time totals
       const totCount = allKeys.reduce((a, k) => a + (history[k].count || 0), 0);
@@ -579,16 +618,19 @@
         best === 1 ? '' : 's'
       }</b><span>Best streak</span></div></div>`;
 
-      h = h.replace('<div class="tiles3">', doneHtml + sWeek + calHtml + sBest + totalsHtml + sGoal + '<div class="sec">Summary</div><div class="tiles3">');
+      h = h.replace('<div class="sec">Focus</div><div class="tiles3">', doneHtml + sWeek + calHtml + sBest + totalsHtml + sGoal + '<div class="sec">Focus</div><div class="tiles3">');
     } else if (page === 'cat') {
       const coat = find('Coat');
-      h += `<h1>Your cat</h1><p class="lead">Pick a coat, dress your cat up, and choose how it behaves.</p><div class="sec">Coat</div>`;
+      h += `<h1>Your cat</h1><p class="lead">Pick a coat, dress your cat up, and choose how it behaves.</p><div class="sec" style="margin-top:4px">Coat</div>`;
       if (coat) {
         h += `<div class="card"><div class="coats">${coat.it.sub
           .map((o, j) => {
             const img = COAT_IMG[o.t] || 'cat';
             const fill = COAT_FALLBACK[o.t] || '#18161C';
-            return `<button class="coat${o.on ? ' on' : ''}" ${P([...coat.p, j])}><img src="coats/${img}.webp" alt="" onerror="this.outerHTML='<svg class=coat-fallback viewBox=\\'0 0 64 56\\'><circle cx=32 cy=32 r=18 fill=\\'${fill}\\' stroke=\\'#2b232022\\'/><polygon points=18,22 20,8 29,18 fill=\\'${fill}\\'/><polygon points=46,22 44,8 35,18 fill=\\'${fill}\\'/></svg>'"><span>${esc(
+            return `<button class="coat${o.on ? ' on' : ''}" aria-pressed="${!!o.on}" aria-label="Coat ${esc(o.t)}" ${P([
+              ...coat.p,
+              j,
+            ])}><img src="coats/${img}.webp" alt="" onerror="this.outerHTML='<svg class=coat-fallback viewBox=\\'0 0 64 56\\'><circle cx=32 cy=32 r=18 fill=\\'${fill}\\' stroke=\\'#2b232022\\'/><polygon points=18,22 20,8 29,18 fill=\\'${fill}\\'/><polygon points=46,22 44,8 35,18 fill=\\'${fill}\\'/></svg>'"><span>${esc(
               o.t
             )}</span></button>`;
           })
@@ -605,10 +647,17 @@
         if (!groups.some((x) => x.t === wardTab)) wardTab = groups[0].t;
         const clearAcc = find('Remove all accessories');
         const hasAnyAcc = groups.some((x) => x.g.it.sub.some((o) => o.on && o.t !== 'None'));
-        h += `<div class="sec">Accessories</div><div class="card ward"><div class="ward-top"><div class="pills">${groups
-          .map((x) => `<button class="${x.t === wardTab ? 'on' : ''}" data-ward="${x.t}">${x.short}</button>`)
+        h += `<div class="sec">Accessories</div><div class="card ward"><div class="ward-top"><div class="pills" role="tablist">${groups
+          .map(
+            (x) =>
+              `<button role="tab" aria-selected="${x.t === wardTab}" class="${
+                x.t === wardTab ? 'on' : ''
+              }" data-ward="${x.t}">${x.short}</button>`
+          )
           .join('')}</div>${
-          clearAcc && hasAnyAcc ? `<button class="btn small" ${P(clearAcc.p)}>Take all off</button>` : ''
+          clearAcc && hasAnyAcc
+            ? `<button class="btn small" aria-label="Remove all accessories" ${P(clearAcc.p)}>Take all off</button>`
+            : ''
         }</div>`;
         for (const x of groups) {
           const noneJ = x.g.it.sub.findIndex((o) => o.t === 'None');
@@ -617,7 +666,9 @@
               if (j === noneJ) return '';
               const path = o.on && noneJ >= 0 ? [...x.g.p, noneJ] : [...x.g.p, j];
               const aid = ACC_IDS[o.t] || '';
-              return `<button class="acc${o.on ? ' on' : ''}" ${P(path)}><svg class="accart" data-acc="${aid}"><use href="#${aid}"/></svg><span>${esc(
+              return `<button class="acc${o.on ? ' on' : ''}" aria-pressed="${!!o.on}" aria-label="${x.t} ${esc(o.t)}${
+                o.on ? ' (click to take off)' : ''
+              }" title="${esc(o.t)}${o.on ? ' · click to take off' : ''}" ${P(path)}><svg class="accart" data-acc="${aid}" aria-hidden="true"><use href="#${aid}"/></svg><span>${esc(
                 o.t
               )}</span></button>`;
             })
@@ -635,16 +686,21 @@
         .filter((x) => x.g);
       if (DESKS.length) {
         if (!DESKS.some((x) => x.t === deskTab)) deskTab = DESKS[0].t;
-        h += `<div class="sec">Desk</div><div class="card ward"><div class="ward-top"><div class="pills">${DESKS.map(
-          (x) => `<button class="${x.t === deskTab ? 'on' : ''}" data-desk="${x.t}">${x.short}</button>`
+        h += `<div class="sec">Desk</div><div class="card ward"><div class="ward-top"><div class="pills" role="tablist">${DESKS.map(
+          (x) =>
+            `<button role="tab" aria-selected="${x.t === deskTab}" class="${
+              x.t === deskTab ? 'on' : ''
+            }" data-desk="${x.t}">${x.short}</button>`
         ).join('')}</div></div>`;
         for (const x of DESKS) {
           h += `<div class="ward-pane${x.t === deskTab ? ' show' : ''}">${x.g.it.sub
             .map(
               (o, j) =>
-                `<button class="acc${o.on ? ' on' : ''}" ${P([...x.g.p, j])}><svg class="deskart" viewBox="${
+                `<button class="acc${o.on ? ' on' : ''}" aria-pressed="${!!o.on}" aria-label="${x.short} ${esc(o.t)}" title="${esc(
+                  o.t
+                )}" ${P([...x.g.p, j])}><svg class="deskart" viewBox="${
                   x.k === 'mouse' ? '-27 -16 54 34' : '0 0 44 30'
-                }">${deskSvg(x.k, o.t, j)}</svg><span>${esc(o.t)}</span></button>`
+                }" aria-hidden="true">${deskSvg(x.k, o.t, j)}</svg><span>${esc(o.t)}</span></button>`
             )
             .join('')}</div>`;
         }
@@ -656,7 +712,7 @@
       const nc = NOTE_COLORS[ncol];
       const nvars = `--p1:${nc[0]};--p2:${nc[1]};--p3:${nc[2]};--p4:${nc[3]};--nink:${nc[4]}`;
       const tnOn = diary.settings.taskNote !== 'off';
-      h += `<div class="sec">Task note</div><div class="card"><button class="row" data-tasknote="${
+      h += `<div class="sec">Task note</div><div class="card"><button class="row" role="switch" aria-checked="${tnOn}" aria-label="Task note" data-tasknote="${
         tnOn ? 'off' : 'on'
       }"><div class="lbl"><b>Task note</b><span>A sticky note by the cat with what you’re working on</span></div><span class="switch${
         tnOn ? ' on' : ''
@@ -664,11 +720,20 @@
         tnOn
           ? `<div class="notes" style="${nvars}">${NOTE_STYLES.map(
               ([k, n]) =>
-                `<button class="nt${k === nst ? ' on' : ''}" data-note="${k}"><span class="stage"><span class="mn v-${k}${
+                `<button class="nt${k === nst ? ' on' : ''}" aria-pressed="${
+                  k === nst
+                }" aria-label="Task note ${n}" data-note="${k}"><span class="stage"><span class="mn v-${k}${
                   k === 'classic' ? '' : ' hd'
-                }"><b>Working on</b>Finish slides</span></span>${n}</button>`
+                }"><b>Working on</b>Finish the slides</span></span>${n}</button>`
             ).join('')}</div><div class="ncolors"><span>Colour</span>${Object.entries(NOTE_COLORS)
-              .map(([k, c]) => `<button class="${k === ncol ? 'on' : ''}" data-notecolor="${k}" style="background:${c[1]}"></button>`)
+              .map(
+                ([k, c]) =>
+                  `<button class="${k === ncol ? 'on' : ''}" aria-pressed="${
+                    k === ncol
+                  }" aria-label="Note colour ${k}" title="${k[0].toUpperCase() + k.slice(1)}" data-notecolor="${k}" style="background:${
+                    c[1]
+                  }"></button>`
+              )
               .join('')}</div>`
           : ''
       }</div>`;
@@ -679,14 +744,18 @@
       )}${toggleRow(
         find('Hide cat when an app is full screen'),
         'Hide during full screen',
-        'Steps aside for full-screen videos and games'
+        'Steps aside for full-screen videos, games and slideshows'
       )}${toggleRow(find('Show the key'), 'Show the key the cat presses', 'A little key pops up as you type')}${pillRow(
         find('Cat size'),
         'Size',
         'How big the cat is on your desktop'
-      )}<div class="row"><div class="lbl"><b>Lost your cat?</b><span>Bring it back to the bottom-right corner</span></div><button class="btn small" ${P(
-        find('Move cat').p
-      )}>Move to corner</button></div></div>`;
+      )}`;
+      const mv = find('Move cat');
+      if (mv)
+        h += `<div class="row"><div class="lbl"><b>Lost your cat?</b><span>Bring it back to the bottom-right corner</span></div><button class="btn small" ${P(
+          mv.p
+        )}>Move to corner</button></div>`;
+      h += `</div>`;
     } else if (page === 'sound') {
       h += `<h1>Sounds</h1><p class="lead">Cat sounds, keyboard clicks and background mixes.</p><div class="card">${toggleRow(
         find('Sounds'),
@@ -706,10 +775,19 @@
         const pickJ = kb.it.sub.findIndex((o) => o.t.endsWith('…'));
         const own = kb.it.sub.find((o) => !o.sep && !o.en && o.on);
         h += `<div class="sec">Keyboard sound</div><div class="card"><div class="sounds">${kb.it.sub
-          .map((o, j) => (KS[o.t] ? `<button class="snd${o.on ? ' on' : ''}" ${P([...kb.p, j])}><b>${KS[o.t][0]}</b><span>${KS[o.t][1]}</span></button>` : ''))
+          .map((o, j) =>
+            KS[o.t]
+              ? `<button class="snd${o.on ? ' on' : ''}" aria-pressed="${!!o.on}" aria-label="Keyboard sound ${esc(
+                  o.t
+                )}" ${P([...kb.p, j])}><b>${KS[o.t][0]}</b><span>${KS[o.t][1]}</span></button>`
+              : ''
+          )
           .join('')}${
           pickJ >= 0
-            ? `<button class="snd${own ? ' on' : ''}" ${P([...kb.p, pickJ])}><b>Your own…</b><span>${own ? esc(own.t) : 'Pick an audio file'}</span></button>`
+            ? `<button class="snd${own ? ' on' : ''}" aria-label="Keyboard sound from your own file" ${P([
+                ...kb.p,
+                pickJ,
+              ])}><b>Your own…</b><span>${own ? esc(own.t) : 'Pick an audio file'}</span></button>`
             : ''
         }</div></div>`;
       }
@@ -733,106 +811,175 @@
                   (id) =>
                     `<div class="row mixrow">${aicon(id, ' on')}<div class="lbl"><b>${esc(
                       AMBI[id].n
-                    )}</b></div><div class="vol"><input type="range" class="vol" min="0" max="100" value="${
+                    )}</b></div><div class="vol"><input type="range" class="vol" min="0" max="100" step="1" value="${
                       lv[id]
-                    }" data-amb="${id}" style="--v:${lv[id]}%"><output>${lv[id]}%</output></div><button class="x" data-ambt="${id}">×</button></div>`
+                    }" data-amb="${id}" aria-label="${esc(AMBI[id].n)} volume" style="--v:${
+                      lv[id]
+                    }%"><output>${lv[id]}%</output></div><button class="x" data-ambt="${id}" aria-label="Turn off ${esc(
+                      AMBI[id].n
+                    )}">×</button></div>`
                 )
                 .join('')
-            : `<div class="row"><div class="lbl"><b>Nothing playing</b><span>Pick a mix or tap sounds below</span></div></div>`
+            : `<div class="row"><div class="lbl"><b>Nothing playing</b><span>Pick a mix or tap sounds below to layer your own</span></div></div>`
         }${toggleRow(sub(bg, 'Only during focus'), 'Only during focus sessions', 'Quiet on breaks and while paused')}${
-          on.length && off ? `<div class="row"><div class="lbl"><b>${on.length} playing</b></div><button class="btn small" ${P(off.p)}>Turn all off</button></div>` : ''
+          on.length && off
+            ? `<div class="row"><div class="lbl"><b>${on.length} sound${
+                on.length > 1 ? 's' : ''
+              } playing</b></div><button class="btn small" ${P(off.p)}>Turn all off</button></div>`
+            : ''
         }</div>`;
 
         h += `<div class="sec">Mixes</div><div class="mixes">${MIXES.map(([n, mix], j) => {
           const cur = on.length === Object.keys(mix).length && on.every((id) => lv[id] === mix[id]);
-          return `<button class="mix${cur ? ' on' : ''}" data-mix="${j}"><span class="ics">${Object.keys(mix)
+          return `<button class="mix${cur ? ' on' : ''}" data-mix="${j}" aria-pressed="${cur}"><span class="ics">${Object.keys(mix)
             .map((id) => `<svg viewBox="0 0 24 24">${AMBI[id].ic}</svg>`)
             .join('')}</span><b>${esc(n)}</b></button>`;
         }).join('')}</div>`;
 
         h += `<div class="sec">All sounds</div><div class="card agroups"><div class="atiles">${AMBG.flatMap(([, list]) => list)
-          .map(([id, n]) => `<button class="atile${lv[id] ? ' on' : ''}" data-ambt="${id}">${aicon(id)}<b>${esc(n)}</b></button>`)
+          .map(
+            ([id, n]) =>
+              `<button class="atile${lv[id] ? ' on' : ''}" data-ambt="${id}" aria-pressed="${
+                lv[id] > 0
+              }">${aicon(id)}<b>${esc(n)}</b></button>`
+          )
           .join('')}</div></div>`;
       }
     } else if (page === 'guard') {
       const g = find('Doom-scroll guard');
-      const on = sub(g, 'Swat');
-      const edit = sub(g, 'Edit');
-      const live = on && on.it.on;
-      const STYLES = [
-        ['Gentle', 'Gentle', 'Your cat warns you, nothing closes.'],
-        ['Warn', 'Warn first', 'A warning, then the tab closes.'],
-        ['Strict', 'Strict', 'The tab closes right away.'],
-      ];
-      const cur = STYLES.map(([pre, t, d]) => ({ s: sub(g, pre), t, d })).filter((x) => x.s);
-      const sel = cur.find((x) => x.s.it.on) || cur[0];
-      h += `<h1>Focus guard</h1><p class="lead">While a focus session runs, your cat keeps distractions away.</p><div class="card">${toggleRow(
-        on,
-        'Close distracting tabs',
-        'YouTube, Instagram, TikTok and other sites you pick'
-      )}<div class="gbody${live ? '' : ' dim'}"><div class="row"><div class="lbl"><b>How strict</b><span>${esc(
-        sel ? sel.d : ''
-      )}</span></div><div class="pills">${cur
-        .map((x) => `<button class="${x.s.it.on ? 'on' : ''}" ${P(x.s.p)}>${x.t}</button>`)
-        .join('')}</div></div>${
-        edit
-          ? `<div class="row"><div class="lbl"><b>Distracting sites</b><span>${esc(
-              (diary.guardSites || []).join(', ')
-            )}</span></div><button class="btn small" ${P(edit.p)}>Edit…</button></div>`
-          : ''
-      }</div></div>`;
+      h += `<h1>Focus guard</h1><p class="lead">While a focus session runs, your cat keeps distractions away.</p>`;
+      if (g) {
+        const on = sub(g, 'Swat');
+        const edit = sub(g, 'Edit');
+        const live = on && on.it.on;
+        const STYLES = [
+          ['Gentle', 'Gentle', 'Your cat warns you, nothing closes.'],
+          ['Warn', 'Warn first', 'A warning, then the tab closes.'],
+          ['Strict', 'Strict', 'The tab closes right away.'],
+        ];
+        const cur = STYLES.map(([pre, t, d]) => ({ s: sub(g, pre), t, d })).filter((x) => x.s);
+        const sel = cur.find((x) => x.s.it.on) || cur[1] || cur[0];
+        h += `<div class="card gcard">${toggleRow(
+          on,
+          'Close distracting tabs',
+          'YouTube, Instagram, TikTok and other sites you pick'
+        )}<div class="gbody${live ? '' : ' dim'}"><div class="row"><div class="lbl"><b>How strict</b><span>${esc(
+          sel ? sel.d : ''
+        )}</span></div><div class="pills">${cur
+          .map(
+            (x) =>
+              `<button class="${x.s.it.on ? 'on' : ''}"${x.s.it.en ? '' : ' disabled'} aria-pressed="${
+                !!x.s.it.on
+              }" aria-label="Strictness ${x.t}" ${P(x.s.p)}>${x.t}</button>`
+          )
+          .join('')}</div></div>${
+          edit
+            ? `<div class="row"><div class="lbl"><b>Distracting sites</b><span>The sites your cat closes</span></div><button class="btn small" ${P(
+                edit.p
+              )}>Edit…</button></div>`
+            : ''
+        }</div></div>`;
+      }
     } else if (page === 'settings') {
       const pm = find('Permissions');
       const ks = find('Keyboard shortcuts');
-      const KEYS = [
-        ['P', 'Start / pause'],
-        ['N', 'Add a to-do'],
-        ['D', 'Finish task'],
-        ['S', 'Skip'],
-        ['R', 'Reset timer'],
-        ['C', 'Show / hide cat'],
-        ['O', 'Open MokaTaps'],
-      ];
-      h += `<h1>Settings</h1><p class="lead">Cross-platform open-source MokaTaps — completely free, zero locks.</p>`;
+      h += `<h1>Settings</h1><p class="lead">How MokaTaps starts, what it may use, and how to reach us.</p>`;
       h += `<div class="card row about"><img src="mark.webp" onerror="this.src='mark.svg'" alt=""><div class="lbl"><b>MokaTaps</b><span>Version ${esc(
         info.version || '1.6.2'
-      )} (${esc(info.platform || 'desktop')}) · Open Source MIT</span></div></div>`;
+      )} (${esc(info.platform || 'desktop')}) · Open Source MIT · Free Forever</span></div></div>`;
       h += `<div class="sec">General</div><div class="card">${toggleRow(
         find('Open at login'),
         'Start with your computer',
         'MokaTaps opens when you sign in'
       )}</div>`;
       if (ks) {
+        const MAC = /Mac/i.test(navigator.userAgent);
+        const mods = MAC ? ['⌃', '⌥'] : ['Ctrl', 'Alt'];
+        const KEYS = [
+          ['P', 'Start / pause', 'Start or pause the timer'],
+          ['N', 'Add a to-do', 'Add a to-do'],
+          ['D', 'Finish task', 'Finish the current task'],
+          ['S', 'Skip', 'Skip to the break or the next focus'],
+          ['R', 'Reset timer', 'Reset the timer'],
+          ['C', 'Show / hide cat', 'Show or hide the cat'],
+          ['O', 'Open MokaTaps', 'Open MokaTaps'],
+        ];
         h += `<div class="sec">Keyboard shortcuts</div><div class="card">${toggleRow(
           ks,
           'Keyboard shortcuts',
-          'Hold Ctrl + Alt and press a letter, from any app'
-        )}<div class="keys${ks.it.on ? '' : ' off'}">${KEYS.map(([k, d]) => `<div class="krow"><kbd>${k}</kbd><span>${d}</span></div>`).join('')}</div></div>`;
+          `Hold ${MAC ? '⌃ Control + ⌥ Option' : 'Ctrl + Alt'} and press a letter, from any app`
+        )}<div class="keys${ks.it.on ? '' : ' off'}">${KEYS.map(
+          ([k, d, long]) =>
+            `<div class="krow" title="${long}: ${mods.join(' + ')} + ${k}"><kbd>${k}</kbd><span>${d}</span></div>`
+        ).join('')}</div></div>`;
       }
       if (pm) {
-        h += `<div class="sec">Permissions</div><div class="card">${pm.it.sub
-          .map((o, j) => {
-            const label = o.t.startsWith('Accessibility') ? 'Input monitoring' : 'Browser control';
-            const desc = o.t.startsWith('Accessibility')
-              ? o.on
-                ? 'Active — cat taps with every keystroke.'
-                : 'Needs input group on Wayland (or X11/XWayland).'
-              : 'Checks active browser window titles to swat distractions.';
-            return `<div class="row"><div class="lbl"><b>${label}</b><span>${desc}</span></div>${
-              o.on ? `<span class="okpill">Allowed</span>` : `<button class="btn small primary" ${P([...pm.p, j])}>Setup</button>`
-            }</div>`;
-          })
-          .join('')}</div><p class="note">Nothing you type or browse is recorded or sent anywhere — MokaTaps is open-source and runs locally.</p>`;
+        const D = [
+          ['Accessibility', 'Accessibility', 'Lets the cat tap along as you type and find the tab to swat.'],
+          ['Browser control', 'Browser control', 'Lets the cat see which site is open and close distracting tabs.'],
+        ];
+        h += `<div class="sec">Permissions</div><div class="card">${D.map(([pre, t, d]) => {
+          const j = pm.it.sub.findIndex((o) => !o.sep && o.t.startsWith(pre));
+          if (j < 0) return '';
+          const o = pm.it.sub[j];
+          const hint = o.t.includes('(') ? o.t.slice(o.t.indexOf('(') + 1, -1) : '';
+          const refused = hint === 'refused';
+          const asked = hint === 'asked';
+          const first = hint && !refused && !asked ? hint[0].toUpperCase() + hint.slice(1) + '.' : '';
+          const mac = (info.platform || '') === 'macos';
+          const note = refused
+            ? mac
+              ? 'You chose not to allow this earlier. Turn on MokaTaps under your browser in System Settings › Automation.'
+              : 'You chose not to allow this earlier. Turn MokaTaps back on in your system privacy settings.'
+            : asked
+            ? mac
+              ? 'Turn on MokaTaps in System Settings › Privacy & Security › Accessibility.'
+              : 'Finish allowing MokaTaps in your system privacy settings.'
+            : first
+            ? d + ' ' + first
+            : d;
+          const label = refused || asked || /open your browser/.test(hint) ? 'Open Settings' : 'Allow';
+          return `<div class="row"><div class="lbl"><b>${t}</b><span>${esc(note)}</span></div>${
+            o.on
+              ? `<span class="okpill">Allowed</span>`
+              : `<button class="btn small primary" aria-label="${label} ${t}" ${P([...pm.p, j])}>${label}</button>`
+          }</div>`;
+        }).join('')}</div><p class="note">Nothing you type or browse is recorded or sent anywhere — MokaTaps is open-source, runs locally, and you can turn permissions off any time in your system settings.</p>`;
       }
-      h += `<div class="foot"><span>MokaTaps</span>·<span>Open Source MIT</span>·<span>Free Forever</span></div>`;
+      const go =
+        '<svg class="go" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
+      const ic = (bg, d) =>
+        `<span class="ico" style="background:${bg}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`;
+      const L = [
+        [
+          'feature',
+          ic('#ff9a3d', '<path d="M10 2.8a5 5 0 0 0-3 9v1.7h6v-1.7a5 5 0 0 0-3-9Z"/><path d="M8 16.5h4"/>'),
+          'Suggest a feature',
+          'Tell us what would make MokaTaps better',
+        ],
+        [
+          'bug',
+          ic('#e5534b', '<path d="M10 3.2 2.8 16h14.4L10 3.2Z"/><path d="M10 8.3v3.4"/><path d="M10 13.9h.01"/>'),
+          'Report a problem',
+          'Something not working? Your version is included',
+        ],
+        [
+          'help',
+          ic('#4f86c6', '<circle cx="10" cy="10" r="7.2"/><path d="M8 8a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6 1v.4"/><path d="M10 13.9h.01"/>'),
+          'Help center',
+          'Answers to common questions',
+        ],
+      ];
+      h += `<div class="sec">Help &amp; feedback</div><div class="card">${L.map(
+        ([k, i, t, d]) => `<button class="row link" data-open="${k}">${i}<div class="lbl"><b>${t}</b><span>${d}</span></div>${go}</button>`
+      ).join('')}</div>`;
+      h += `<div class="foot"><button data-open="site">mokataps.com</button>·<button data-open="privacy">Privacy</button>·<button data-open="terms">Terms</button></div>`;
     }
 
     const perm = find('Permissions');
     const needsAccess = !!(perm && perm.it.sub.some((o) => !o.sep && !o.on));
     const quit = find('Quit');
-    const paused = (extra || '').includes('paused');
-
-    if (sliding) return;
+    const paused = !/running/.test(extra) && (extra || '').includes('paused');
 
     const fullHtml =
       `<aside><div class="brand"><img src="mark.webp" onerror="this.src='mark.svg'" alt="">MokaTaps</div><nav>${PAGES.map(
@@ -845,6 +992,7 @@
       }</span></div></div>${quit ? `<button class="quit" ${P(quit.p)}>Quit MokaTaps</button>` : ''}</aside><main data-view="${page}">${h}</main>`;
 
     if (fullHtml === lastHTML) return;
+    if (sliding) return;
     lastHTML = fullHtml;
 
     const root = document.getElementById('root')!;
@@ -1005,62 +1153,90 @@
       return;
     }
     const cal = tgt.closest('[data-cal]') as HTMLButtonElement | null;
-    if (cal && !cal.disabled) {
-      calOff = Math.min(0, calOff + (Number(cal.dataset.cal) || 0));
-      render();
+    if (cal) {
+      if (!cal.disabled) {
+        calOff = Math.min(0, calOff + (Number(cal.dataset.cal) || 0));
+        render();
+      }
       return;
     }
     const nt = tgt.closest('[data-note]') as HTMLElement | null;
     if (nt) {
+      diary.settings = { ...diary.settings, note: nt.dataset.note };
       send({ set: 'note', value: nt.dataset.note });
-      return;
-    }
-    const nc = tgt.closest('[data-notecolor]') as HTMLElement | null;
-    if (nc) {
-      send({ set: 'noteColor', value: nc.dataset.notecolor });
+      render();
       return;
     }
     const tn = tgt.closest('[data-tasknote]') as HTMLElement | null;
     if (tn) {
+      diary.settings = { ...diary.settings, taskNote: tn.dataset.tasknote };
       send({ set: 'taskNote', value: tn.dataset.tasknote });
+      render();
       return;
     }
-    const tdDone = tgt.closest('[data-task-done]') as HTMLElement | null;
-    if (tdDone) {
-      send({ taskDone: tdDone.dataset.taskDone === '1' });
+    const nc = tgt.closest('[data-notecolor]') as HTMLElement | null;
+    if (nc) {
+      diary.settings = { ...diary.settings, noteColor: nc.dataset.notecolor };
+      send({ set: 'noteColor', value: nc.dataset.notecolor });
+      render();
       return;
     }
-    const park = tgt.closest('[data-todo-park]') as HTMLElement | null;
-    if (park) {
+    if (tgt.closest('[data-todo-park]')) {
+      if (diary.task) {
+        diary.todos.unshift({ id: 'tmp', t: diary.task });
+        diary.task = '';
+      }
       send({ todo: { op: 'park' } });
+      render();
       return;
     }
-    const tdone = tgt.closest('[data-todo-done]') as HTMLElement | null;
-    if (tdone) {
-      send({ todo: { op: 'done', id: tdone.dataset.todoDone } });
+    const tdo = tgt.closest(
+      '[data-todo-done], [data-todo-undo], [data-todo-del], [data-todo-pick]'
+    ) as HTMLElement | null;
+    if (tdo) {
+      const [op, id] = tdo.dataset.todoDone
+        ? ['done', tdo.dataset.todoDone]
+        : tdo.dataset.todoUndo
+        ? ['undo', tdo.dataset.todoUndo]
+        : tdo.dataset.todoDel
+        ? ['del', tdo.dataset.todoDel]
+        : ['pick', tdo.dataset.todoPick];
+      const x = diary.todos.find((y) => y.id === id);
+      if (x) {
+        if (op === 'done') x.done = Date.now();
+        else if (op === 'undo') delete x.done;
+        else if (op === 'del') diary.todos = diary.todos.filter((y) => y !== x);
+        else {
+          diary.todos = diary.todos.filter((y) => y !== x);
+          if (diary.task && diary.ask == null) diary.todos.unshift({ id: 'tmp', t: diary.task });
+          diary.task = x.t;
+        }
+      }
+      send({ todo: { op, id } });
+      render();
       return;
     }
-    const tundo = tgt.closest('[data-todo-undo]') as HTMLElement | null;
-    if (tundo) {
-      send({ todo: { op: 'undo', id: tundo.dataset.todoUndo } });
+    const td = tgt.closest('[data-task-done]') as HTMLElement | null;
+    if (td) {
+      const done = td.dataset.taskDone === '1';
+      if (done && diary.ask == null) diary.task = '';
+      send({ taskDone: done });
+      diary.ask = null;
+      render();
       return;
     }
-    const tdel = tgt.closest('[data-todo-del]') as HTMLElement | null;
-    if (tdel) {
-      send({ todo: { op: 'del', id: tdel.dataset.todoDel } });
-      return;
-    }
-    const tpick = tgt.closest('[data-todo-pick]') as HTMLElement | null;
-    if (tpick && !tgt.closest('button')) {
-      send({ todo: { op: 'pick', id: tpick.dataset.todoPick } });
+    const op = tgt.closest('[data-open]') as HTMLElement | null;
+    if (op) {
+      send({ open: op.dataset.open });
       return;
     }
     const ambt = tgt.closest('[data-ambt]') as HTMLElement | null;
     if (ambt) {
       const id = ambt.dataset.ambt!;
-      const cur = (document.querySelector(`input[data-amb="${id}"]`) as HTMLInputElement | null)?.value || 0;
-      const next = Number(cur) > 0 ? 0 : lastLv[id] || 50;
-      send({ ambient: id, level: next });
+      const row = document.querySelector(`input[data-amb="${id}"]`) as HTMLInputElement | null;
+      const cur = row ? Number(row.value) : 0;
+      if (cur) lastLv[id] = cur;
+      send({ ambient: id, level: cur ? 0 : lastLv[id] || 50 });
       return;
     }
     const mx = tgt.closest('[data-mix]') as HTMLElement | null;
@@ -1068,65 +1244,84 @@
       send({ ambientMix: MIXES[Number(mx.dataset.mix)][1] });
       return;
     }
-    const pBtn = tgt.closest('[data-p]') as HTMLElement | null;
-    if (pBtn) {
+    const pBtn = tgt.closest('[data-p]') as HTMLButtonElement | null;
+    if (pBtn && !pBtn.disabled) {
       send({ path: pBtn.dataset.p!.split('.').map(Number) });
+    }
+  };
+
+  const commitTask = (el: HTMLInputElement) => {
+    const v = el.value.replace(/\s+/g, ' ').trim();
+    if (v !== diary.task) {
+      diary.task = v;
+      send({ task: v });
     }
   };
 
   document.addEventListener('pointerdown', (e) => {
     const tgt = e.target as HTMLElement;
-    if (tgt.matches('input[data-amb]')) {
-      sliding = true;
-      return;
-    }
     if (e.button === 0 && !tgt.closest('.modal-card')) actPanelTarget(tgt);
   });
+  // keyboard and accessibility presses arrive as a click with no pointer behind it
+  document.addEventListener('click', (e) => {
+    if (e.detail === 0 && !(e.target as HTMLElement).closest('.modal-card')) actPanelTarget(e.target as HTMLElement);
+  });
+  document.addEventListener('input', (e) => {
+    const inp = e.target as HTMLInputElement;
+    if (inp.matches('input[data-amb]')) {
+      sliding = true;
+      const v = Number(inp.value);
+      const id = inp.dataset.amb!;
+      lastLv[id] = v || lastLv[id] || 50;
+      inp.style.setProperty('--v', v + '%');
+      const out = inp.nextElementSibling;
+      if (out) out.textContent = v + '%';
+      send({ ambient: id, level: v });
+    }
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if ((e.target as HTMLElement).matches('input[data-amb]')) sliding = true;
+  }, true);
   document.addEventListener('pointerup', () => {
     sliding = false;
   });
   document.addEventListener('pointercancel', () => {
     sliding = false;
   });
-  document.addEventListener('click', (e) => {
-    if (e.detail === 0) actPanelTarget(e.target as HTMLElement);
-  });
-
-  document.addEventListener('input', (e) => {
-    const inp = e.target as HTMLInputElement;
-    if (inp.matches('input.vol[data-amb]')) {
-      sliding = true;
-      const v = Number(inp.value);
-      const id = inp.dataset.amb!;
-      lastLv[id] = v || lastLv[id] || 50;
-      inp.style.setProperty('--v', v + '%');
-      const out = inp.parentElement?.querySelector('output');
-      if (out) out.textContent = v + '%';
-      send({ ambient: id, level: v });
-    }
-  });
   document.addEventListener('change', (e) => {
     const inp = e.target as HTMLInputElement;
-    if (inp.matches('input.vol[data-amb]')) sliding = false;
-    if (inp.id === 'taskIn' && !redrawing) send({ task: inp.value.replace(/\s+/g, ' ').trim() });
+    if (inp.matches('input[data-amb]')) sliding = false;
+    if (inp.id === 'taskIn' && !redrawing) commitTask(inp);
+  });
+  document.addEventListener('focusout', (e) => {
+    const inp = e.target as HTMLInputElement;
+    if (inp.id === 'taskIn' && !redrawing) commitTask(inp);
   });
   document.addEventListener('keydown', (e) => {
     const inp = e.target as HTMLInputElement;
-    if (inp.id === 'todoIn' && e.key === 'Enter') {
-      e.preventDefault();
-      const t = inp.value.replace(/\s+/g, ' ').trim();
-      inp.value = '';
-      if (t) send({ todo: { op: 'add', t } });
-    } else if (inp.id === 'todoIn' && e.key === 'Escape') {
-      inp.value = '';
-      inp.blur();
-    } else if (inp.id === 'taskIn' && e.key === 'Enter') {
-      e.preventDefault();
-      send({ task: inp.value.replace(/\s+/g, ' ').trim() });
-      inp.blur();
-    } else if (inp.id === 'taskIn' && e.key === 'Escape') {
-      inp.value = diary.task;
-      inp.blur();
+    if (inp.id === 'taskIn') {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commitTask(inp);
+        inp.blur();
+      } else if (e.key === 'Escape') {
+        inp.value = diary.task;
+        inp.blur();
+      }
+    } else if (inp.id === 'todoIn') {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const t = inp.value.replace(/\s+/g, ' ').trim();
+        inp.value = '';
+        if (!t) return;
+        if (!diary.task && diary.ask == null && !diary.todos.some((x) => !x.done)) diary.task = t;
+        else diary.todos.push({ id: 'tmp' + Date.now(), t });
+        send({ todo: { op: 'add', t } });
+        render();
+      } else if (e.key === 'Escape') {
+        inp.value = '';
+        inp.blur();
+      }
     }
   });
 
@@ -1136,6 +1331,7 @@
     showPermHelp,
     focusTask() {
       page = 'timer';
+      lastHTML = '';
       render();
       const el = document.getElementById('taskIn') as HTMLInputElement | null;
       if (el) {
@@ -1145,6 +1341,7 @@
     },
     focusTodo() {
       page = 'timer';
+      lastHTML = '';
       render();
       const el = document.getElementById('todoIn') as HTMLInputElement | null;
       if (el) el.focus();

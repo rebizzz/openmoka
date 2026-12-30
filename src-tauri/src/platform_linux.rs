@@ -121,7 +121,7 @@ fn monitor_logical_bounds(win: &WebviewWindow) -> Option<(f64, f64)> {
 
 pub(crate) fn monitor_max_margins(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) -> (i32, i32) {
     let (cw, ch) = {
-        let s = state.lock().unwrap();
+        let s = state.lock().unwrap_or_else(|e| e.into_inner());
         cat_window_dims(&s.setting_str("size", "medium"))
     };
     match monitor_logical_bounds(win) {
@@ -147,7 +147,7 @@ fn clamp_margins_to_monitor(
     persist: bool,
 ) -> (i32, i32, f64, f64) {
     let (cw, ch, mr, mb) = {
-        let s = state.lock().unwrap();
+        let s = state.lock().unwrap_or_else(|e| e.into_inner());
         let (w, h) = cat_window_dims(&s.setting_str("size", "medium"));
         (w, h, s.desktop.cat_margin_right, s.desktop.cat_margin_bottom)
     };
@@ -155,7 +155,7 @@ fn clamp_margins_to_monitor(
     let cmr = mr.clamp(0, max_mr);
     let cmb = mb.clamp(0, max_mb);
     if cmr != mr || cmb != mb {
-        let mut s = state.lock().unwrap();
+        let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
         s.desktop.cat_margin_right = cmr;
         s.desktop.cat_margin_bottom = cmb;
         if persist {
@@ -372,7 +372,7 @@ pub fn drag_delta(win: &WebviewWindow, state: &Arc<Mutex<AppState>>, dx: i32, dy
     let step_x = dx.clamp(-140, 140);
     let step_y = dy.clamp(-140, 140);
     {
-        let mut s = state.lock().unwrap();
+        let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
         s.desktop.cat_margin_right -= step_x;
         s.desktop.cat_margin_bottom -= step_y;
     }
@@ -399,7 +399,7 @@ pub fn stop_drag(win: &WebviewWindow) {
 
 pub fn cat_screen_rect(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) -> (i32, i32, i32, i32) {
     let (cw, ch, mr, mb) = {
-        let s = state.lock().unwrap();
+        let s = state.lock().unwrap_or_else(|e| e.into_inner());
         let (w, h) = cat_window_dims(&s.setting_str("size", "medium"));
         (w as i32, h as i32, s.desktop.cat_margin_right, s.desktop.cat_margin_bottom)
     };

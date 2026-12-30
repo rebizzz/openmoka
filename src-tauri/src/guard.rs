@@ -332,7 +332,7 @@ pub fn start_guard_loop(app: AppHandle, state: Arc<Mutex<AppState>>) {
             std::thread::sleep(std::time::Duration::from_millis(700));
 
             let (show_cat, hide_fs, prev_hidden) = {
-                let s = state.lock().unwrap();
+                let s = state.lock().unwrap_or_else(|e| e.into_inner());
                 (
                     s.desktop.show_cat,
                     s.desktop.hide_fullscreen,
@@ -349,21 +349,21 @@ pub fn start_guard_loop(app: AppHandle, state: Arc<Mutex<AppState>>) {
 
                 if fs != prev_hidden {
                     {
-                        let mut s = state.lock().unwrap();
+                        let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                         s.cat_hidden_by_fullscreen = fs;
                     }
                     crate::state::apply_cat_visibility(&app, &state, show_cat);
                 }
             } else if prev_hidden {
                 {
-                    let mut s = state.lock().unwrap();
+                    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                     s.cat_hidden_by_fullscreen = false;
                 }
                 crate::state::apply_cat_visibility(&app, &state, show_cat);
             }
 
             let (running_focus, guard_on, style, sites, coat) = {
-                let s = state.lock().unwrap();
+                let s = state.lock().unwrap_or_else(|e| e.into_inner());
                 (
                     s.live.mode == "focus" && s.live.running,
                     s.desktop.guard_enabled,
@@ -509,7 +509,7 @@ fn trigger_swat(app: &AppHandle, state: &Arc<Mutex<AppState>>, coat: &str) {
             let dy = target_y - from_y;
 
             let kit_val = {
-                let cached = state_c.lock().unwrap().walk_kit.clone();
+                let cached = state_c.lock().unwrap_or_else(|e| e.into_inner()).walk_kit.clone();
                 if let Some(mut v) = cached {
                     if v.get("vars").and_then(|s| s.as_str()).unwrap_or("").is_empty() {
                         v["vars"] = serde_json::Value::String(vars.clone());

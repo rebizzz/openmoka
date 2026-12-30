@@ -6,13 +6,26 @@ use tauri::AppHandle;
 use crate::state::{self, AppState, MenuAction};
 
 pub fn setup_tray(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
-    let open_item = MenuItem::with_id(app, "open", "Open MokaTaps", true, None::<&str>).unwrap();
-    let toggle_item = MenuItem::with_id(app, "toggle", "Start / Pause", true, None::<&str>).unwrap();
-    let reset_item = MenuItem::with_id(app, "reset", "Reset Timer", true, None::<&str>).unwrap();
-    let skip_item = MenuItem::with_id(app, "skip", "Skip", true, None::<&str>).unwrap();
-    let cat_item = MenuItem::with_id(app, "showcat", "Show / Hide Cat", true, None::<&str>).unwrap();
-    let sep = PredefinedMenuItem::separator(app).unwrap();
-    let quit_item = MenuItem::with_id(app, "quit", "Quit MokaTaps", true, None::<&str>).unwrap();
+    let (
+        Ok(open_item),
+        Ok(toggle_item),
+        Ok(reset_item),
+        Ok(skip_item),
+        Ok(cat_item),
+        Ok(sep),
+        Ok(quit_item),
+    ) = (
+        MenuItem::with_id(app, "open", "Open MokaTaps", true, None::<&str>),
+        MenuItem::with_id(app, "toggle", "Start / Pause", true, None::<&str>),
+        MenuItem::with_id(app, "reset", "Reset Timer", true, None::<&str>),
+        MenuItem::with_id(app, "skip", "Skip", true, None::<&str>),
+        MenuItem::with_id(app, "showcat", "Show / Hide Cat", true, None::<&str>),
+        PredefinedMenuItem::separator(app),
+        MenuItem::with_id(app, "quit", "Quit MokaTaps", true, None::<&str>),
+    )
+    else {
+        return;
+    };
 
     let Ok(menu) = Menu::with_items(
         app,
@@ -64,7 +77,7 @@ pub fn setup_tray(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
 
 pub fn update_tray_title(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
     let tip = {
-        let s = state.lock().unwrap();
+        let s = state.lock().unwrap_or_else(|e| e.into_inner());
         let mode = match s.live.mode.as_str() {
             "short" => "Short break",
             "long" => "Long break",
@@ -81,7 +94,7 @@ pub fn update_tray_title(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
         #[cfg(target_os = "macos")]
         {
             let title = {
-                let s = state.lock().unwrap();
+                let s = state.lock().unwrap_or_else(|e| e.into_inner());
                 if s.live.running {
                     format!(" {}", s.live.time)
                 } else {

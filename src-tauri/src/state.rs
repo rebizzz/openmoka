@@ -789,7 +789,7 @@ fn check_input_access() -> bool {
 
 pub fn sync_ambient_to_cat(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
     let (levels_json, play) = {
-        let s = state.lock().unwrap();
+        let s = state.lock().unwrap_or_else(|e| e.into_inner());
         let mut map = serde_json::Map::new();
         for (k, v) in &s.desktop.ambient_levels {
             map.insert(k.clone(), json!((*v as f64) / 100.0));
@@ -807,7 +807,7 @@ pub fn sync_ambient_to_cat(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
 
 pub fn push_panel_render(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
     let (model, stats, about, diary) = {
-        let mut s = state.lock().unwrap();
+        let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
         (
             s.build_panel_model(),
             s.build_stats(),
@@ -830,7 +830,7 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Val
         }
         "state" => {
             {
-                let mut s = state.lock().unwrap();
+                let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                 s.live = LiveCatState {
                     time: msg.get("time").and_then(|v| v.as_str()).unwrap_or("25:00").into(),
                     mode: msg.get("mode").and_then(|v| v.as_str()).unwrap_or("focus").into(),
@@ -848,7 +848,7 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Val
                 msg.get("value").and_then(|x| x.as_str()),
             ) {
                 {
-                    let mut s = state.lock().unwrap();
+                    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                     s.store.insert(k.to_string(), v.to_string());
                     s.save_store();
                 }
@@ -859,7 +859,7 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Val
         }
         "keyboardSound" => {
             let (tx, preset, custom) = {
-                let s = state.lock().unwrap();
+                let s = state.lock().unwrap_or_else(|e| e.into_inner());
                 (
                     s.audio_tx.clone(),
                     s.desktop.kb_sound.clone(),
@@ -877,7 +877,7 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Val
         "through" => {
             let on = msg.get("on").and_then(|v| v.as_bool()).unwrap_or(false);
             {
-                let mut s = state.lock().unwrap();
+                let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                 if s.is_through == on {
                     return;
                 }
@@ -893,7 +893,7 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Val
         "drag" => {
             let on = msg.get("on").and_then(|v| v.as_bool()).unwrap_or(false);
             {
-                let mut s = state.lock().unwrap();
+                let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                 let was = s.is_dragging;
                 s.is_dragging = on;
                 if was && !on {
@@ -936,7 +936,7 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Val
                 crate::platform_linux::compact_cat(&win, state);
                 #[cfg(not(target_os = "linux"))]
                 {
-                    let size_name = state.lock().unwrap().setting_str("size", "medium");
+                    let size_name = state.lock().unwrap_or_else(|e| e.into_inner()).setting_str("size", "medium");
                     let (w, h) = cat_window_dims(&size_name);
                     let _ = win.set_fullscreen(false);
                     let _ = win.set_size(tauri::LogicalSize::new(w, h));
@@ -945,7 +945,7 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Val
         }
         "walkKit" => {
             if let Some(kit) = msg.get("kit") {
-                state.lock().unwrap().walk_kit = Some(kit.clone());
+                state.lock().unwrap_or_else(|e| e.into_inner()).walk_kit = Some(kit.clone());
             }
         }
         "typing" => {
@@ -966,7 +966,7 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Val
 pub fn handle_panel_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Value) {
     if msg.get("ready").and_then(|v| v.as_bool()).unwrap_or(false) {
         push_panel_render(app, state);
-        let focus = state.lock().unwrap().pending_panel_focus.take();
+        let focus = state.lock().unwrap_or_else(|e| e.into_inner()).pending_panel_focus.take();
         if let Some(f) = focus {
             match f.as_str() {
                 "task" => crate::eval_panel(app, "window.PANEL && PANEL.focusTask && PANEL.focusTask();"),
@@ -983,7 +983,7 @@ pub fn handle_panel_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: 
             .filter_map(|v| v.as_u64().map(|n| n as usize))
             .collect();
         let action = {
-            let s = state.lock().unwrap();
+            let s = state.lock().unwrap_or_else(|e| e.into_inner());
             s.menu_actions
                 .iter()
                 .find(|(p, _)| *p == path)
@@ -1025,7 +1025,7 @@ pub fn handle_panel_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: 
     if let Some(id) = msg.get("ambient").and_then(|v| v.as_str()) {
         let lv = msg.get("level").and_then(|v| v.as_u64()).unwrap_or(0).min(100) as u32;
         {
-            let mut s = state.lock().unwrap();
+            let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
             if lv == 0 {
                 s.desktop.ambient_levels.remove(id);
             } else {
@@ -1040,7 +1040,7 @@ pub fn handle_panel_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: 
 
     if let Some(mix) = msg.get("ambientMix").and_then(|v| v.as_object()) {
         {
-            let mut s = state.lock().unwrap();
+            let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
             s.desktop.ambient_levels.clear();
             for (k, v) in mix {
                 let lv = v.as_u64().unwrap_or(0).min(100) as u32;
@@ -1061,7 +1061,7 @@ pub fn handle_panel_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: 
             .filter_map(|v| v.as_str().map(|s| s.to_string()))
             .collect();
         {
-            let mut s = state.lock().unwrap();
+            let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
             s.set_guard_sites(list);
             s.save_store();
         }
@@ -1070,12 +1070,35 @@ pub fn handle_panel_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: 
     }
 
     if let Some(open) = msg.get("open").and_then(|v| v.as_str()) {
+        let version = env!("CARGO_PKG_VERSION");
+        let platform = std::env::consts::OS;
+        let mail = |subject: &str, body: &str| {
+            format!(
+                "mailto:hello@mokataps.com?subject={}&body={}",
+                encode_mailto(subject),
+                encode_mailto(body)
+            )
+        };
         let url = match open {
-            "feature" | "bug" => "https://github.com",
-            "help" | "site" | "privacy" | "terms" => "https://github.com",
+            "feature" => mail(
+                "Feature idea",
+                &format!(
+                    "What would you like MokaTaps to do?\n\n\n\nMokaTaps {version} ({platform})"
+                ),
+            ),
+            "bug" => mail(
+                "Problem report",
+                &format!(
+                    "What happened, and what did you expect?\n\n\n\nMokaTaps {version} ({platform})"
+                ),
+            ),
+            "help" => "https://mokataps.com/help".to_string(),
+            "site" => "https://mokataps.com/".to_string(),
+            "privacy" => "https://mokataps.com/privacy".to_string(),
+            "terms" => "https://mokataps.com/terms".to_string(),
             _ => return,
         };
-        open_url(url);
+        open_url(&url);
     }
 }
 
@@ -1087,7 +1110,7 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
         MenuAction::SetMode(m) => crate::eval_cat(app, &format!("window.PC && PC.mode('{}');", m)),
         MenuAction::ToggleShowCat => {
             let show = {
-                let mut s = state.lock().unwrap();
+                let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                 s.desktop.show_cat = !s.desktop.show_cat;
                 s.save_store();
                 s.desktop.show_cat
@@ -1097,7 +1120,7 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
         }
         MenuAction::ToggleHideFullscreen => {
             {
-                let mut s = state.lock().unwrap();
+                let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                 s.desktop.hide_fullscreen = !s.desktop.hide_fullscreen;
                 s.save_store();
             }
@@ -1114,7 +1137,7 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
         }
         MenuAction::MoveCatCorner => {
             {
-                let mut s = state.lock().unwrap();
+                let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                 s.desktop.cat_margin_right = 24;
                 s.desktop.cat_margin_bottom = 24;
                 s.save_store();
@@ -1152,7 +1175,7 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
         }
         MenuAction::SavePreset => {
             {
-                let mut st = state.lock().unwrap();
+                let mut st = state.lock().unwrap_or_else(|e| e.into_inner());
                 let f = st.setting_u32("focus", 25);
                 let s = st.setting_u32("short", 5);
                 let l = st.setting_u32("long", 15);
@@ -1164,7 +1187,7 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
         }
         MenuAction::RemoveCustomPresets => {
             {
-                let mut st = state.lock().unwrap();
+                let mut st = state.lock().unwrap_or_else(|e| e.into_inner());
                 st.desktop.custom_presets.clear();
                 st.save_store();
             }
@@ -1173,14 +1196,14 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
         MenuAction::ToggleSetting(k) => {
             let default_on = !matches!(k, "auto" | "keypop");
             let cur = {
-                let s = state.lock().unwrap();
+                let s = state.lock().unwrap_or_else(|e| e.into_inner());
                 s.setting_bool(k, default_on)
             };
             crate::eval_cat(app, &format!("window.PC && PC.set('{}', {});", k, !cur));
         }
         MenuAction::SetKbSound(id) => {
             {
-                let mut s = state.lock().unwrap();
+                let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                 s.desktop.kb_sound = id.to_string();
                 s.save_store();
             }
@@ -1196,7 +1219,7 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
                 {
                     let p_str = path.to_string_lossy().to_string();
                     {
-                        let mut s = state_c.lock().unwrap();
+                        let mut s = state_c.lock().unwrap_or_else(|e| e.into_inner());
                         s.desktop.kb_sound = "custom".into();
                         s.desktop.custom_sound_path = Some(p_str);
                         s.save_store();
@@ -1207,7 +1230,7 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
         }
         MenuAction::SetAmbientOff(id) => {
             {
-                let mut s = state.lock().unwrap();
+                let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                 s.desktop.ambient_levels.remove(id);
                 s.save_store();
             }
@@ -1216,7 +1239,7 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
         }
         MenuAction::ToggleAmbientFocusOnly => {
             {
-                let mut s = state.lock().unwrap();
+                let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                 s.desktop.ambient_focus_only = !s.desktop.ambient_focus_only;
                 s.save_store();
             }
@@ -1225,7 +1248,7 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
         }
         MenuAction::AmbientAllOff => {
             {
-                let mut s = state.lock().unwrap();
+                let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                 s.desktop.ambient_levels.clear();
                 s.save_store();
             }
@@ -1234,7 +1257,7 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
         }
         MenuAction::ToggleShortcuts => {
             {
-                let mut s = state.lock().unwrap();
+                let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                 s.desktop.shortcuts = !s.desktop.shortcuts;
                 s.save_store();
             }
@@ -1242,7 +1265,7 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
         }
         MenuAction::ToggleGuard => {
             {
-                let mut s = state.lock().unwrap();
+                let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                 s.desktop.guard_enabled = !s.desktop.guard_enabled;
                 s.save_store();
             }
@@ -1250,7 +1273,7 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
         }
         MenuAction::SetGuardStyle(st) => {
             {
-                let mut s = state.lock().unwrap();
+                let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                 s.desktop.guard_style = st.to_string();
                 s.save_store();
             }
@@ -1261,7 +1284,7 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
         }
         MenuAction::SetDailyGoal(n) => {
             {
-                let mut s = state.lock().unwrap();
+                let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                 s.desktop.daily_goal = n;
                 s.save_store();
             }
@@ -1269,7 +1292,7 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
         }
         MenuAction::ToggleOpenAtLogin => {
             let new_val = {
-                let mut s = state.lock().unwrap();
+                let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                 s.desktop.open_at_login = !s.desktop.open_at_login;
                 s.save_store();
                 s.desktop.open_at_login
@@ -1295,7 +1318,7 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
 }
 
 pub fn apply_cat_visibility(app: &AppHandle, state: &Arc<Mutex<AppState>>, show: bool) {
-    let hidden_fs = state.lock().unwrap().cat_hidden_by_fullscreen;
+    let hidden_fs = state.lock().unwrap_or_else(|e| e.into_inner()).cat_hidden_by_fullscreen;
     if let Some(win) = app.get_webview_window("cat") {
         if show && !hidden_fs {
             let _ = win.show();
@@ -1329,11 +1352,33 @@ pub fn handle_walk_message(app: &AppHandle, _state: &Arc<Mutex<AppState>>, msg: 
     }
 }
 
+fn encode_mailto(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for byte in input.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(byte as char);
+            }
+            b' ' => out.push_str("%20"),
+            _ => out.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    out
+}
+
 fn open_url(url: &str) {
     #[cfg(target_os = "linux")]
     let _ = std::process::Command::new("xdg-open").arg(url).spawn();
     #[cfg(target_os = "windows")]
-    let _ = std::process::Command::new("cmd").args(["/C", "start", url]).spawn();
+    {
+        use std::os::windows::process::CommandExt;
+        // Quote the URL so `&` in mailto links is not treated as a cmd separator.
+        let url = url.replace('"', "%22").replace(['\r', '\n'], "");
+        let _ = std::process::Command::new("cmd")
+            .args(["/C", "start", ""])
+            .raw_arg(format!("\"{url}\""))
+            .spawn();
+    }
     #[cfg(target_os = "macos")]
     let _ = std::process::Command::new("open").arg(url).spawn();
 }
@@ -1347,6 +1392,15 @@ mod tests {
         assert_eq!(cat_window_dims("small"), (192.0, 189.0));
         assert_eq!(cat_window_dims("medium"), (240.0, 236.0));
         assert_eq!(cat_window_dims("large"), (300.0, 295.0));
+    }
+
+    #[test]
+    fn mailto_encoding_escapes_reserved_characters() {
+        assert_eq!(
+            encode_mailto("Feature idea\n\nWhat would you like?"),
+            "Feature%20idea%0A%0AWhat%20would%20you%20like%3F"
+        );
+        assert_eq!(encode_mailto("a&b=c"), "a%26b%3Dc");
     }
 
     #[test]
