@@ -1,95 +1,61 @@
-#![allow(unsafe_code)]
-
-use std::ffi::c_void;
 use std::fs;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 use tauri::{LogicalPosition, LogicalSize, WebviewWindow};
 
-use gtk::glib::translate::ToGlibPtr;
 use gtk::prelude::*;
 use x11rb::connection::Connection;
 
+use crate::layer_shell_linux;
 use crate::state::cat_window_dims;
 use crate::AppState;
 
-const LAYER_OVERLAY: i32 = 3;
-const EDGE_LEFT: i32 = 0;
-const EDGE_RIGHT: i32 = 1;
-const EDGE_TOP: i32 = 2;
-const EDGE_BOTTOM: i32 = 3;
-const KB_NONE: i32 = 0;
-const KB_ON_DEMAND: i32 = 2;
+/// Tight clickable box around the cat & clock when `through` is enabled on layer-shell:
+/// `(x_frac, y_frac, w_frac, h_frac)` relative to window allocation.
+const CAT_HITBOX_FRACS: (f64, f64, f64, f64) = (0.10, 0.24, 0.84, 0.74);
 
-struct LayerShellFns {
-    _lib: libloading::Library,
-    is_supported: unsafe extern "C" fn() -> i32,
-    init_for_window: unsafe extern "C" fn(*mut c_void),
-    set_layer: unsafe extern "C" fn(*mut c_void, i32),
-    set_anchor: unsafe extern "C" fn(*mut c_void, i32, i32),
-    set_margin: unsafe extern "C" fn(*mut c_void, i32, i32),
-    set_exclusive_zone: unsafe extern "C" fn(*mut c_void, i32),
-    set_keyboard_mode: unsafe extern "C" fn(*mut c_void, i32),
-    set_namespace: unsafe extern "C" fn(*mut c_void, *const i8),
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LogicalRect {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
 }
 
-unsafe impl Send for LayerShellFns {}
-unsafe impl Sync for LayerShellFns {}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlacementCapability {
+    LayerShell,
+    X11,
+    LimitedWayland,
+}
 
-static LAYER_SHELL: OnceLock<Option<LayerShellFns>> = OnceLock::new();
-
-fn layer_shell() -> Option<&'static LayerShellFns> {
-    LAYER_SHELL
-        .get_or_init(|| unsafe {
-            let wayland = std::env::var("WAYLAND_DISPLAY")
-                .map(|v| !v.is_empty())
-                .unwrap_or(false);
-            if !wayland {
-                return None;
-            }
-            let lib = libloading::Library::new("libgtk-layer-shell.so.0")
-                .or_else(|_| libloading::Library::new("libgtk-layer-shell.so"))
-                .ok()?;
-            let is_supported = *lib
-                .get::<unsafe extern "C" fn() -> i32>(b"gtk_layer_is_supported\0")
-                .ok()?;
-            if is_supported() == 0 {
-                return None;
-            }
-            let init_for_window = *lib.get(b"gtk_layer_init_for_window\0").ok()?;
-            let set_layer = *lib.get(b"gtk_layer_set_layer\0").ok()?;
-            let set_anchor = *lib.get(b"gtk_layer_set_anchor\0").ok()?;
-            let set_margin = *lib.get(b"gtk_layer_set_margin\0").ok()?;
-            let set_exclusive_zone = *lib.get(b"gtk_layer_set_exclusive_zone\0").ok()?;
-            let set_keyboard_mode = *lib.get(b"gtk_layer_set_keyboard_mode\0").ok()?;
-            let set_namespace = *lib.get(b"gtk_layer_set_namespace\0").ok()?;
-            Some(LayerShellFns {
-                _lib: lib,
-                is_supported,
-                init_for_window,
-                set_layer,
-                set_anchor,
-                set_margin,
-                set_exclusive_zone,
-                set_keyboard_mode,
-                set_namespace,
-            })
-        })
-        .as_ref()
+pub fn placement_capability() -> PlacementCapability {
+    if is_layer_shell_active() {
+        PlacementCapability::LayerShell
+    } else if std::env::var("WAYLAND_DISPLAY")
+        .map(|v| !v.is_empty())
+        .unwrap_or(false)
+    {
+        PlacementCapability::LimitedWayland
+    } else {
+        PlacementCapability::X11
+    }
 }
 
 pub fn is_layer_shell_active() -> bool {
-    layer_shell().is_some()
+    layer_shell_linux::is_active()
 }
 
-fn gtk_win_ptr(win: &WebviewWindow) -> Option<*mut c_void> {
-    let gw = win.gtk_window().ok()?;
-    let w: &gtk::Window = gw.upcast_ref();
-    let ptr: *mut gtk::ffi::GtkWindow = w.to_glib_none().0;
-    Some(ptr as *mut c_void)
+fn run_on_gtk_main<F: FnOnce() + Send + 'static>(win: &WebviewWindow, f: F) {
+    if gtk::is_initialized_main_thread() {
+        f();
+    } else if let Err(err) = win.run_on_main_thread(f) {
+        eprintln!("[platform_linux] run_on_main_thread failed: {err}");
+    }
 }
 
 pub fn fix_wayland_dpi() {
+    debug_assert!(gtk::is_initialized_main_thread());
     if let Some(screen) = gdk::Screen::default() {
         if screen.resolution() <= 0.0 {
             screen.set_resolution(96.0);
@@ -102,32 +68,63 @@ pub fn fix_wayland_dpi() {
     }
 }
 
-pub(crate) fn monitor_logical_bounds(win: &WebviewWindow) -> Option<(f64, f64)> {
-    monitor_logical_origin_and_size(win).map(|(_, _, sw, sh)| (sw, sh))
-}
-
-pub(crate) fn monitor_logical_origin_and_size(win: &WebviewWindow) -> Option<(f64, f64, f64, f64)> {
+pub fn monitor_logical_rect(win: &WebviewWindow) -> Option<LogicalRect> {
     if let Ok(Some(mon)) = win.current_monitor().or_else(|_| win.primary_monitor()) {
-        let sf = mon.scale_factor();
-        return Some((
-            mon.position().x as f64 / sf,
-            mon.position().y as f64 / sf,
-            mon.size().width as f64 / sf,
-            mon.size().height as f64 / sf,
-        ));
+        let sf = mon.scale_factor().max(0.1);
+        return Some(LogicalRect {
+            x: mon.position().x as f64 / sf,
+            y: mon.position().y as f64 / sf,
+            w: mon.size().width as f64 / sf,
+            h: mon.size().height as f64 / sf,
+        });
     }
     if let Some(mon) =
         gdk::Display::default().and_then(|d| d.primary_monitor().or_else(|| d.monitor(0)))
     {
         let geom = mon.geometry();
-        return Some((
-            geom.x() as f64,
-            geom.y() as f64,
-            geom.width() as f64,
-            geom.height() as f64,
-        ));
+        return Some(LogicalRect {
+            x: geom.x() as f64,
+            y: geom.y() as f64,
+            w: geom.width() as f64,
+            h: geom.height() as f64,
+        });
     }
     None
+}
+
+pub(crate) fn monitor_logical_bounds(win: &WebviewWindow) -> Option<(f64, f64)> {
+    monitor_logical_rect(win).map(|r| (r.w, r.h))
+}
+
+pub(crate) fn monitor_logical_origin_and_size(win: &WebviewWindow) -> Option<(f64, f64, f64, f64)> {
+    monitor_logical_rect(win).map(|r| (r.x, r.y, r.w, r.h))
+}
+
+pub fn clamp_margins_in_bounds(
+    mr: i32,
+    mb: i32,
+    mon_w: f64,
+    mon_h: f64,
+    cat_w: f64,
+    cat_h: f64,
+) -> (i32, i32) {
+    let max_mr = (mon_w - cat_w).max(0.0).round() as i32;
+    let max_mb = (mon_h - cat_h).max(0.0).round() as i32;
+    (mr.clamp(0, max_mr), mb.clamp(0, max_mb))
+}
+
+pub fn anchored_bottom_right_rect(
+    mon: LogicalRect,
+    cat_w: f64,
+    cat_h: f64,
+    mr: i32,
+    mb: i32,
+) -> (i32, i32, i32, i32) {
+    let cw = cat_w.round() as i32;
+    let ch = cat_h.round() as i32;
+    let x = (mon.x + mon.w).round() as i32 - cw - mr;
+    let y = (mon.y + mon.h).round() as i32 - ch - mb;
+    (x, y, cw, ch)
 }
 
 pub(crate) fn monitor_max_margins(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) -> (i32, i32) {
@@ -145,14 +142,12 @@ pub(crate) fn monitor_max_margins(win: &WebviewWindow, state: &Arc<Mutex<AppStat
 }
 
 pub(crate) fn apply_layer_margins_sync(win: &WebviewWindow, mr: i32, mb: i32) {
-    if let Some(ls) = layer_shell() {
-        if let Some(ptr) = gtk_win_ptr(win) {
-            unsafe {
-                (ls.set_margin)(ptr, EDGE_RIGHT, mr);
-                (ls.set_margin)(ptr, EDGE_BOTTOM, mb);
-            }
+    let wc = win.clone();
+    run_on_gtk_main(win, move || {
+        if let Ok(gw) = wc.gtk_window() {
+            layer_shell_linux::set_margins(&gw, mr, mb);
         }
-    }
+    });
 }
 
 fn clamp_margins_to_monitor(
@@ -170,9 +165,10 @@ fn clamp_margins_to_monitor(
             s.desktop.cat_margin_bottom,
         )
     };
-    let (max_mr, max_mb) = monitor_max_margins(win, state);
-    let cmr = mr.clamp(0, max_mr);
-    let cmb = mb.clamp(0, max_mb);
+    let (cmr, cmb) = match monitor_logical_bounds(win) {
+        Some((sw, sh)) => clamp_margins_in_bounds(mr, mb, sw, sh, cw, ch),
+        None => (mr.clamp(0, 1200), mb.clamp(0, 650)),
+    };
     if cmr != mr || cmb != mb {
         let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
         s.desktop.cat_margin_right = cmr;
@@ -187,33 +183,36 @@ fn clamp_margins_to_monitor(
 pub fn setup_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
     fix_wayland_dpi();
     let (mr, mb, cw, ch) = clamp_margins_to_monitor(win, state, true);
+    let cw_i = cw.round() as i32;
+    let ch_i = ch.round() as i32;
 
-    if let Some(ls) = layer_shell() {
-        if let Some(ptr) = gtk_win_ptr(win) {
-            if let Ok(gw) = win.gtk_window() {
-                gw.set_size_request(cw as i32, ch as i32);
-                gw.set_default_size(cw as i32, ch as i32);
-            }
-            unsafe {
-                let _ = ls.is_supported;
-                (ls.init_for_window)(ptr);
-                (ls.set_layer)(ptr, LAYER_OVERLAY);
-                (ls.set_exclusive_zone)(ptr, -1);
-                (ls.set_keyboard_mode)(ptr, KB_NONE);
-                let ns = b"openmoka-cat\0";
-                (ls.set_namespace)(ptr, ns.as_ptr() as *const i8);
-                (ls.set_anchor)(ptr, EDGE_RIGHT, 1);
-                (ls.set_anchor)(ptr, EDGE_BOTTOM, 1);
-                (ls.set_anchor)(ptr, EDGE_LEFT, 0);
-                (ls.set_anchor)(ptr, EDGE_TOP, 0);
-                (ls.set_margin)(ptr, EDGE_RIGHT, mr);
-                (ls.set_margin)(ptr, EDGE_BOTTOM, mb);
-            }
+    if let Ok(gw) = win.gtk_window() {
+        let state_alloc = state.clone();
+        gw.connect_size_allocate(move |w, alloc| {
+            let is_through = state_alloc
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .is_through;
+            apply_input_region(
+                w,
+                is_through,
+                is_layer_shell_active(),
+                alloc.width(),
+                alloc.height(),
+            );
+        });
+
+        if layer_shell_linux::setup_cat_layer(&gw, cw_i, ch_i, mr, mb) {
             crate::wayland_drag::init();
             return;
         }
     }
 
+    if placement_capability() == PlacementCapability::LimitedWayland {
+        eprintln!(
+            "[platform_linux] wlr-layer-shell unavailable on this Wayland compositor; falling back to standard window placement"
+        );
+    }
     move_cat_corner(win, state);
     let _ = win.set_size(LogicalSize::new(cw, ch));
 }
@@ -224,38 +223,24 @@ pub fn move_cat_corner(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
     let is_through = state.lock().unwrap_or_else(|e| e.into_inner()).is_through;
     if keep_hitbox {
         let wc = win.clone();
-        let _ = win.run_on_main_thread(move || {
-            if let Some(ls) = layer_shell() {
-                if let Some(ptr) = gtk_win_ptr(&wc) {
-                    if let Ok(gw) = wc.gtk_window() {
-                        let w = cw.round() as i32;
-                        let h = ch.round() as i32;
-                        gw.set_size_request(w, h);
-                        gw.set_default_size(w, h);
-                        gw.resize(w, h);
-                        apply_input_region(&gw, is_through, true, w, h);
-                    }
-                    unsafe {
-                        (ls.set_margin)(ptr, EDGE_RIGHT, mr);
-                        (ls.set_margin)(ptr, EDGE_BOTTOM, mb);
-                    }
-                }
+        run_on_gtk_main(win, move || {
+            if let Ok(gw) = wc.gtk_window() {
+                let w = cw.round() as i32;
+                let h = ch.round() as i32;
+                gw.set_size_request(w, h);
+                gw.set_default_size(w, h);
+                gw.resize(w, h);
+                layer_shell_linux::set_margins(&gw, mr, mb);
+                apply_input_region(&gw, is_through, true, w, h);
             }
             let _ = wc.set_size(LogicalSize::new(cw, ch));
         });
         return;
     }
     let _ = win.set_size(LogicalSize::new(cw, ch));
-    if let Ok(Some(mon)) = win.primary_monitor() {
-        let sf = mon.scale_factor();
-        let sw = mon.size().width as f64 / sf;
-        let sh = mon.size().height as f64 / sf;
-        let sx = mon.position().x as f64 / sf;
-        let sy = mon.position().y as f64 / sf;
-        let _ = win.set_position(LogicalPosition::new(
-            sx + sw - cw - (mr as f64),
-            sy + sh - ch - (mb as f64),
-        ));
+    if let Some(mon) = monitor_logical_rect(win) {
+        let (x, y, _, _) = anchored_bottom_right_rect(mon, cw, ch, mr, mb);
+        let _ = win.set_position(LogicalPosition::new(x as f64, y as f64));
     }
 }
 
@@ -264,31 +249,18 @@ pub fn resize_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
 }
 
 pub fn setup_walk_window(win: &WebviewWindow) {
-    if let Some(ls) = layer_shell() {
-        if let Some(ptr) = gtk_win_ptr(win) {
-            unsafe {
-                (ls.init_for_window)(ptr);
-                (ls.set_layer)(ptr, LAYER_OVERLAY);
-                (ls.set_exclusive_zone)(ptr, -1);
-                (ls.set_keyboard_mode)(ptr, KB_NONE);
-                let ns = b"openmoka-walk\0";
-                (ls.set_namespace)(ptr, ns.as_ptr() as *const i8);
-                (ls.set_anchor)(ptr, EDGE_LEFT, 1);
-                (ls.set_anchor)(ptr, EDGE_RIGHT, 1);
-                (ls.set_anchor)(ptr, EDGE_TOP, 1);
-                (ls.set_anchor)(ptr, EDGE_BOTTOM, 1);
-            }
-        }
-    } else {
-        let _ = win.set_fullscreen(true);
-    }
     if let Ok(gw) = win.gtk_window() {
+        if !layer_shell_linux::setup_walk_layer(&gw) {
+            let _ = win.set_fullscreen(true);
+        }
         gw.connect_map(|w| {
             if let Some(gdk_win) = w.window() {
                 let empty = gdk::cairo::Region::create();
                 gdk_win.input_shape_combine_region(&empty, 0, 0);
             }
         });
+    } else {
+        let _ = win.set_fullscreen(true);
     }
 }
 
@@ -317,12 +289,11 @@ fn apply_input_region(
         };
         if on {
             if keep_cat_hitbox && w > 40 && h > 40 {
-                // On Wayland layer-shell, keep a tight hitbox over the cat+clock so hover
-                // can wake natively without relying on X11 query_pointer.
-                let x = (w as f64 * 0.10) as i32;
-                let y = (h as f64 * 0.24) as i32;
-                let hw = (w as f64 * 0.84) as i32;
-                let hh = (h as f64 * 0.74) as i32;
+                let (fx, fy, fw, fh) = CAT_HITBOX_FRACS;
+                let x = (w as f64 * fx) as i32;
+                let y = (h as f64 * fy) as i32;
+                let hw = (w as f64 * fw) as i32;
+                let hh = (h as f64 * fh) as i32;
                 let rect = gdk::cairo::RectangleInt::new(x, y, hw.max(1), hh.max(1));
                 let region = gdk::cairo::Region::create_rectangle(&rect);
                 gdk_win.input_shape_combine_region(&region, 0, 0);
@@ -340,7 +311,7 @@ fn apply_input_region(
 
 fn set_through_raw(win: &WebviewWindow, on: bool, keep_cat_hitbox: bool) {
     let win_c = win.clone();
-    let _ = win.run_on_main_thread(move || {
+    run_on_gtk_main(win, move || {
         if let Ok(gw) = win_c.gtk_window() {
             apply_input_region(&gw, on, keep_cat_hitbox, 0, 0);
             if !keep_cat_hitbox {
@@ -351,64 +322,44 @@ fn set_through_raw(win: &WebviewWindow, on: bool, keep_cat_hitbox: bool) {
 }
 
 pub fn set_keyboard_focusable(win: &WebviewWindow, on: bool) {
-    if let Some(ls) = layer_shell() {
-        if let Some(ptr) = gtk_win_ptr(win) {
-            unsafe {
-                (ls.set_keyboard_mode)(ptr, if on { KB_ON_DEMAND } else { KB_NONE });
-            }
+    let wc = win.clone();
+    run_on_gtk_main(win, move || {
+        if let Ok(gw) = wc.gtk_window() {
+            layer_shell_linux::set_keyboard_mode(&gw, on);
         }
-    }
-    if on {
-        let _ = win.set_focus();
-    }
+        if on {
+            let _ = wc.set_focus();
+        }
+    });
 }
 
 pub fn expand_cat(win: &WebviewWindow) {
-    if let Some(ls) = layer_shell() {
-        if let Some(ptr) = gtk_win_ptr(win) {
-            if let Ok(gw) = win.gtk_window() {
-                gw.set_size_request(-1, -1);
+    let wc = win.clone();
+    run_on_gtk_main(win, move || {
+        if let Ok(gw) = wc.gtk_window() {
+            if layer_shell_linux::expand_layer(&gw) {
+                set_through_raw(&wc, false, false);
+                return;
             }
-            unsafe {
-                (ls.set_anchor)(ptr, EDGE_LEFT, 1);
-                (ls.set_anchor)(ptr, EDGE_RIGHT, 1);
-                (ls.set_anchor)(ptr, EDGE_TOP, 1);
-                (ls.set_anchor)(ptr, EDGE_BOTTOM, 1);
-                (ls.set_margin)(ptr, EDGE_RIGHT, 0);
-                (ls.set_margin)(ptr, EDGE_BOTTOM, 0);
-                (ls.set_keyboard_mode)(ptr, KB_ON_DEMAND);
-            }
-            set_through_raw(win, false, false);
-            return;
         }
-    }
-    let _ = win.set_fullscreen(true);
-    set_through_raw(win, false, false);
+        let _ = wc.set_fullscreen(true);
+        set_through_raw(&wc, false, false);
+    });
 }
 
 pub fn compact_cat(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
     let (mr, mb, cw, ch) = clamp_margins_to_monitor(win, state, true);
-    if let Some(ls) = layer_shell() {
-        if let Some(ptr) = gtk_win_ptr(win) {
-            if let Ok(gw) = win.gtk_window() {
-                gw.set_size_request(cw as i32, ch as i32);
-                gw.set_default_size(cw as i32, ch as i32);
+    let wc = win.clone();
+    run_on_gtk_main(win, move || {
+        if let Ok(gw) = wc.gtk_window() {
+            if layer_shell_linux::compact_layer(&gw, cw.round() as i32, ch.round() as i32, mr, mb) {
+                let _ = wc.set_size(LogicalSize::new(cw, ch));
+                return;
             }
-            unsafe {
-                (ls.set_anchor)(ptr, EDGE_LEFT, 0);
-                (ls.set_anchor)(ptr, EDGE_TOP, 0);
-                (ls.set_anchor)(ptr, EDGE_RIGHT, 1);
-                (ls.set_anchor)(ptr, EDGE_BOTTOM, 1);
-                (ls.set_margin)(ptr, EDGE_RIGHT, mr);
-                (ls.set_margin)(ptr, EDGE_BOTTOM, mb);
-                (ls.set_keyboard_mode)(ptr, KB_NONE);
-            }
-            let _ = win.set_size(LogicalSize::new(cw, ch));
-            return;
         }
-    }
-    let _ = win.set_fullscreen(false);
-    let _ = win.set_size(LogicalSize::new(cw, ch));
+        let _ = wc.set_fullscreen(false);
+        let _ = wc.set_size(LogicalSize::new(cw, ch));
+    });
 }
 
 pub fn drag_delta(win: &WebviewWindow, state: &Arc<Mutex<AppState>>, dx: i32, dy: i32) {
@@ -423,10 +374,7 @@ pub fn drag_delta(win: &WebviewWindow, state: &Arc<Mutex<AppState>>, dx: i32, dy
         s.desktop.cat_margin_bottom -= step_y;
     }
     let (nr, nb, _, _) = clamp_margins_to_monitor(win, state, false);
-    let wc = win.clone();
-    let _ = win.run_on_main_thread(move || {
-        apply_layer_margins_sync(&wc, nr, nb);
-    });
+    apply_layer_margins_sync(win, nr, nb);
 }
 
 pub fn start_drag(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
@@ -448,27 +396,23 @@ pub fn cat_screen_rect(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) -> (i3
         let s = state.lock().unwrap_or_else(|e| e.into_inner());
         let (w, h) = cat_window_dims(&s.setting_str("size", "medium"));
         (
-            w as i32,
-            h as i32,
+            w,
+            h,
             s.desktop.cat_margin_right,
             s.desktop.cat_margin_bottom,
         )
     };
     if is_layer_shell_active() {
-        if let Some((sw, sh)) = monitor_logical_bounds(win) {
-            return (
-                sw.round() as i32 - cw - mr,
-                sh.round() as i32 - ch - mb,
-                cw,
-                ch,
-            );
+        if let Some(mon) = monitor_logical_rect(win) {
+            return anchored_bottom_right_rect(mon, cw, ch, mr, mb);
         }
     }
     let sf = win
-        .primary_monitor()
+        .current_monitor()
+        .or_else(|_| win.primary_monitor())
         .ok()
         .flatten()
-        .map(|m| m.scale_factor())
+        .map(|m| m.scale_factor().max(0.1))
         .unwrap_or(1.0);
     if let (Ok(pos), Ok(sz)) = (win.outer_position(), win.outer_size()) {
         return (
@@ -478,7 +422,7 @@ pub fn cat_screen_rect(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) -> (i3
             (sz.height as f64 / sf).round() as i32,
         );
     }
-    (1100, 500, cw, ch)
+    (1100, 500, cw.round() as i32, ch.round() as i32)
 }
 
 pub fn active_window_rect() -> Option<(i32, i32, i32, i32)> {
@@ -796,5 +740,48 @@ mod autostart_tests {
     #[test]
     fn desktop_entry_rejects_newlines() {
         assert!(format_desktop_entry("/usr/bin/openmoka\nBad=true").is_err());
+    }
+}
+
+#[cfg(test)]
+mod geometry_tests {
+    use super::*;
+
+    #[test]
+    fn clamp_margins_respects_monitor_and_cat_bounds() {
+        assert_eq!(
+            clamp_margins_in_bounds(-50, 9999, 1920.0, 1080.0, 240.0, 236.0),
+            (0, 844)
+        );
+        // Tiny monitor smaller than cat stays clamped at 0 instead of negative.
+        assert_eq!(
+            clamp_margins_in_bounds(10, 10, 180.0, 180.0, 240.0, 236.0),
+            (0, 0)
+        );
+    }
+
+    #[test]
+    fn anchored_rect_accounts_for_secondary_and_negative_monitor_origins() {
+        let mon_right = LogicalRect {
+            x: 1920.0,
+            y: 120.0,
+            w: 1280.0,
+            h: 720.0,
+        };
+        assert_eq!(
+            anchored_bottom_right_rect(mon_right, 240.0, 236.0, 24, 24),
+            (2936, 580, 240, 236)
+        );
+
+        let mon_left = LogicalRect {
+            x: -1920.0,
+            y: 0.0,
+            w: 1920.0,
+            h: 1080.0,
+        };
+        assert_eq!(
+            anchored_bottom_right_rect(mon_left, 300.0, 295.0, 24, 24),
+            (-324, 761, 300, 295)
+        );
     }
 }

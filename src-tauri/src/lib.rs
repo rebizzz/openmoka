@@ -5,6 +5,8 @@ mod state;
 mod tray;
 
 #[cfg(target_os = "linux")]
+mod layer_shell_linux;
+#[cfg(target_os = "linux")]
 mod platform_linux;
 #[cfg(target_os = "macos")]
 mod platform_mac;
