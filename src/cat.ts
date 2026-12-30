@@ -1846,21 +1846,21 @@
         [
           [$('kbBase')!, 'stroke'], [el.mouseBase, 'fill'], [el.mouseSeam, 'stroke'], [el.mouseWell, 'fill'], [$('wheel')!, 'fill'],
           [$('tomatoSkin')!, 'stroke'], [$('tomatoSkin')!, 'rx'], [el.clockScreen, 'fill'], [el.clockScreen, 'stroke'], [el.clockTrack, 'fill'],
-          [$('clockText')!, 'fill'], [$('clockText')!, 'style'], [$('clockBar')!, 'fill'], [el.clockBtn, 'fill'], [el.clockShine, 'opacity'],
-          [$('.tomato-cap-path')!, 'fill'], [$('.tomato-foot')!, 'fill'],
+[$('clockText')!, 'fill'], [$('clockText')!, 'style'], [$('clockBar')!, 'fill'], [el.clockBtn, 'fill'], [el.clockShine, 'opacity'],
         ] as [Element, string][]
-      ).map(([e, a]) => [e, a, e.getAttribute(a)] as [Element, string, string | null]),
+      ).map(([e, a]) => [e, a, e == null ? null : e.getAttribute(a)] as [Element, string, string | null]),
     };
     const css = document.createElement('style');
     document.head.append(css);
     const stops = (id: string, cs: readonly string[]) => stopsOf(id).forEach((s, i) => s.setAttribute('stop-color', cs[i] || orig.stops[id][i] || ''));
-    const set = (e: Element, a: string, v: string | number) => e.setAttribute(a, String(v));
+    const set = (e: Element, a: string, v: string | number) => { if (!e) return; e.setAttribute(a, String(v)); };
     function apply() {
       for (const k of Object.keys(DESK) as (keyof typeof DESK)[]) {
         if (!(String(settings[k]) in DESK[k])) settings[k] = 'classic';
       }
       for (const [id, cs] of Object.entries(orig.stops)) stops(id, cs.map((x) => x || ''));
       for (const [e, a, v] of orig.attrs) {
+        if (!e) continue;
         if (v === null) e.removeAttribute(a);
         else e.setAttribute(a, v);
       }
@@ -1899,10 +1899,12 @@
         set(el.clockTrack, 'fill', track);
         set($('clockText')!, 'fill', digits);
         set($('clockBar')!, 'fill', bar);
-        if (bar) set($('.tomato-cap-path')!, 'fill', bar);
+        if (bar) {
+          const c = $('.tomato-cap-path');
+          if (c) set(c, 'fill', bar);
+        }
         if (line) {
-          const feet = document.querySelectorAll<SVGRectElement>('.tomato-foot');
-          feet.forEach((f) => set(f, 'fill', line));
+          document.querySelectorAll<SVGRectElement>('.tomato-foot').forEach((f) => set(f, 'fill', line));
         }
         set(el.clockBtn, 'fill', btn);
         if (glow) set($('clockText')!, 'style', `font-variant-numeric: tabular-nums; filter: drop-shadow(0 0 1.5px ${digits})`);
