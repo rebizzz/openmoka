@@ -1,15 +1,11 @@
 # Changelog
 
-All notable changes to **OpenMoka** are documented in this file.
+## 1.6.2 (2026-12-30)
 
-## [1.6.2] - 2026-12-30
+First public release of OpenMoka under `AGPL-3.0-only`.
 
-### Highlights
-- **Rebranded & Open-Sourced as OpenMoka** under **GNU AGPL-3.0-only**, with zero proprietary lock-ins, paywalls, or telemetry.
-- **Bun Toolchain Migration:** Switched frontend builds, typechecking, lockfile (`bun.lock`), Nix shells, and CI to **Bun**.
-- **Cross-Platform Packaging & CI/CD:** Added GitHub Actions CI (`typecheck`, `vite build`, `cargo fmt`, `clippy`, `cargo test` across Linux, macOS, Windows) and Release workflows building:
-  - Linux: `.deb`, `.rpm`, `.AppImage`, Arch `.pkg.tar.zst`, portable `.tar.zst`
-  - macOS: Apple Silicon & Intel `.dmg` and `.app.tar.gz`
-  - Windows: `.msi` and NSIS `.exe`
-- **Cat & Arm Physics Parity:** Restored GPU-composited SVG layer splitting (`splitLayers`), tapered ribbon arms, left-paw mouse tracking, 5-row perspective keyboard, fur texture & tufts, full `catnip` easter-egg sequence, angry/nono/swat expressions, and properly scaled distraction-swat animations.
-- **Universal Linux Compatibility:** Implemented Wayland `zwp_relative_pointer_v1` smooth dragging and `zwlr_foreign_toplevel_manager_v1` active window / fullscreen detection alongside Hyprland, Sway, Niri, KDE, and X11/XWayland fallbacks.
+- Rebranded package, bundle IDs (`org.openmoka.app`), binaries (`openmoka`), icons, and desktop metadata, removing all external/proprietary links and licensing gates.
+- Switched JS/TS toolchain to Bun (`bun.lock`, `bun --bun x tsc`/`vite`, `@tauri-apps/cli`).
+- Fixed SVG layer splitting (`splitLayers`), idle eyelid position, tapered ribbon arms, left-paw mouse mirroring, angry/nono/swat states, `catnip` easter egg, and scaled distraction-swat overlay (`walk.ts`).
+- Replaced compositor-specific Linux branches with `zwlr_foreign_toplevel_manager_v1`, `zwp_relative_pointer_v1` + `GdkFrameClock` dragging, Hyprland/Sway/Niri/KDE helpers, and X11/XWayland support.
+- Added GitHub Actions CI (`ubuntu-24.04`, `macos-latest`, `windows-latest`) and Release builds for `.deb`, `.rpm`, `.pkg.tar.zst`, `.tar.zst`, `.AppImage`, `.dmg`, `.app.tar.gz`, `.msi`, and `.exe`.
