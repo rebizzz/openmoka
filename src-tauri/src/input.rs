@@ -34,14 +34,22 @@ fn now_ms() -> u64 {
 
 #[cfg(not(target_os = "macos"))]
 fn trigger_shortcut(app: &AppHandle, state: &Arc<Mutex<AppState>>, letter: char) {
-    let enabled = state.lock().unwrap_or_else(|e| e.into_inner()).desktop.shortcuts;
+    let enabled = state
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .desktop
+        .shortcuts;
     if !enabled {
         return;
     }
     match letter {
         'P' => state::execute_menu_action(app, state, MenuAction::ToggleTimer),
         'N' => {
-            let show = state.lock().unwrap_or_else(|e| e.into_inner()).desktop.show_cat;
+            let show = state
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .desktop
+                .show_cat;
             if show {
                 crate::eval_cat(app, "window.PC && PC.quickAdd();");
             } else {
@@ -224,12 +232,8 @@ mod linux {
                             continue;
                         }
                         if let Ok(mut dev) = evdev::Device::open(&path) {
-                            let has_keys = dev
-                                .supported_events()
-                                .contains(EventType::KEY);
-                            let has_rel = dev
-                                .supported_events()
-                                .contains(EventType::RELATIVE);
+                            let has_keys = dev.supported_events().contains(EventType::KEY);
+                            let has_rel = dev.supported_events().contains(EventType::RELATIVE);
                             if !has_keys && !has_rel {
                                 continue;
                             }
@@ -245,7 +249,8 @@ mod linux {
                                         match ev.kind() {
                                             InputEventKind::Key(k) => {
                                                 let val = ev.value();
-                                                if k == Key::KEY_LEFTCTRL || k == Key::KEY_RIGHTCTRL {
+                                                if k == Key::KEY_LEFTCTRL || k == Key::KEY_RIGHTCTRL
+                                                {
                                                     ctrl_c.store(val > 0, Ordering::Relaxed);
                                                 }
                                                 if k == Key::KEY_LEFTALT || k == Key::KEY_RIGHTALT {
@@ -272,7 +277,9 @@ mod linux {
                                                                 Key::KEY_O => Some('O'),
                                                                 _ => None,
                                                             } {
-                                                                trigger_shortcut(&app_c, &state_c, ch);
+                                                                trigger_shortcut(
+                                                                    &app_c, &state_c, ch,
+                                                                );
                                                                 continue;
                                                             }
                                                         }

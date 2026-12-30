@@ -50,8 +50,9 @@ fn layer_shell() -> Option<&'static LayerShellFns> {
             let lib = libloading::Library::new("libgtk-layer-shell.so.0")
                 .or_else(|_| libloading::Library::new("libgtk-layer-shell.so"))
                 .ok()?;
-            let is_supported =
-                *lib.get::<unsafe extern "C" fn() -> i32>(b"gtk_layer_is_supported\0").ok()?;
+            let is_supported = *lib
+                .get::<unsafe extern "C" fn() -> i32>(b"gtk_layer_is_supported\0")
+                .ok()?;
             if is_supported() == 0 {
                 return None;
             }
@@ -102,17 +103,13 @@ pub fn fix_wayland_dpi() {
 }
 
 fn monitor_logical_bounds(win: &WebviewWindow) -> Option<(f64, f64)> {
-    if let Ok(Some(mon)) = win
-        .current_monitor()
-        .or_else(|_| win.primary_monitor())
-    {
+    if let Ok(Some(mon)) = win.current_monitor().or_else(|_| win.primary_monitor()) {
         let sf = mon.scale_factor();
-        return Some((
-            mon.size().width as f64 / sf,
-            mon.size().height as f64 / sf,
-        ));
+        return Some((mon.size().width as f64 / sf, mon.size().height as f64 / sf));
     }
-    if let Some(mon) = gdk::Display::default().and_then(|d| d.primary_monitor().or_else(|| d.monitor(0))) {
+    if let Some(mon) =
+        gdk::Display::default().and_then(|d| d.primary_monitor().or_else(|| d.monitor(0)))
+    {
         let geom = mon.geometry();
         return Some((geom.width() as f64, geom.height() as f64));
     }
@@ -125,7 +122,10 @@ pub(crate) fn monitor_max_margins(win: &WebviewWindow, state: &Arc<Mutex<AppStat
         cat_window_dims(&s.setting_str("size", "medium"))
     };
     match monitor_logical_bounds(win) {
-        Some((sw, sh)) => ((sw - cw).max(0.0).round() as i32, (sh - ch).max(0.0).round() as i32),
+        Some((sw, sh)) => (
+            (sw - cw).max(0.0).round() as i32,
+            (sh - ch).max(0.0).round() as i32,
+        ),
         None => (1200, 650),
     }
 }
@@ -149,7 +149,12 @@ fn clamp_margins_to_monitor(
     let (cw, ch, mr, mb) = {
         let s = state.lock().unwrap_or_else(|e| e.into_inner());
         let (w, h) = cat_window_dims(&s.setting_str("size", "medium"));
-        (w, h, s.desktop.cat_margin_right, s.desktop.cat_margin_bottom)
+        (
+            w,
+            h,
+            s.desktop.cat_margin_right,
+            s.desktop.cat_margin_bottom,
+        )
     };
     let (max_mr, max_mb) = monitor_max_margins(win, state);
     let cmr = mr.clamp(0, max_mr);
@@ -401,11 +406,21 @@ pub fn cat_screen_rect(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) -> (i3
     let (cw, ch, mr, mb) = {
         let s = state.lock().unwrap_or_else(|e| e.into_inner());
         let (w, h) = cat_window_dims(&s.setting_str("size", "medium"));
-        (w as i32, h as i32, s.desktop.cat_margin_right, s.desktop.cat_margin_bottom)
+        (
+            w as i32,
+            h as i32,
+            s.desktop.cat_margin_right,
+            s.desktop.cat_margin_bottom,
+        )
     };
     if is_layer_shell_active() {
         if let Some((sw, sh)) = monitor_logical_bounds(win) {
-            return (sw.round() as i32 - cw - mr, sh.round() as i32 - ch - mb, cw, ch);
+            return (
+                sw.round() as i32 - cw - mr,
+                sh.round() as i32 - ch - mb,
+                cw,
+                ch,
+            );
         }
     }
     let sf = win
@@ -494,7 +509,12 @@ fn x11_active_window_rect() -> Option<(i32, i32, i32, i32)> {
     use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
     let (conn, screen_num) = x11rb::connect(None).ok()?;
     let root = conn.setup().roots[screen_num].root;
-    let act_atom = conn.intern_atom(false, b"_NET_ACTIVE_WINDOW").ok()?.reply().ok()?.atom;
+    let act_atom = conn
+        .intern_atom(false, b"_NET_ACTIVE_WINDOW")
+        .ok()?
+        .reply()
+        .ok()?
+        .atom;
     let prop = conn
         .get_property(false, root, act_atom, AtomEnum::WINDOW, 0, 1)
         .ok()?
@@ -502,7 +522,11 @@ fn x11_active_window_rect() -> Option<(i32, i32, i32, i32)> {
         .ok()?;
     let win_id = prop.value32()?.next().filter(|&id| id != 0)?;
     let geom = conn.get_geometry(win_id).ok()?.reply().ok()?;
-    let trans = conn.translate_coordinates(win_id, root, 0, 0).ok()?.reply().ok()?;
+    let trans = conn
+        .translate_coordinates(win_id, root, 0, 0)
+        .ok()?
+        .reply()
+        .ok()?;
     Some((
         trans.dst_x as i32,
         trans.dst_y as i32,
@@ -512,7 +536,11 @@ fn x11_active_window_rect() -> Option<(i32, i32, i32, i32)> {
 }
 
 fn sway_focused_rect(node: &serde_json::Value) -> Option<(i32, i32, i32, i32)> {
-    if node.get("focused").and_then(|v| v.as_bool()).unwrap_or(false) {
+    if node
+        .get("focused")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+    {
         let r = node.get("rect")?;
         return Some((
             r.get("x")?.as_i64()? as i32,
@@ -544,7 +572,9 @@ pub fn is_active_window_fullscreen() -> bool {
         {
             if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
                 return v.get("fullscreen").and_then(|x| x.as_u64()).unwrap_or(0) > 0
-                    || v.get("fullscreen").and_then(|x| x.as_bool()).unwrap_or(false);
+                    || v.get("fullscreen")
+                        .and_then(|x| x.as_bool())
+                        .unwrap_or(false);
             }
         }
     }
@@ -617,7 +647,11 @@ pub fn is_active_window_fullscreen() -> bool {
 }
 
 fn sway_find_focused_fullscreen(node: &serde_json::Value) -> bool {
-    if node.get("focused").and_then(|v| v.as_bool()).unwrap_or(false) {
+    if node
+        .get("focused")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+    {
         return node
             .get("fullscreen_mode")
             .and_then(|v| v.as_u64())

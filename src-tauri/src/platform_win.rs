@@ -16,7 +16,10 @@ pub fn setup_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
 }
 
 pub fn move_cat_corner(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
-    let size_name = state.lock().unwrap_or_else(|e| e.into_inner()).setting_str("size", "medium");
+    let size_name = state
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .setting_str("size", "medium");
     let (cw, ch) = cat_window_dims(&size_name);
     let _ = win.set_size(LogicalSize::new(cw, ch));
     if let Ok(Some(mon)) = win.primary_monitor() {
@@ -25,7 +28,10 @@ pub fn move_cat_corner(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
         let sh = mon.size().height as f64 / sf;
         let sx = mon.position().x as f64 / sf;
         let sy = mon.position().y as f64 / sf;
-        let _ = win.set_position(LogicalPosition::new(sx + sw - cw - 24.0, sy + sh - ch - 24.0));
+        let _ = win.set_position(LogicalPosition::new(
+            sx + sw - cw - 24.0,
+            sy + sh - ch - 24.0,
+        ));
     }
 }
 
@@ -100,8 +106,7 @@ pub fn set_autostart(enable: bool) {
                     let wide: Vec<u16> = s.encode_utf16().chain(std::iter::once(0)).collect();
                     let bytes =
                         std::slice::from_raw_parts(wide.as_ptr() as *const u8, wide.len() * 2);
-                    let _ =
-                        RegSetValueExW(hkey, PCWSTR(valname.as_ptr()), 0, REG_SZ, Some(bytes));
+                    let _ = RegSetValueExW(hkey, PCWSTR(valname.as_ptr()), 0, REG_SZ, Some(bytes));
                 }
             } else {
                 let _ = RegDeleteValueW(hkey, PCWSTR(valname.as_ptr()));

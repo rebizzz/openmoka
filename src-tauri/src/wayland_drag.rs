@@ -67,11 +67,7 @@ struct DragQueueState {
 
 impl DragQueueState {
     fn publish_active_toplevel(&self) {
-        let active = self
-            .toplevels
-            .values()
-            .find(|t| t.activated)
-            .cloned();
+        let active = self.toplevels.values().find(|t| t.activated).cloned();
         if let Ok(mut slot) = active_toplevel_slot().lock() {
             *slot = active;
         }
@@ -98,12 +94,8 @@ impl Dispatch<wl_registry::WlRegistry, ()> for DragQueueState {
                     reg.bind::<ZwpRelativePointerManagerV1, _, _>(name, version.min(1), qh, ());
                 state.rel_mgr = Some(mgr);
             } else if interface == ZwlrForeignToplevelManagerV1::interface().name {
-                let mgr = reg.bind::<ZwlrForeignToplevelManagerV1, _, _>(
-                    name,
-                    version.min(3),
-                    qh,
-                    (),
-                );
+                let mgr =
+                    reg.bind::<ZwlrForeignToplevelManagerV1, _, _>(name, version.min(3), qh, ());
                 state.toplevel_mgr = Some(mgr);
                 HAS_TOPLEVEL_MGR.store(true, Ordering::Release);
             }

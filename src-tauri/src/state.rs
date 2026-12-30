@@ -105,7 +105,10 @@ pub const AMBIENT_GROUPS: &[(&str, &[(&str, &str)])] = &[
             ("fire", "Fireplace"),
         ],
     ),
-    ("Noise", &[("white", "White noise"), ("brown", "Brown noise")]),
+    (
+        "Noise",
+        &[("white", "White noise"), ("brown", "Brown noise")],
+    ),
 ];
 
 pub const DEFAULT_GUARD_SITES: &[&str] = &[
@@ -377,10 +380,12 @@ impl AppState {
         } else {
             "Resume"
         };
-        self.menu_actions.push((vec![items.len()], MenuAction::ToggleTimer));
+        self.menu_actions
+            .push((vec![items.len()], MenuAction::ToggleTimer));
         items.push(json!({ "t": go_label, "en": true }));
 
-        self.menu_actions.push((vec![items.len()], MenuAction::ResetTimer));
+        self.menu_actions
+            .push((vec![items.len()], MenuAction::ResetTimer));
         items.push(json!({ "t": "Reset", "en": !self.live.fresh || self.live.running }));
 
         let skip_label = if self.live.mode == "focus" {
@@ -388,13 +393,17 @@ impl AppState {
         } else {
             "Skip to focus"
         };
-        self.menu_actions.push((vec![items.len()], MenuAction::SkipTimer));
+        self.menu_actions
+            .push((vec![items.len()], MenuAction::SkipTimer));
         items.push(json!({ "t": skip_label, "en": true }));
 
         let switch_idx = items.len();
-        self.menu_actions.push((vec![switch_idx, 0], MenuAction::SetMode("focus")));
-        self.menu_actions.push((vec![switch_idx, 1], MenuAction::SetMode("short")));
-        self.menu_actions.push((vec![switch_idx, 2], MenuAction::SetMode("long")));
+        self.menu_actions
+            .push((vec![switch_idx, 0], MenuAction::SetMode("focus")));
+        self.menu_actions
+            .push((vec![switch_idx, 1], MenuAction::SetMode("short")));
+        self.menu_actions
+            .push((vec![switch_idx, 2], MenuAction::SetMode("long")));
         items.push(json!({
             "t": "Switch to",
             "sub": [
@@ -406,10 +415,12 @@ impl AppState {
 
         items.push(json!({ "sep": true }));
 
-        self.menu_actions.push((vec![items.len()], MenuAction::ToggleShowCat));
+        self.menu_actions
+            .push((vec![items.len()], MenuAction::ToggleShowCat));
         items.push(json!({ "t": "Show cat on desktop", "toggle": true, "on": self.desktop.show_cat, "en": true }));
 
-        self.menu_actions.push((vec![items.len()], MenuAction::ToggleHideFullscreen));
+        self.menu_actions
+            .push((vec![items.len()], MenuAction::ToggleHideFullscreen));
         items.push(json!({ "t": "Hide cat when an app is full screen", "toggle": true, "on": self.desktop.hide_fullscreen, "en": true }));
 
         let size_val = self.setting_str("size", "medium");
@@ -419,9 +430,12 @@ impl AppState {
             _ => "Medium",
         };
         let sz_idx = items.len();
-        self.menu_actions.push((vec![sz_idx, 0], MenuAction::SetSize("small")));
-        self.menu_actions.push((vec![sz_idx, 1], MenuAction::SetSize("medium")));
-        self.menu_actions.push((vec![sz_idx, 2], MenuAction::SetSize("large")));
+        self.menu_actions
+            .push((vec![sz_idx, 0], MenuAction::SetSize("small")));
+        self.menu_actions
+            .push((vec![sz_idx, 1], MenuAction::SetSize("medium")));
+        self.menu_actions
+            .push((vec![sz_idx, 2], MenuAction::SetSize("large")));
         items.push(json!({
             "t": format!("Cat size: {}", size_cap),
             "sub": [
@@ -431,7 +445,8 @@ impl AppState {
             ]
         }));
 
-        self.menu_actions.push((vec![items.len()], MenuAction::MoveCatCorner));
+        self.menu_actions
+            .push((vec![items.len()], MenuAction::MoveCatCorner));
         items.push(json!({ "t": "Move cat to bottom-right corner", "en": true }));
 
         // Coat
@@ -441,7 +456,8 @@ impl AppState {
             .iter()
             .enumerate()
             .map(|(j, (id, name))| {
-                self.menu_actions.push((vec![coat_idx, j], MenuAction::SetCoat(id)));
+                self.menu_actions
+                    .push((vec![coat_idx, j], MenuAction::SetCoat(id)));
                 json!({ "t": name, "on": cur_coat == *id, "en": true })
             })
             .collect();
@@ -459,14 +475,16 @@ impl AppState {
                 .iter()
                 .enumerate()
                 .map(|(j, (id, name))| {
-                    self.menu_actions.push((vec![idx, j], MenuAction::SetAccessory(slot, id)));
+                    self.menu_actions
+                        .push((vec![idx, j], MenuAction::SetAccessory(slot, id)));
                     json!({ "t": name, "on": cur == *id, "en": true })
                 })
                 .collect();
             items.push(json!({ "t": title, "sub": sub }));
         }
 
-        self.menu_actions.push((vec![items.len()], MenuAction::ClearAccessories));
+        self.menu_actions
+            .push((vec![items.len()], MenuAction::ClearAccessories));
         items.push(json!({ "t": "Remove all accessories", "en": true }));
 
         // Desk styles
@@ -481,7 +499,8 @@ impl AppState {
                 .iter()
                 .enumerate()
                 .map(|(j, (id, name))| {
-                    self.menu_actions.push((vec![idx, j], MenuAction::SetDesk(key, id)));
+                    self.menu_actions
+                        .push((vec![idx, j], MenuAction::SetDesk(key, id)));
                     json!({ "t": name, "on": cur == *id, "en": true })
                 })
                 .collect();
@@ -536,7 +555,8 @@ impl AppState {
         let mut p_sub: Vec<Value> = Vec::new();
         for (name, pf, ps, pl) in builtins {
             let j = p_sub.len();
-            self.menu_actions.push((vec![p_idx, j], MenuAction::ApplyPreset(pf, ps, pl)));
+            self.menu_actions
+                .push((vec![p_idx, j], MenuAction::ApplyPreset(pf, ps, pl)));
             p_sub.push(json!({
                 "t": format!("{} · {} / {} min (long {})", name, pf, ps, pl),
                 "on": f_min == pf && s_min == ps && l_min == pl,
@@ -545,7 +565,8 @@ impl AppState {
         }
         for (name, pf, ps, pl) in self.desktop.custom_presets.clone() {
             let j = p_sub.len();
-            self.menu_actions.push((vec![p_idx, j], MenuAction::ApplyPreset(pf, ps, pl)));
+            self.menu_actions
+                .push((vec![p_idx, j], MenuAction::ApplyPreset(pf, ps, pl)));
             p_sub.push(json!({
                 "t": format!("{} · {} / {} min (long {})", name, pf, ps, pl),
                 "on": f_min == pf && s_min == ps && l_min == pl,
@@ -553,12 +574,20 @@ impl AppState {
             }));
         }
         p_sub.push(json!({ "sep": true }));
-        let is_builtin = builtins.iter().any(|(_, pf, ps, pl)| f_min == *pf && s_min == *ps && l_min == *pl)
-            || self.desktop.custom_presets.iter().any(|(_, pf, ps, pl)| f_min == *pf && s_min == *ps && l_min == *pl);
-        self.menu_actions.push((vec![p_idx, p_sub.len()], MenuAction::SavePreset));
+        let is_builtin = builtins
+            .iter()
+            .any(|(_, pf, ps, pl)| f_min == *pf && s_min == *ps && l_min == *pl)
+            || self
+                .desktop
+                .custom_presets
+                .iter()
+                .any(|(_, pf, ps, pl)| f_min == *pf && s_min == *ps && l_min == *pl);
+        self.menu_actions
+            .push((vec![p_idx, p_sub.len()], MenuAction::SavePreset));
         p_sub.push(json!({ "t": "Save current lengths as preset", "en": !is_builtin }));
         if !self.desktop.custom_presets.is_empty() {
-            self.menu_actions.push((vec![p_idx, p_sub.len()], MenuAction::RemoveCustomPresets));
+            self.menu_actions
+                .push((vec![p_idx, p_sub.len()], MenuAction::RemoveCustomPresets));
             p_sub.push(json!({ "t": "Remove saved presets", "en": true }));
         }
         items.push(json!({ "t": "Timer preset", "sub": p_sub }));
@@ -573,10 +602,12 @@ impl AppState {
             }).collect::<Vec<_>>()
         }));
 
-        self.menu_actions.push((vec![items.len()], MenuAction::ToggleSetting("takeover")));
+        self.menu_actions
+            .push((vec![items.len()], MenuAction::ToggleSetting("takeover")));
         items.push(json!({ "t": "Cat lies across the screen on breaks", "toggle": true, "on": self.setting_bool("takeover", true), "en": true }));
 
-        self.menu_actions.push((vec![items.len()], MenuAction::ToggleSetting("sound")));
+        self.menu_actions
+            .push((vec![items.len()], MenuAction::ToggleSetting("sound")));
         items.push(json!({ "t": "Sounds", "toggle": true, "on": self.setting_bool("sound", true), "en": true }));
 
         // Keyboard sound
@@ -584,23 +615,28 @@ impl AppState {
         let cur_kb = self.desktop.kb_sound.clone();
         let mut kb_sub = vec![
             {
-                self.menu_actions.push((vec![kb_idx, 0], MenuAction::SetKbSound("off")));
+                self.menu_actions
+                    .push((vec![kb_idx, 0], MenuAction::SetKbSound("off")));
                 json!({ "t": "Off", "on": cur_kb == "off", "en": true })
             },
             {
-                self.menu_actions.push((vec![kb_idx, 1], MenuAction::SetKbSound("classic")));
+                self.menu_actions
+                    .push((vec![kb_idx, 1], MenuAction::SetKbSound("classic")));
                 json!({ "t": "Classic", "on": cur_kb == "classic", "en": true })
             },
             {
-                self.menu_actions.push((vec![kb_idx, 2], MenuAction::SetKbSound("deep")));
+                self.menu_actions
+                    .push((vec![kb_idx, 2], MenuAction::SetKbSound("deep")));
                 json!({ "t": "Deep", "on": cur_kb == "deep", "en": true })
             },
             {
-                self.menu_actions.push((vec![kb_idx, 3], MenuAction::SetKbSound("crisp")));
+                self.menu_actions
+                    .push((vec![kb_idx, 3], MenuAction::SetKbSound("crisp")));
                 json!({ "t": "Crisp", "on": cur_kb == "crisp", "en": true })
             },
             {
-                self.menu_actions.push((vec![kb_idx, 4], MenuAction::SetKbSound("soft")));
+                self.menu_actions
+                    .push((vec![kb_idx, 4], MenuAction::SetKbSound("soft")));
                 json!({ "t": "Soft", "on": cur_kb == "soft", "en": true })
             },
         ];
@@ -614,7 +650,8 @@ impl AppState {
                 kb_sub.push(json!({ "t": name, "on": true, "en": false }));
             }
         }
-        self.menu_actions.push((vec![kb_idx, kb_sub.len()], MenuAction::ChooseCustomKbSound));
+        self.menu_actions
+            .push((vec![kb_idx, kb_sub.len()], MenuAction::ChooseCustomKbSound));
         kb_sub.push(json!({ "t": "Choose Audio File…", "en": true }));
         items.push(json!({ "t": "Keyboard Sound", "sub": kb_sub }));
 
@@ -632,35 +669,48 @@ impl AppState {
                     } else {
                         format!("{}: off", label)
                     };
-                    self.menu_actions.push((vec![bg_idx, gi, ei, 0], MenuAction::SetAmbientOff(id)));
+                    self.menu_actions
+                        .push((vec![bg_idx, gi, ei, 0], MenuAction::SetAmbientOff(id)));
                     json!({ "t": t, "sub": [{ "t": "Off", "en": true }] })
                 })
                 .collect();
             bg_sub.push(json!({ "t": gname, "sub": g_items }));
         }
         bg_sub.push(json!({ "sep": true }));
-        self.menu_actions.push((vec![bg_idx, bg_sub.len()], MenuAction::ToggleAmbientFocusOnly));
+        self.menu_actions.push((
+            vec![bg_idx, bg_sub.len()],
+            MenuAction::ToggleAmbientFocusOnly,
+        ));
         bg_sub.push(json!({ "t": "Only during focus sessions", "on": self.desktop.ambient_focus_only, "toggle": true, "en": true }));
-        self.menu_actions.push((vec![bg_idx, bg_sub.len()], MenuAction::AmbientAllOff));
+        self.menu_actions
+            .push((vec![bg_idx, bg_sub.len()], MenuAction::AmbientAllOff));
         bg_sub.push(json!({ "t": "Turn all off", "en": true }));
         items.push(json!({ "t": "Background sounds", "sub": bg_sub }));
 
-        self.menu_actions.push((vec![items.len()], MenuAction::ToggleSetting("auto")));
+        self.menu_actions
+            .push((vec![items.len()], MenuAction::ToggleSetting("auto")));
         items.push(json!({ "t": "Start next focus on its own", "toggle": true, "on": self.setting_bool("auto", false), "en": true }));
 
-        self.menu_actions.push((vec![items.len()], MenuAction::ToggleSetting("keypop")));
+        self.menu_actions
+            .push((vec![items.len()], MenuAction::ToggleSetting("keypop")));
         items.push(json!({ "t": "Show the key the cat presses", "toggle": true, "on": self.setting_bool("keypop", false), "en": true }));
 
-        self.menu_actions.push((vec![items.len()], MenuAction::ToggleShortcuts));
+        self.menu_actions
+            .push((vec![items.len()], MenuAction::ToggleShortcuts));
         items.push(json!({ "t": "Keyboard shortcuts", "toggle": true, "on": self.desktop.shortcuts, "en": true }));
 
         // Doom-scroll guard
         let g_idx = items.len();
-        self.menu_actions.push((vec![g_idx, 0], MenuAction::ToggleGuard));
-        self.menu_actions.push((vec![g_idx, 2], MenuAction::SetGuardStyle("warn")));
-        self.menu_actions.push((vec![g_idx, 3], MenuAction::SetGuardStyle("strict")));
-        self.menu_actions.push((vec![g_idx, 4], MenuAction::SetGuardStyle("gentle")));
-        self.menu_actions.push((vec![g_idx, 6], MenuAction::OpenEditSites));
+        self.menu_actions
+            .push((vec![g_idx, 0], MenuAction::ToggleGuard));
+        self.menu_actions
+            .push((vec![g_idx, 2], MenuAction::SetGuardStyle("warn")));
+        self.menu_actions
+            .push((vec![g_idx, 3], MenuAction::SetGuardStyle("strict")));
+        self.menu_actions
+            .push((vec![g_idx, 4], MenuAction::SetGuardStyle("gentle")));
+        self.menu_actions
+            .push((vec![g_idx, 6], MenuAction::OpenEditSites));
         items.push(json!({
             "t": "Doom-scroll guard",
             "sub": [
@@ -677,8 +727,10 @@ impl AppState {
         // Permissions
         self.accessibility_ok = check_input_access();
         let pm_idx = items.len();
-        self.menu_actions.push((vec![pm_idx, 0], MenuAction::OpenPermissionHelp("input")));
-        self.menu_actions.push((vec![pm_idx, 1], MenuAction::OpenPermissionHelp("browser")));
+        self.menu_actions
+            .push((vec![pm_idx, 0], MenuAction::OpenPermissionHelp("input")));
+        self.menu_actions
+            .push((vec![pm_idx, 1], MenuAction::OpenPermissionHelp("browser")));
         let acc_title = if self.accessibility_ok {
             "Accessibility".to_string()
         } else {
@@ -704,11 +756,13 @@ impl AppState {
             }).collect::<Vec<_>>()
         }));
 
-        self.menu_actions.push((vec![items.len()], MenuAction::ToggleOpenAtLogin));
+        self.menu_actions
+            .push((vec![items.len()], MenuAction::ToggleOpenAtLogin));
         items.push(json!({ "t": "Open at login", "toggle": true, "on": self.desktop.open_at_login, "en": true }));
 
         items.push(json!({ "sep": true }));
-        self.menu_actions.push((vec![items.len()], MenuAction::Quit));
+        self.menu_actions
+            .push((vec![items.len()], MenuAction::Quit));
         items.push(json!({ "t": "Quit OpenMoka", "en": true }));
 
         Value::Array(items)
@@ -778,8 +832,13 @@ fn check_input_access() -> bool {
                 }
             }
         }
-        let wayland = std::env::var("WAYLAND_DISPLAY").map(|d| !d.is_empty()).unwrap_or(false);
-        !wayland && std::env::var("DISPLAY").map(|d| !d.is_empty()).unwrap_or(false)
+        let wayland = std::env::var("WAYLAND_DISPLAY")
+            .map(|d| !d.is_empty())
+            .unwrap_or(false);
+        !wayland
+            && std::env::var("DISPLAY")
+                .map(|d| !d.is_empty())
+                .unwrap_or(false)
     }
     #[cfg(not(target_os = "linux"))]
     {
@@ -801,7 +860,10 @@ pub fn sync_ambient_to_cat(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
         };
         (Value::Object(map).to_string(), play)
     };
-    let js = format!("window.__amb && window.__amb.set({}, {});", levels_json, play);
+    let js = format!(
+        "window.__amb && window.__amb.set({}, {});",
+        levels_json, play
+    );
     crate::eval_cat(app, &js);
 }
 
@@ -832,9 +894,20 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Val
             {
                 let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                 s.live = LiveCatState {
-                    time: msg.get("time").and_then(|v| v.as_str()).unwrap_or("25:00").into(),
-                    mode: msg.get("mode").and_then(|v| v.as_str()).unwrap_or("focus").into(),
-                    running: msg.get("running").and_then(|v| v.as_bool()).unwrap_or(false),
+                    time: msg
+                        .get("time")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("25:00")
+                        .into(),
+                    mode: msg
+                        .get("mode")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("focus")
+                        .into(),
+                    running: msg
+                        .get("running")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false),
                     fresh: msg.get("fresh").and_then(|v| v.as_bool()).unwrap_or(true),
                 };
             }
@@ -852,7 +925,13 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Val
                     s.store.insert(k.to_string(), v.to_string());
                     s.save_store();
                 }
-                if k == "pc-history" || k == "pc-log" || k == "pc-task" || k == "pc-ask" || k == "pc-todos" || k == "pc-settings" {
+                if k == "pc-history"
+                    || k == "pc-log"
+                    || k == "pc-task"
+                    || k == "pc-ask"
+                    || k == "pc-todos"
+                    || k == "pc-settings"
+                {
                     push_panel_render(app, state);
                 }
             }
@@ -936,7 +1015,10 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Val
                 crate::platform_linux::compact_cat(&win, state);
                 #[cfg(not(target_os = "linux"))]
                 {
-                    let size_name = state.lock().unwrap_or_else(|e| e.into_inner()).setting_str("size", "medium");
+                    let size_name = state
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .setting_str("size", "medium");
                     let (w, h) = cat_window_dims(&size_name);
                     let _ = win.set_fullscreen(false);
                     let _ = win.set_size(tauri::LogicalSize::new(w, h));
@@ -966,11 +1048,19 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Val
 pub fn handle_panel_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Value) {
     if msg.get("ready").and_then(|v| v.as_bool()).unwrap_or(false) {
         push_panel_render(app, state);
-        let focus = state.lock().unwrap_or_else(|e| e.into_inner()).pending_panel_focus.take();
+        let focus = state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .pending_panel_focus
+            .take();
         if let Some(f) = focus {
             match f.as_str() {
-                "task" => crate::eval_panel(app, "window.PANEL && PANEL.focusTask && PANEL.focusTask();"),
-                "todo" => crate::eval_panel(app, "window.PANEL && PANEL.focusTodo && PANEL.focusTodo();"),
+                "task" => {
+                    crate::eval_panel(app, "window.PANEL && PANEL.focusTask && PANEL.focusTask();")
+                }
+                "todo" => {
+                    crate::eval_panel(app, "window.PANEL && PANEL.focusTodo && PANEL.focusTodo();")
+                }
                 _ => {}
             }
         }
@@ -995,10 +1085,7 @@ pub fn handle_panel_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: 
         return;
     }
 
-    if let (Some(k), Some(v)) = (
-        msg.get("set").and_then(|x| x.as_str()),
-        msg.get("value"),
-    ) {
+    if let (Some(k), Some(v)) = (msg.get("set").and_then(|x| x.as_str()), msg.get("value")) {
         let js = format!("window.PC && PC.set({}, {});", json!(k), v);
         crate::eval_cat(app, &js);
         return;
@@ -1023,7 +1110,11 @@ pub fn handle_panel_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: 
     }
 
     if let Some(id) = msg.get("ambient").and_then(|v| v.as_str()) {
-        let lv = msg.get("level").and_then(|v| v.as_u64()).unwrap_or(0).min(100) as u32;
+        let lv = msg
+            .get("level")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0)
+            .min(100) as u32;
         {
             let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
             if lv == 0 {
@@ -1134,7 +1225,10 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
         }
         MenuAction::SetCoat(c) => crate::eval_cat(app, &format!("window.PC && PC.coat('{}');", c)),
         MenuAction::SetAccessory(slot, val) => {
-            crate::eval_cat(app, &format!("window.PC && PC.accessory('{}', '{}');", slot, val));
+            crate::eval_cat(
+                app,
+                &format!("window.PC && PC.accessory('{}', '{}');", slot, val),
+            );
         }
         MenuAction::ClearAccessories => {
             crate::eval_cat(app, "window.PC && PC.accessory('clear');");
@@ -1261,7 +1355,10 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
             push_panel_render(app, state);
         }
         MenuAction::OpenEditSites => {
-            crate::eval_panel(app, "window.PANEL && PANEL.openSitesEditor && PANEL.openSitesEditor();");
+            crate::eval_panel(
+                app,
+                "window.PANEL && PANEL.openSitesEditor && PANEL.openSitesEditor();",
+            );
         }
         MenuAction::SetDailyGoal(n) => {
             {
@@ -1289,7 +1386,10 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
         MenuAction::OpenPermissionHelp(kind) => {
             crate::eval_panel(
                 app,
-                &format!("window.PANEL && PANEL.showPermHelp && PANEL.showPermHelp('{}');", kind),
+                &format!(
+                    "window.PANEL && PANEL.showPermHelp && PANEL.showPermHelp('{}');",
+                    kind
+                ),
             );
         }
         MenuAction::Quit => {
@@ -1299,7 +1399,10 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
 }
 
 pub fn apply_cat_visibility(app: &AppHandle, state: &Arc<Mutex<AppState>>, show: bool) {
-    let hidden_fs = state.lock().unwrap_or_else(|e| e.into_inner()).cat_hidden_by_fullscreen;
+    let hidden_fs = state
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .cat_hidden_by_fullscreen;
     if let Some(win) = app.get_webview_window("cat") {
         if show && !hidden_fs {
             let _ = win.show();

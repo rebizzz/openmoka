@@ -39,8 +39,16 @@ fn active_browser_title() -> Option<(String, String)> {
                 .output()
             {
                 if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
-                    let cls = v.get("class").and_then(|x| x.as_str()).unwrap_or("").to_lowercase();
-                    let title = v.get("title").and_then(|x| x.as_str()).unwrap_or("").to_lowercase();
+                    let cls = v
+                        .get("class")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("")
+                        .to_lowercase();
+                    let title = v
+                        .get("title")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("")
+                        .to_lowercase();
                     return Some((cls, title));
                 }
             }
@@ -63,8 +71,16 @@ fn active_browser_title() -> Option<(String, String)> {
                 .output()
             {
                 if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
-                    let app = v.get("app_id").and_then(|x| x.as_str()).unwrap_or("").to_lowercase();
-                    let title = v.get("title").and_then(|x| x.as_str()).unwrap_or("").to_lowercase();
+                    let app = v
+                        .get("app_id")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("")
+                        .to_lowercase();
+                    let title = v
+                        .get("title")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("")
+                        .to_lowercase();
                     return Some((app, title));
                 }
             }
@@ -135,7 +151,11 @@ fn active_browser_title() -> Option<(String, String)> {
 
 #[cfg(target_os = "linux")]
 fn sway_focused_info(node: &serde_json::Value) -> Option<(String, String)> {
-    if node.get("focused").and_then(|v| v.as_bool()).unwrap_or(false) {
+    if node
+        .get("focused")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+    {
         let app = node
             .get("app_id")
             .and_then(|v| v.as_str())
@@ -146,7 +166,11 @@ fn sway_focused_info(node: &serde_json::Value) -> Option<(String, String)> {
             })
             .unwrap_or("")
             .to_string();
-        let name = node.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let name = node
+            .get("name")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string();
         return Some((app, name));
     }
     for key in ["nodes", "floating_nodes"] {
@@ -183,9 +207,7 @@ fn matches_distraction(app_id: &str, title: &str, sites: &[String]) -> bool {
             return true;
         }
         if s == "x.com"
-            && (title_l.contains(" / x")
-                || title_l.contains("on x:")
-                || title_l.starts_with("x "))
+            && (title_l.contains(" / x") || title_l.contains("on x:") || title_l.starts_with("x "))
         {
             return true;
         }
@@ -199,7 +221,12 @@ fn x11_active_window_info() -> Option<(String, String)> {
     use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
     let (conn, screen_num) = x11rb::connect(None).ok()?;
     let root = conn.setup().roots[screen_num].root;
-    let act_atom = conn.intern_atom(false, b"_NET_ACTIVE_WINDOW").ok()?.reply().ok()?.atom;
+    let act_atom = conn
+        .intern_atom(false, b"_NET_ACTIVE_WINDOW")
+        .ok()?
+        .reply()
+        .ok()?
+        .atom;
     let prop = conn
         .get_property(false, root, act_atom, AtomEnum::WINDOW, 0, 1)
         .ok()?
@@ -207,8 +234,18 @@ fn x11_active_window_info() -> Option<(String, String)> {
         .ok()?;
     let win_id = prop.value32()?.next().filter(|&id| id != 0)?;
 
-    let utf8_atom = conn.intern_atom(false, b"UTF8_STRING").ok()?.reply().ok()?.atom;
-    let net_name = conn.intern_atom(false, b"_NET_WM_NAME").ok()?.reply().ok()?.atom;
+    let utf8_atom = conn
+        .intern_atom(false, b"UTF8_STRING")
+        .ok()?
+        .reply()
+        .ok()?
+        .atom;
+    let net_name = conn
+        .intern_atom(false, b"_NET_WM_NAME")
+        .ok()?
+        .reply()
+        .ok()?
+        .atom;
     let title = conn
         .get_property(false, win_id, net_name, utf8_atom, 0, 256)
         .ok()
@@ -509,9 +546,17 @@ fn trigger_swat(app: &AppHandle, state: &Arc<Mutex<AppState>>, coat: &str) {
             let dy = target_y - from_y;
 
             let kit_val = {
-                let cached = state_c.lock().unwrap_or_else(|e| e.into_inner()).walk_kit.clone();
+                let cached = state_c
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .walk_kit
+                    .clone();
                 if let Some(mut v) = cached {
-                    if v.get("vars").and_then(|s| s.as_str()).unwrap_or("").is_empty() {
+                    if v.get("vars")
+                        .and_then(|s| s.as_str())
+                        .unwrap_or("")
+                        .is_empty()
+                    {
                         v["vars"] = serde_json::Value::String(vars.clone());
                     }
                     v
@@ -554,9 +599,21 @@ mod tests {
     #[test]
     fn guard_does_not_false_positive_x_on_firefox() {
         let sites = vec!["youtube.com".into(), "x.com".into(), "reddit.com".into()];
-        assert!(!matches_distraction("firefox", "Rust Documentation - Mozilla Firefox", &sites));
-        assert!(matches_distraction("firefox", "Home / X - Mozilla Firefox", &sites));
-        assert!(matches_distraction("brave-origin", "Funny Cats - YouTube - Brave", &sites));
+        assert!(!matches_distraction(
+            "firefox",
+            "Rust Documentation - Mozilla Firefox",
+            &sites
+        ));
+        assert!(matches_distraction(
+            "firefox",
+            "Home / X - Mozilla Firefox",
+            &sites
+        ));
+        assert!(matches_distraction(
+            "brave-origin",
+            "Funny Cats - YouTube - Brave",
+            &sites
+        ));
         assert!(!matches_distraction("kitty", "youtube.com - vim", &sites));
     }
 }

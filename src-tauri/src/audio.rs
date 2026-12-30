@@ -53,7 +53,11 @@ pub fn spawn_audio_thread(_app: &AppHandle) -> Sender<AudioCmd> {
                     rng = rng.wrapping_mul(1664525).wrapping_add(1013904223);
                     let bytes_opt: Option<Vec<u8>> = if preset == "custom" {
                         custom.as_ref().and_then(|p| {
-                            if cached_custom.as_ref().map(|(cp, _)| cp == p).unwrap_or(false) {
+                            if cached_custom
+                                .as_ref()
+                                .map(|(cp, _)| cp == p)
+                                .unwrap_or(false)
+                            {
                                 cached_custom.as_ref().map(|(_, b)| b.clone())
                             } else if let Ok(b) = fs::read(p) {
                                 cached_custom = Some((p.clone(), b.clone()));

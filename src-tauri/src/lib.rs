@@ -6,12 +6,12 @@ mod tray;
 
 #[cfg(target_os = "linux")]
 mod platform_linux;
-#[cfg(target_os = "linux")]
-mod wayland_drag;
 #[cfg(target_os = "macos")]
 mod platform_mac;
 #[cfg(target_os = "windows")]
 mod platform_win;
+#[cfg(target_os = "linux")]
+mod wayland_drag;
 
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
