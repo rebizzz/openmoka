@@ -1,0 +1,92 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { SITE, url } from '../data/site';
+---
+
+<Layout
+  title="Help & install guide — OpenMoka"
+  description="How to install, build and use OpenMoka on Linux, Windows and macOS."
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <span class="kicker">Help &amp; install guide</span>
+      <h1>Get your cat <em>on the desk.</em></h1>
+      <p>Install a release, build from source, or find the answer to the most common setup questions.</p>
+    </div>
+  </section>
+
+  <section class="prose">
+    <div class="wrap inner">
+      <h2>Download and install</h2>
+      <p>
+        All official builds live on <a href={SITE.releases} target="_blank" rel="noopener noreferrer">GitHub Releases</a>.
+        Choose the package that matches your platform and architecture:
+      </p>
+      <ul>
+        <li><strong>Linux:</strong> <code>.deb</code>, <code>.rpm</code>, Arch <code>.pkg.tar.zst</code>, AppImage or portable tarball (x86_64 and aarch64 when available).</li>
+        <li><strong>Windows:</strong> NSIS <code>.exe</code> installer or MSI package for Windows 10 and 11.</li>
+        <li><strong>macOS:</strong> DMG or app bundle for Apple Silicon and Intel Macs (macOS 10.15+).</li>
+      </ul>
+      <div class="callout">
+        OpenMoka is free and has no license key or activation step. If a site asks you to pay for OpenMoka,
+        you are not on the official project page.
+      </div>
+
+      <h2>Build from source</h2>
+      <p>
+        The repository uses Bun for the frontend and Rust with Tauri v2 for the desktop app. You need
+        Bun, a Rust toolchain and the Tauri system dependencies for your OS.
+      </p>
+      <pre><code>git clone https://github.com/rebizzz/openmoka.git
+cd openmoka
+bun install --frozen-lockfile
+bun run build
+cd src-tauri
+cargo build --release</code></pre>
+      <p>
+        On NixOS you can also run <code>nix build .#default</code> or <code>nix run .</code> from the repo.
+        The built binary lives at <code>src-tauri/target/release/openmoka</code>.
+      </p>
+
+      <h2>Using the cat</h2>
+      <ul>
+        <li><strong>Start or pause the timer:</strong> click the desk clock or use the panel’s Start button.</li>
+        <li><strong>Set a custom length:</strong> drag or scroll the clock, or adjust Focus and breaks in the panel.</li>
+        <li><strong>Open the panel:</strong> click the tray icon (Windows/Linux) or menu bar icon (macOS), or use the single-instance shortcut.</li>
+        <li><strong>Move the cat:</strong> drag it to another corner; the position is remembered.</li>
+        <li><strong>Hide the cat:</strong> toggle it from the tray or panel settings.</li>
+        <li><strong>Focus Guard:</strong> enable it in Panel → Focus guard, choose a style and edit your distraction sites.</li>
+      </ul>
+
+      <h2>Platform notes</h2>
+      <h3>Linux / Wayland</h3>
+      <p>
+        OpenMoka prefers <code>wlr-layer-shell</code> and the foreign-toplevel protocol for placement and focus
+        detection, with compositor-specific helpers as fallbacks. Closing a distracting tab can use
+        <code>ydotool</code>, <code>wtype</code>, <code>hyprctl</code>, <code>xdotool</code> or XTest depending
+        on what is available in your session.
+      </p>
+      <h3>Windows</h3>
+      <p>
+        The cat runs as a transparent always-on-top overlay and Focus Guard uses the native input and
+        foreground-window APIs. The walk overlay is click-through and non-activating.
+      </p>
+      <h3>macOS</h3>
+      <p>
+        macOS may ask for Accessibility permission for keyboard feedback and browser control. You can review
+        permissions any time in System Settings → Privacy &amp; Security.
+      </p>
+
+      <h2>Something is not working</h2>
+      <p>
+        First check the latest release notes to see if the issue is already fixed. Then search or open an
+        issue on the <a href={SITE.repo} target="_blank" rel="noopener noreferrer">GitHub repository</a> with
+        your OS, desktop environment and the steps that reproduce the problem.
+      </p>
+      <p>
+        You can also read the <a href={url('/#faq')}>home-page FAQ</a> or browse the
+        <a href={url('/blog/')}>field notes</a>.
+      </p>
+    </div>
+  </section>
+</Layout>

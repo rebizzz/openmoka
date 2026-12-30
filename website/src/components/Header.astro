@@ -1,0 +1,25 @@
+---
+import { base, SITE, url } from '../data/site';
+---
+
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href={url('/')} aria-label={`${SITE.name} home`}>
+      <img src={`${base}/assets/mark.webp`} alt="" width="42" height="42" />
+      {SITE.name}
+    </a>
+    <nav class="nav" aria-label="Main navigation">
+      <a href={url('/#coats')}>Coats</a>
+      <a href={url('/#features')}>Features</a>
+      <a href={url('/#guard')}>Focus guard</a>
+      <a href={url('/#sounds')}>Sounds</a>
+      <a href={url('/#free')}>Free</a>
+      <a href={url('/#faq')}>FAQ</a>
+      <a href={url('/blog/')}>Updates</a>
+      <a href={url('/help/')}>Help</a>
+    </nav>
+    <a class="mini" href={SITE.releases} target="_blank" rel="noopener noreferrer">
+      Download free
+    </a>
+  </div>
+</header>

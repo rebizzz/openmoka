@@ -1,0 +1,77 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { SITE, url } from '../data/site';
+---
+
+<Layout
+  title="A free Forest alternative for Linux, Windows and macOS — OpenMoka"
+  description="Forest is a phone and tablet app with browser extensions. If you want a free focus timer that lives on your desktop, try OpenMoka."
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <span class="kicker">Forest alternative</span>
+      <h1>A focus timer that lives <em>on your desktop.</em></h1>
+      <p>Forest works on phones and in a browser extension. OpenMoka is a free desktop focus timer for Linux, Windows and macOS with a cat who taps along while you work.</p>
+    </div>
+  </section>
+
+  <section class="prose">
+    <div class="wrap inner">
+      <h2>Forest on a laptop</h2>
+      <p>
+        Forest is made for phones and tablets. On a computer it runs as a browser extension for Chrome and
+        Firefox, with your history synced through a Forest account. There is no native Windows or Mac app.
+      </p>
+      <p>
+        If your main distraction is your phone, Forest is a good fit. If you work on a laptop and the problem
+        is tabs, a desktop cat and a local timer might be more useful.
+      </p>
+
+      <h2>Forest or OpenMoka?</h2>
+      <div style="overflow-x:auto;margin:22px 0">
+        <table style="width:100%;border-collapse:collapse;font-size:15px">
+          <thead>
+            <tr style="text-align:left;border-bottom:2px solid var(--line)">
+              <th style="padding:10px 8px"></th>
+              <th style="padding:10px 8px">Forest</th>
+              <th style="padding:10px 8px">OpenMoka</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom:1px solid var(--line)"><td style="padding:10px 8px;font-weight:700">Made for</td><td style="padding:10px 8px">iPhone, iPad and Android</td><td style="padding:10px 8px">Linux, Windows and macOS</td></tr>
+            <tr style="border-bottom:1px solid var(--line)"><td style="padding:10px 8px;font-weight:700">While you focus</td><td style="padding:10px 8px">A tree grows</td><td style="padding:10px 8px">A cat types with you</td></tr>
+            <tr style="border-bottom:1px solid var(--line)"><td style="padding:10px 8px;font-weight:700">If you get distracted</td><td style="padding:10px 8px">Your tree dies</td><td style="padding:10px 8px">It closes the tab (optional)</td></tr>
+            <tr style="border-bottom:1px solid var(--line)"><td style="padding:10px 8px;font-weight:700">Computer support</td><td style="padding:10px 8px">Chrome and Firefox extension</td><td style="padding:10px 8px">Native desktop app</td></tr>
+            <tr style="border-bottom:1px solid var(--line)"><td style="padding:10px 8px;font-weight:700">Blocks phone apps</td><td style="padding:10px 8px">Yes</td><td style="padding:10px 8px">No</td></tr>
+            <tr><td style="padding:10px 8px;font-weight:700">Cost</td><td style="padding:10px 8px">Free with an optional subscription</td><td style="padding:10px 8px">Free, AGPL-3.0-only</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:13px;color:var(--muted)">Forest details are from its public website and FAQ. OpenMoka is an independent project and is not affiliated with Forest.</p>
+
+      <h2>What you get with OpenMoka</h2>
+      <ul>
+        <li>A desktop cat that types along on a small keyboard.</li>
+        <li>A focus timer with configurable focus, short break and long break lengths.</li>
+        <li>A task note and to-do list tied to sessions.</li>
+        <li>A full-screen nap break with a countdown.</li>
+        <li>Focus Guard, which warns or closes distracting tabs while you work.</li>
+        <li>Rain, ocean, fire and noise layers generated on your machine.</li>
+      </ul>
+
+      <div class="callout">
+        <strong>No plant guilt, no subscription.</strong> OpenMoka has no paid tier. If something is broken,
+        open an issue on GitHub.
+      </div>
+
+      <h2>Download</h2>
+      <p>
+        Grab the build for your platform from <a href={SITE.releases} target="_blank" rel="noopener noreferrer">GitHub Releases</a>,
+        or read the <a href={url('/help/')}>help guide</a> for build steps and platform notes.
+      </p>
+      <p>
+        <a class="button primary" href={SITE.releases} target="_blank" rel="noopener noreferrer">Download OpenMoka</a>
+      </p>
+    </div>
+  </section>
+</Layout>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenMoka</title>
+  
+  
+<link rel="stylesheet" href="./assets/index-wkdzxypt.css"><script type="module" src="./assets/index-dx79z7cx.js"></script><link rel="modulepreload" href="./assets/index-pjscfwwt.js"><link rel="modulepreload" href="./assets/index-bmzar553.js">  <link rel="stylesheet" href="/cursors/style.css">
+</head>
+<body>
+  <main class="app">
+    <section class="stage" aria-label="OpenMoka desktop cat">
+      <div class="cat-area" id="catWrap">
+        <div class="bubble" id="bubble" aria-live="polite">Click the clock to start.</div>
+
+        <button class="task-mini" id="taskMini" hidden data-style="classic" data-done="0" aria-label="Current task">
+          <span class="tm-pin"></span>
+          <span class="tm-t" id="taskMiniText"></span>
+          <span class="tm-bar"><i id="taskMiniBar"></i></span>
+          <span class="tm-count" id="taskMiniCount"></span>
+          <span class="tm-dot"></span>
+          <span class="tm-done" id="taskMiniDone" role="button" title="Done">✓</span>
+        </button>
+
+        <div class="task-note" id="taskNote" data-style="classic" data-done="0" role="dialog" aria-label="Current task">
+          <button class="tn-edit" id="taskEdit" title="Change task">✎</button>
+          <span class="tn-sheet s2"></span><span class="tn-sheet s1"></span><span class="tn-pin"></span><span class="tn-count" id="taskCount"></span>
+          <span class="tn-k">Working on</span>
+          <span class="tn-t"><span id="taskText">+ Add a task</span></span>
+          <div class="tn-picks" id="taskPicks"></div>
+          <textarea class="tn-in" id="taskInput" rows="3" maxlength="120" spellcheck="false" placeholder="Type a task…"></textarea>
+          <span class="tn-meta"><span id="taskLeft"></span><span id="taskRound"></span></span>
+          <div class="tn-ask">
+            <button class="tn-yes" id="taskYes" title="Done">✓</button>
+            <button class="tn-no" id="taskNo" title="Not yet">✗</button>
+          </div>
+          <span class="tn-bar"><i id="taskBar"></i></span>
+          <span class="tn-stamp">DONE!</span>
+        </div>
+
+        <svg id="cat" viewBox="2 0 316 312" role="img" aria-label="Desktop focus cat"></svg>
+      </div>
+
+      <div class="time-bar">
+        <div class="time" id="time" title="Drag to move · Click clock to start">25:00</div>
+      </div>
+    </section>
+  </main>
+
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" hidden>
+    <div class="ov-top">
+      <span class="ov-chip"><i></i><span id="ovTitle">Break time</span></span>
+      <div class="ov-time" id="ovTime">5:00</div>
+      <div class="ov-bar"><span id="ovBar"></span></div>
+    </div>
+    <div class="ov-cat-wrap">
+      <svg id="lyingCat" viewBox="0 0 440 300" role="img" aria-label="Cat napping in basket"></svg>
+    </div>
+    <div class="ov-task" id="ovTask" hidden>
+      <p id="ovTaskQ">Did you finish it?</p>
+      <div><button class="yes" id="ovTaskYes">Yes, done</button><button class="no" id="ovTaskNo">Not yet</button></div>
+    </div>
+    <ul class="ov-ideas" aria-label="Break ideas">
+      <li><span><b>🧘</b>Stretch</span></li>
+      <li><span><b>💧</b>Drink water</span></li>
+      <li><span><b>👀</b>Look far away</span></li>
+      <li><span><b>🚶</b>Walk a little</span></li>
+    </ul>
+    <div class="ov-note" id="ovNote">Press and hold the cat to pat it.</div>
+    <div class="ov-actions">
+      <button class="ov-btn" id="ovToggle">Pause</button>
+      <button class="ov-btn primary" id="ovSkip">Skip break</button>
+    </div>
+  </div>
+
+  
+  
+</body>
+</html>

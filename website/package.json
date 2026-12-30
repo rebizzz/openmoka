@@ -1,0 +1,14 @@
+{
+  "name": "openmoka-website",
+  "type": "module",
+  "version": "1.7.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "astro": "^5.16.0"
+  }
+}

@@ -1,0 +1,89 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { base, SITE, url } from '../data/site';
+const catDemo = `${base}/cat-demo/index.html`;
+---
+
+<Layout
+  title="Cat Pomodoro timer — free desktop focus timer — OpenMoka"
+  description="A free cat Pomodoro timer for your desktop. Pick a cat, start a 25-minute block, and let the timer run with you."
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <span class="kicker">Cat Pomodoro timer</span>
+      <h1>A free Pomodoro timer <em>with a cat on the desk.</em></h1>
+      <p>Pick one thing to work on, press Start, and keep going until the clock rings. The cat keeps you company and takes a nap when the break starts.</p>
+    </div>
+  </section>
+
+  <section class="prose">
+    <div class="wrap inner">
+      <h2>Try the timer</h2>
+      <div class="widget timer-widget" style="margin-bottom:26px">
+        <div class="big-ring" data-timer-ring style="--p:100%">
+          <div class="ring-inner">
+            <small data-timer-label>FOCUS</small>
+            <b data-timer-text>25:00</b>
+          </div>
+        </div>
+        <div class="timer-controls">
+          <div class="seg" role="group" aria-label="Timer mode">
+            <button type="button" class="on" data-timer-mode="focus">Focus</button>
+            <button type="button" data-timer-mode="short">Short break</button>
+            <button type="button" data-timer-mode="long">Long break</button>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-orange" data-timer-start>Start</button>
+            <button type="button" class="btn-soft" data-timer-reset>Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <h2>How it works</h2>
+      <p>
+        The classic Pomodoro is 25 minutes of focus and 5 minutes of rest. If that feels short, try 45 and 10.
+        After four focus sessions, take a longer break. You can change all three lengths and save presets in
+        the panel.
+      </p>
+      <p>
+        On the desktop, the cat sits in the corner with a clock, keyboard, mouse and mousepad. Click the clock
+        to start or pause, drag or scroll it to set a length. Your real key presses make the cat's paws tap.
+      </p>
+
+      <div class="coat-stage" style="min-height:360px;margin:24px 0">
+        <iframe class="cat-frame coat-cat-frame" data-cat-frame src={catDemo} title="Live OpenMoka cat" loading="lazy"></iframe>
+      </div>
+
+      <h2>What is included</h2>
+      <ul>
+        <li><strong>Focus, short break and long break timers</strong> with your own lengths and presets.</li>
+        <li><strong>Sticky task note</strong> showing what you are working on right beside the cat.</li>
+        <li><strong>To-do list</strong> where the next task moves up when you tick one off.</li>
+        <li><strong>Typing cat</strong> with animated paws, a small keyboard and optional key sounds.</li>
+        <li><strong>Nap breaks</strong> with a full-screen basket scene and countdown.</li>
+        <li><strong>Stats</strong> for sessions, focus minutes, streaks and a calendar heatmap.</li>
+      </ul>
+
+      <div class="callout">
+        <strong>Free forever.</strong> OpenMoka is open source under AGPL-3.0-only. No account, subscription,
+        license key or telemetry. Download an installer from GitHub Releases or build it with Bun and Rust.
+      </div>
+
+      <h2>More questions</h2>
+      <h3>Does it keep running in another tab?</h3>
+      <p>The timer lives in the desktop app, so you can switch tabs or apps and the session keeps going.</p>
+      <h3>Can I use it without Focus Guard?</h3>
+      <p>Yes. Turn the guard off and it is just a timer, task note, to-do list, sound mixer and cat.</p>
+      <h3>How do I install it?</h3>
+      <p>Download the build for Linux, Windows or macOS from <a href={SITE.releases} target="_blank" rel="noopener noreferrer">GitHub Releases</a>, or see the <a href={url('/help/')}>help page</a>.</p>
+
+      <p style="margin-top:30px">
+        <a class="button primary" href={SITE.releases} target="_blank" rel="noopener noreferrer">Download OpenMoka</a>
+      </p>
+    </div>
+  </section>
+
+  <script>
+    import '../scripts/site';
+  </script>
+</Layout>

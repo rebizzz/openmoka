@@ -1,0 +1,18 @@
+Keyboard sounds are made from "Keyboard Soundpack #1 [Typing and Single Keystrokes]"
+by inconsequentialist (Unicae Games), https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes
+Licensed CC0 (public domain). Recorded on a Cherry KC 1000.
+The deep, crisp and soft sets are pitch- and tone-shifted versions of the same recordings.
+
+ambient/ — background sounds. Loops cut from recordings by Joseph Sardin, BigSoundBank.com, released under CC0 1.0
+(public domain; commercial use allowed, no credit required). Each was trimmed, loudness-matched to -24 LUFS and
+re-encoded as 128 kbps MP3; the app blends each loop's end into its start as it plays.
+  rain.mp3     "Summer Rain on Terrace"          https://bigsoundbank.com/summer-rain-on-terrace-s1019.html (0:18, 75 s)
+  thunder.mp3  five single thunderclaps "without rain", one every 30-45 s with quiet between (195 s, 96 kbps):
+               "Thunder #1" https://bigsoundbank.com/thunder-s2718.html, "Thunder #4" https://bigsoundbank.com/thunder-4-s3115.html,
+               "Thunder #5" https://bigsoundbank.com/thunder-5-s3116.html, "Thunder #8" https://bigsoundbank.com/thunder-8-s3181.html,
+               "Thunder #11" https://bigsoundbank.com/thunder-11-s3184.html
+  ocean.mp3    "Sea of the Beach of Dellec #2"   https://bigsoundbank.com/sea-of-the-beach-of-dellec-2-s2565.html (0:55, 90 s)
+  birds.mp3    "Birds Waking #4"                 https://bigsoundbank.com/birds-waking-4-s1906.html (4:43, 90 s)
+  grass.mp3    "Countryside"                     https://bigsoundbank.com/countryside-s0097.html (0:30, 75 s)
+  paddy.mp3    "Pond in a Field"                 https://bigsoundbank.com/pond-in-a-field-s0691.html (0:44, 90 s)
+  stream.mp3   "Small Stream #4"                 https://bigsoundbank.com/small-stream-4-s1354.html (0:07, 90 s)

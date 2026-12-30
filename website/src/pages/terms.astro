@@ -1,0 +1,57 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { SITE, url } from '../data/site';
+---
+
+<Layout
+  title="Terms & license — OpenMoka"
+  description="OpenMoka is free software under AGPL-3.0-only. Read the simple terms for using the app and this website."
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <span class="kicker">Terms &amp; license</span>
+      <h1>Free software, <em>plain terms.</em></h1>
+      <p>OpenMoka is licensed under AGPL-3.0-only. This page is a friendly summary, not a replacement for the license text.</p>
+    </div>
+  </section>
+
+  <section class="prose">
+    <div class="wrap inner">
+      <h2>The app</h2>
+      <p>
+        OpenMoka is free and open-source software released under the GNU Affero General Public License,
+        version 3 only (AGPL-3.0-only). You can use it for any purpose, study how it works, modify it and share
+        it under the terms of that license.
+      </p>
+      <p>
+        The complete license text is in the repository at
+        <a href={SITE.license} target="_blank" rel="noopener noreferrer">LICENSE</a>.
+      </p>
+
+      <h2>No warranty</h2>
+      <p>
+        OpenMoka is provided “as is”, without warranty of any kind. It is a companion and productivity aid,
+        not a security boundary or a guarantee that a distracting tab will always close. You are responsible
+        for how you configure browser control and permissions on your system.
+      </p>
+
+      <h2>This website</h2>
+      <p>
+        The landing page, copy and product screenshots are part of the OpenMoka open-source project unless
+        otherwise noted. Third-party names and trademarks belong to their respective owners and are only used
+        for descriptive comparison.
+      </p>
+
+      <h2>No purchases</h2>
+      <p>
+        There is nothing to buy. OpenMoka has no subscription, license key, in-app purchase or paid tier, and
+        the website does not process payments.
+      </p>
+
+      <div class="callout">
+        See also <a href={url('/privacy/')}>Privacy</a> and the
+        <a href={url('/blog/')}>release notes</a>.
+      </div>
+    </div>
+  </section>
+</Layout>

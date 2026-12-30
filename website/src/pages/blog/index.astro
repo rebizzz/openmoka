@@ -1,0 +1,44 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { UPDATES } from '../../data/blog';
+import { url } from '../../data/site';
+
+const [latest, ...rest] = UPDATES;
+---
+
+<Layout
+  title="Updates — OpenMoka"
+  description="OpenMoka release notes, fixes and changelog entries."
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <span class="kicker">Updates</span>
+      <h1>OpenMoka <em>release notes.</em></h1>
+      <p>What changed in the app, the installers and the packages. No newsletter, no fluff.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      {latest && (
+        <a class="post-card" href={url(`/blog/${latest.slug}/`)} style="margin-bottom:26px;padding:28px">
+          <span class="topic">Latest release · v{latest.version}</span>
+          <h3 style="font-size:clamp(24px,3vw,34px)">{latest.title}</h3>
+          <p style="font-size:16px;max-width:720px">{latest.description}</p>
+          <small>{latest.date}</small>
+        </a>
+      )}
+
+      <div class="blog-grid">
+        {rest.map((post) => (
+          <a class="post-card" href={url(`/blog/${post.slug}/`)}>
+            <span class="topic">v{post.version} · {post.date}</span>
+            <h3>{post.title}</h3>
+            <p>{post.description}</p>
+            <small>Read the notes</small>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</Layout>

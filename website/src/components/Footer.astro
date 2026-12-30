@@ -1,0 +1,48 @@
+---
+import { base, SITE, url } from '../data/site';
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href={url('/')}>
+        <img src={`${base}/assets/mark.webp`} alt="" width="42" height="42" />
+        {SITE.name}
+      </a>
+      <p>
+        A desktop focus cat that sits in the corner, keeps your timer running and closes distracting
+        tabs with a paw. Free forever under AGPL-3.0-only.
+      </p>
+    </div>
+    <div class="footer-cols">
+      <div>
+        <h4>App</h4>
+        <a href={url('/#features')}>Features</a>
+        <a href={url('/#coats')}>Coats</a>
+        <a href={url('/#guard')}>Focus guard</a>
+        <a href={url('/#sounds')}>Ambient sounds</a>
+        <a href={SITE.releases} target="_blank" rel="noopener noreferrer">Downloads</a>
+      </div>
+      <div>
+        <h4>Learn</h4>
+        <a href={url('/cat-pomodoro-timer/')}>Cat Pomodoro timer</a>
+        <a href={url('/bongo-cat-alternative/')}>Bongo Cat alternative</a>
+        <a href={url('/forest-for-mac-and-windows/')}>Forest alternative</a>
+        <a href={url('/blog/')}>Release notes</a>
+        <a href={url('/help/')}>Help</a>
+      </div>
+      <div>
+        <h4>Project</h4>
+        <a href={SITE.repo} target="_blank" rel="noopener noreferrer">GitHub source</a>
+        <a href={`${SITE.repo}#readme`} target="_blank" rel="noopener noreferrer">Build from source</a>
+        <a href={url('/privacy/')}>Privacy</a>
+        <a href={url('/terms/')}>Terms &amp; license</a>
+      </div>
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <span>© {year} OpenMoka Contributors · AGPL-3.0-only · Free forever</span>
+    <span>Local-first · No account · No telemetry</span>
+  </div>
+</footer>

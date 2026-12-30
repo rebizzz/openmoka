@@ -1,0 +1,40 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { UPDATES } from '../../data/blog';
+import { url } from '../../data/site';
+
+export function getStaticPaths() {
+  return UPDATES.map((post) => ({ params: { slug: post.slug }, props: { post } }));
+}
+
+const { post } = Astro.props;
+---
+
+<Layout title={`${post.title} — OpenMoka updates`} description={post.description}>
+  <article class="prose blog-post">
+    <div class="wrap inner">
+      <p class="meta">
+        <a href={url('/blog/')}>Updates</a> · v{post.version} · {post.date}
+      </p>
+      <h1 style="font-size:clamp(38px,5vw,62px);margin:8px 0 14px">{post.title}</h1>
+      <p style="font-size:19px;color:var(--muted)">{post.description}</p>
+
+      {post.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+
+      <h2>Changes</h2>
+      <ul>
+        {post.changes.map((change) => <li>{change}</li>)}
+      </ul>
+
+      <div class="callout">
+        <strong>Downloads:</strong> grab the latest build from
+        <a href="https://github.com/rebizzz/openmoka/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.
+        The source is on <a href="https://github.com/rebizzz/openmoka" target="_blank" rel="noopener noreferrer">GitHub</a>.
+      </div>
+
+      <p style="margin-top:36px">
+        <a class="button primary" href={url('/#free')}>Download OpenMoka</a>
+      </p>
+    </div>
+  </article>
+</Layout>

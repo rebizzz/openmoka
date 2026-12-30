@@ -1,0 +1,82 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { base, SITE, url } from '../data/site';
+const catDemo = `${base}/cat-demo/index.html`;
+---
+
+<Layout
+  title="A free Bongo Cat alternative that also runs your focus timer — OpenMoka"
+  description="Bongo Cat taps along while you type. OpenMoka does too, and also runs your focus timer, tracks tasks and closes distracting tabs. Free and open source."
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <span class="kicker">Bongo Cat alternative</span>
+      <h1>A typing cat that also <em>runs your timer.</em></h1>
+      <p>Bongo Cat taps along while you type. OpenMoka does that too, and it also keeps your focus timer, task note and distraction guard in one small app.</p>
+    </div>
+  </section>
+
+  <section class="prose">
+    <div class="wrap inner">
+      <div class="coat-stage" style="min-height:360px;margin-bottom:22px">
+        <iframe class="cat-frame coat-cat-frame" data-cat-frame src={catDemo} title="Live OpenMoka cat" loading="lazy"></iframe>
+      </div>
+      <input class="type-input" type="text" placeholder="Type here and the cat will tap along" aria-label="Try the typing demo" data-typing-input spellcheck="false" />
+
+      <h2>Which one should you use?</h2>
+      <p>
+        If you want a free typing cat for quick fun, Bongo Cat is fine. If you want a cat that sits on your
+        desktop while you work and helps you finish a session, try OpenMoka. It is free, open source and has
+        no account or license key.
+      </p>
+
+      <div style="overflow-x:auto;margin:22px 0">
+        <table style="width:100%;border-collapse:collapse;font-size:15px">
+          <thead>
+            <tr style="text-align:left;border-bottom:2px solid var(--line)">
+              <th style="padding:10px 8px"></th>
+              <th style="padding:10px 8px">Bongo Cat</th>
+              <th style="padding:10px 8px">OpenMoka</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom:1px solid var(--line)"><td style="padding:10px 8px;font-weight:700">Taps when you type</td><td style="padding:10px 8px">Yes</td><td style="padding:10px 8px">Yes, and follows your mouse</td></tr>
+            <tr style="border-bottom:1px solid var(--line)"><td style="padding:10px 8px;font-weight:700">Focus timer</td><td style="padding:10px 8px">No</td><td style="padding:10px 8px">Yes, on the desk clock</td></tr>
+            <tr style="border-bottom:1px solid var(--line)"><td style="padding:10px 8px;font-weight:700">Closes distracting tabs</td><td style="padding:10px 8px">No</td><td style="padding:10px 8px">Yes, while a focus session runs</td></tr>
+            <tr style="border-bottom:1px solid var(--line)"><td style="padding:10px 8px;font-weight:700">Hats and outfits</td><td style="padding:10px 8px">Yes</td><td style="padding:10px 8px">Yes, all included</td></tr>
+            <tr style="border-bottom:1px solid var(--line)"><td style="padding:10px 8px;font-weight:700">Platforms</td><td style="padding:10px 8px">Windows and Mac via Steam</td><td style="padding:10px 8px">Linux, Windows and macOS</td></tr>
+            <tr><td style="padding:10px 8px;font-weight:700">Cost</td><td style="padding:10px 8px">Free with paid extras</td><td style="padding:10px 8px">Free, AGPL-3.0-only</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:13px;color:var(--muted)">Bongo Cat details are from its public Steam page. OpenMoka is an independent project and is not affiliated with Bongo Cat.</p>
+
+      <h2>What happens when you get distracted</h2>
+      <p>
+        You choose the sites that waste your time in Settings → Focus guard. If one of them stays open in your
+        active browser tab while the timer is running, the cat reaches over, closes the tab and shakes its head.
+        You can set it to warn first or close right away.
+      </p>
+
+      <h2>Common questions</h2>
+      <h3>Is OpenMoka free?</h3>
+      <p>Yes. It is free and open source under AGPL-3.0-only. There is no paid tier, account or license key.</p>
+      <h3>Does it read what I type?</h3>
+      <p>No. It only sees that a key was pressed so the paws can tap. Nothing you type is saved or sent anywhere.</p>
+      <h3>Does it work on Linux?</h3>
+      <p>Yes. OpenMoka supports Wayland and X11 as well as Windows and macOS.</p>
+
+      <div class="callout">
+        <strong>Related:</strong> read about the <a href={url('/cat-pomodoro-timer/')}>cat Pomodoro timer</a> or
+        see the <a href={url('/blog/')}>latest release notes</a>.
+      </div>
+      <p>
+        <a class="button primary" href={SITE.releases} target="_blank" rel="noopener noreferrer">Download OpenMoka</a>
+      </p>
+    </div>
+  </section>
+
+  <script>
+    import '../scripts/site';
+  </script>
+</Layout>

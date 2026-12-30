@@ -1,0 +1,67 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { SITE, url } from '../data/site';
+---
+
+<Layout
+  title="Privacy — OpenMoka"
+  description="OpenMoka runs locally with no accounts, no telemetry and no cloud sync. Here is exactly what stays on your machine."
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <span class="kicker">Privacy</span>
+      <h1>Your desk stays <em>yours.</em></h1>
+      <p>OpenMoka is local-first by design: no accounts, no analytics and no cloud service in the middle.</p>
+    </div>
+  </section>
+
+  <section class="prose">
+    <div class="wrap inner">
+      <h2>What OpenMoka stores</h2>
+      <p>
+        OpenMoka keeps its settings and history in a plain local file named <code>store.json</code> inside your
+        user configuration directory (<code>~/.config/openmoka</code> on Linux, AppData on Windows,
+        Application Support on macOS). That file can contain:
+      </p>
+      <ul>
+        <li>Your timer lengths, presets and daily goal.</li>
+        <li>Your cat coat, accessories, desk themes and sound preferences.</li>
+        <li>Your current task, to-do list, session history and Focus Guard site list.</li>
+        <li>Your chosen window margins/position.</li>
+      </ul>
+      <p>
+        Nothing in that file is uploaded anywhere. You can open it, back it up, copy it to another machine or
+        delete it at any time.
+      </p>
+
+      <h2>Network access</h2>
+      <p>
+        The desktop app does not require an internet connection. It has no analytics SDK, no crash reporter,
+        no advertising code and no license check. Opening a documentation or GitHub link from the panel simply
+        opens your default browser.
+      </p>
+
+      <h2>Website</h2>
+      <p>
+        This landing site is a static website. It does not set cookies, load third-party trackers, embed
+        remote fonts or run analytics. Download buttons simply link to GitHub Releases.
+      </p>
+
+      <h2>Permissions</h2>
+      <p>
+        Some features ask the operating system for permission: global keyboard/mouse observation for the
+        typing companion and Focus Guard, and browser control to close distracting tabs. Those features run
+        locally using native APIs or installed command-line helpers. You can turn them off in the panel at
+        any time.
+      </p>
+
+      <div class="callout">
+        Questions about privacy or a potential data flow? Open an issue on
+        <a href={SITE.repo} target="_blank" rel="noopener noreferrer">GitHub</a>. Because the code is
+        AGPL-3.0-only, you can also audit every line yourself.
+      </div>
+
+      <p><a href={url('/')}>← Back to OpenMoka</a></p>
+    </div>
+  </section>
+</Layout>
