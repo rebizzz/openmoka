@@ -22,20 +22,13 @@ OpenMoka separates native desktop integration (Rust + Tauri v2) from reactive an
 
 Frontend windows post JSON payloads through `src/bridge.ts` (`window.webkit.messageHandlers.{pc,panel,walk}.postMessage`) to Tauri commands:
 
-- `pc_message` -> `state::handle_pc_message`:
-  - `state`: live timer string, mode, running flag, fresh flag, settings snapshot -> updates tray title & panel view.
-  - `save`: persists `pc-settings`, `pc-today`, `pc-history`, `pc-log`, `pc-task`, `pc-ask`, `pc-todos`, `pc-cycle` into `store.json`.
-  - `through`, `drag`, `dragDelta`, `expand`, `compact`, `typing`, `cursor`: manages window click-through, Wayland/X11/OS dragging, break-overlay fullscreen resize, and keyboard focusability on Linux layer-shell.
-  - `walkKit`: caches scaled cat geometry/colors for instant swat animation without cross-webview roundtrip latency.
-  - `keyboardSound`: triggers `rodio` mechanical keystroke sound.
-- `panel_message` -> `state::handle_panel_message`:
-  - Dispatches menu action paths (`path: [idx, ...]`), task/to-do commands, ambient mixer updates, `guardSites` edits, `open` (GitHub URLs), and note style updates.
-- `walk_message` -> `state::handle_walk_message`:
-  - Coordinates swat lifecycle (`left`, `hit` -> triggers cat `hiss` & closes active tab, `done` -> hides overlay & triggers `PC.swat('back')`).
+- `pc_message`: live timer state updates, persistent `pc-*` store saves (`store.json`), window click-through/drag/expand/compact/typing/cursor state, cached `walkKit`, and keyboard sound triggers (`rodio`).
+- `panel_message`: menu actions, task/to-do commands, ambient mixer updates, `guardSites` edits, external link opening, and sticky-note themes.
+- `walk_message`: swat animation lifecycle (`left`, `hit` -> closes active tab, `done` -> hides overlay).
 
 ## Linux Wayland & X11 Integration
 
-- **Layer shell (`platform_linux.rs`):** When running on a Wayland compositor supporting `wlr-layer-shell` (via dynamically loaded `libgtk-layer-shell.so.0`), the `cat` window uses `LAYER_OVERLAY` anchored to bottom-right margins.
-- **Smooth dragging (`wayland_drag.rs`):** On Wayland, compositor pointer constraints fail across layer surfaces; `wayland_drag.rs` binds `zwp_relative_pointer_manager_v1` + a private Wayland `EventQueue` driven by `GdkFrameClock` frames for tear-free 1:1 cursor dragging.
-- **Distraction & fullscreen detection:** Uses `zwlr_foreign_toplevel_manager_v1` universally across Wayland compositors, with Hyprland (`hyprctl`), Sway (`swaymsg`), Niri (`niri msg`), KDE (`kdotool`), and X11 EWMH (`_NET_ACTIVE_WINDOW` / `_NET_WM_STATE_FULLSCREEN`) fallbacks.
-- **Global input:** Reads `/dev/input/event*` via `evdev` when the user belongs to the `input` group, or falls back to X11 `RECORD` extension on X11/XWayland.
+- **Layer shell:** When running on a Wayland compositor exposing `wlr-layer-shell` (via `libgtk-layer-shell.so.0`), the `cat` window uses `LAYER_OVERLAY` anchored to bottom-right margins. On GNOME Wayland (which does not support `wlr-layer-shell`), OpenMoka falls back to a standard GTK top-level window where arbitrary compositor positioning is restricted.
+- **Smooth dragging:** On Wayland, `zwp_relative_pointer_manager_v1` paired with a private Wayland `EventQueue` driven by `GdkFrameClock` frames drives tear-free cursor dragging on layer surfaces.
+- **Distraction & fullscreen detection:** Capability-dependent across compositors: prefers `zwlr_foreign_toplevel_manager_v1` where exposed (wlroots/Smithay compositors), with cached compositor fallbacks (`hyprctl`, `swaymsg`, `niri msg`, `kdotool`) and X11 EWMH (`_NET_ACTIVE_WINDOW` / `_NET_WM_STATE_FULLSCREEN`).
+- **Global input:** Reads `/dev/input/event*` via `evdev` across native Wayland and X11 when the user belongs to the `input` group (handling keyboard, mouse/touchpad pointer deltas for cursor gaze, and scroll bursts). When `evdev` is unavailable, X11 `RECORD` handles **X11 and XWayland** apps only (Wayland isolates native clients from XRecord).

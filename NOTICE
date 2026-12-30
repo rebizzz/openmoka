@@ -1,0 +1,39 @@
+OpenMoka — Licensing & Third-Party Notices
+
+Source Code
+-----------
+OpenMoka is free, open-source software licensed under the GNU Affero General Public
+License v3.0 (AGPL-3.0-only). See LICENSE for the full text, or fetch the
+corresponding source from:
+
+  https://github.com/rebizzz/openmoka
+
+OpenMoka is a clean-room open-source desktop focus companion compatible with the
+MokaTaps interaction style, containing no telemetry, no activation keys, and no
+paywalled features.
+
+Bundled Sound Assets (public/sounds/)
+-------------------------------------
+See public/sounds/LICENSE.txt for complete attribution:
+
+- Mechanical keyboard sound packs (classic, deep, crisp, soft):
+  Derived from "Keyboard Soundpack #1 [Typing and Single Keystrokes]" by
+  inconsequentialist (Unicae Games), licensed under CC0 1.0 Universal (Public Domain).
+  https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes
+
+- Ambient background loops (rain, thunder, ocean, birds, grass, paddy, stream):
+  Edited loops from recordings by Joseph Sardin (BigSoundBank.com), released under
+  CC0 1.0 Universal (Public Domain).
+
+Icons & Sprites
+---------------
+- src-tauri/icons/openmoka.svg and derived PNG/ICO/ICNS app icons were created for
+  the OpenMoka project under AGPL-3.0-only.
+- Cat coat/desk/wardrobe SVGs in src/sprites.ts and walk overlay assets are part
+  of the OpenMoka source tree under AGPL-3.0-only.
+
+Dependencies
+------------
+Rust crates (src-tauri/Cargo.toml) and frontend build tools (package.json) retain
+their respective upstream open-source licenses. Run `cargo tree` or `cargo deny`
+when packaging binaries for full dependency license manifests.

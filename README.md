@@ -71,53 +71,103 @@ Pre-built binaries for Linux, macOS, and Windows are published on the [Releases]
 - **macOS:** `.dmg` or `.app.tar.gz` (`arm64` Apple Silicon & `x64` Intel)
 - **Windows:** `.msi` or `.exe` installer
 
+## Platform Support Matrix
+
+| Feature | Linux (wlroots / X11) | Linux (GNOME / KDE Wayland) | Windows | macOS |
+|---|---|---|---|---|
+| **Desktop cat overlay & corner anchor** | Full (`gtk-layer-shell` / X11) | Partial on GNOME (`wlr-layer-shell` unsupported); KDE varies | Full | Full |
+| **Global typing, mouse & cursor gaze** | Full via `evdev` (`input` group) or X11 `XRecord` | Native Wayland requires `input` group (`evdev`) | Full | Planned (`CGEventTap` + Accessibility) |
+| **Active browser guard & fullscreen hide** | Full (`wlr-foreign-toplevel`, `hyprctl`, `swaymsg`, `niri`, X11) | Requires compositor adapter (`kdotool` on KDE); limited on GNOME | Full | Title check + `Cmd+W` (fullscreen planned) |
+| **Tab closing (`Ctrl+W` / `Cmd+W`)** | `wtype`, `ydotool`, `hyprctl`, `xdotool`, XTest | `ydotool` / compositor-dependent | Full | Requires Accessibility permission |
+| **Open at login (autostart)** | `$XDG_CONFIG_HOME/autostart/openmoka.desktop` | Same | `HKCU\...\Run` | LaunchAgent plist |
+
 ## Linux Wayland & X11 Notes
 
-OpenMoka uses standard protocols rather than tying itself to one desktop or window manager:
+OpenMoka uses standard protocols where available rather than tying itself to one desktop or window manager:
 
-- **Overlay & dragging:** Uses `gtk-layer-shell` (`LAYER_OVERLAY`) when your Wayland compositor supports `wlr-layer-shell`, paired with `zwp_relative_pointer_v1` + `GdkFrameClock` frames for smooth dragging.
-- **Active window & fullscreen detection:** Uses `zwlr_foreign_toplevel_manager_v1` across compliant Wayland compositors, with Hyprland (`hyprctl`), Sway (`swaymsg`), Niri (`niri`), KDE (`kdotool`), and X11 EWMH fallbacks.
-- **Global keystrokes on Wayland:** Wayland isolates input events between windows. Add your user to the `input` group so `evdev` can mirror global typing cleanly:
+- **Overlay & dragging:** Uses `gtk-layer-shell` (`LAYER_OVERLAY`) when your Wayland compositor supports `wlr-layer-shell`, paired with `zwp_relative_pointer_v1` + `GdkFrameClock` frames for smooth dragging. GNOME Wayland does not expose `wlr-layer-shell`, so positioning falls back to standard window rules there.
+- **Active window & fullscreen detection:** Uses `zwlr_foreign_toplevel_manager_v1` on compliant compositors, with cached `hyprctl`, `swaymsg`, `niri`, KDE (`kdotool`), and X11 EWMH fallbacks.
+- **Global keystrokes & cursor gaze on Wayland:** Wayland isolates input events between windows. Adding your user to the `input` group lets `evdev` read `/dev/input/event*` across native Wayland apps (note that `input`-group membership grants read access to raw input devices for processes under your user; see [`SECURITY.md`](SECURITY.md)):
   ```bash
   sudo usermod -aG input "$USER"
   ```
-  Then log out and back in. On NixOS, add `"input"` to `users.users.<name>.extraGroups`. X11/XWayland sessions use `XRecord` and work without group changes.
+  Then log out and back in. On NixOS, add `"input"` to `users.users.<name>.extraGroups`. X11/XWayland sessions use `XRecord` for X11 apps without needing `input`-group changes.
+- **Tab closing on Wayland:** Install `wtype` (wlroots virtual-keyboard) or `ydotool`; on X11 `xdotool` or built-in XTest works out of the box.
 
 ## Building from Source
 
-You need **Bun**, **Rust** (stable), and platform GUI libraries (WebKitGTK 4.1, GTK3, AppIndicator, ALSA, X11/XTest/Xi, OpenSSL on Linux).
+You need **Bun**, **Rust** (stable), and platform GUI libraries. Because `src-tauri` embeds `../dist`, always run `bun run build` before invoking Cargo or `tauri build`.
+
+### System Prerequisites (Linux)
+
+- **Debian / Ubuntu:**
+  ```bash
+  sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libgtk-layer-shell-dev \
+    libayatana-appindicator3-dev librsvg2-dev libssl-dev libasound2-dev \
+    libxtst-dev libxi-dev patchelf wtype xdotool
+  ```
+- **Fedora:**
+  ```bash
+  sudo dnf install webkit2gtk4.1-devel gtk3-devel gtk-layer-shell-devel \
+    libappindicator-gtk3-devel librsvg2-devel openssl-devel alsa-lib-devel \
+    libXtst-devel libXi-devel patchelf wtype xdotool
+  ```
+- **Arch Linux:**
+  ```bash
+  sudo pacman -S webkit2gtk-4.1 gtk3 gtk-layer-shell libappindicator-gtk3 \
+    librsvg openssl alsa-lib libxtst libxi patchelf wtype xdotool
+  ```
 
 ### Nix / NixOS
 
 ```bash
-nix-shell
-bun install
-bun run build
-cd src-tauri && cargo build --release
+nix-shell --run 'bun install --frozen-lockfile && bun run build && bun x tauri build'
 ```
 
-Or use the convenience runner:
+Or launch directly during local testing:
 
 ```bash
 ./run.sh --panel
 ```
 
-### Standard Linux / macOS / Windows
+### macOS / Windows / Standard Build
 
 ```bash
-bun install
+bun install --frozen-lockfile
 bun run build
 bun x tauri build
 ```
 
-## Documentation
+Installers and bundles land under `src-tauri/target/release/bundle/`. Use `cd src-tauri && cargo build --release` only if you want the bare binary without installers.
+
+## Runtime Data & Resetting
+
+- **Store (`store.json`):** `$XDG_CONFIG_HOME/openmoka/store.json` (or `~/.config/openmoka/store.json`) on Linux, `%APPDATA%\openmoka\store.json` on Windows, `~/Library/Application Support/openmoka/store.json` on macOS. Back up or delete this file to reset settings.
+- **Autostart:** `~/.config/autostart/openmoka.desktop` (Linux), `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\OpenMoka` (Windows), `~/Library/LaunchAgents/org.openmoka.app.plist` (macOS).
+
+## Development
+
+```bash
+nix-shell --run '
+  bun run typecheck &&
+  bun run build &&
+  cd src-tauri &&
+  cargo fmt --check &&
+  cargo clippy --all-targets -- -D warnings &&
+  cargo test --locked
+'
+```
+
+## Documentation & Policies
 
 - [`AGENTS.md`](AGENTS.md) — Repo layout, IPC contracts, and checks for contributors and agents
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Window topology, Wayland protocols, and backend modules
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — Local dev workflow and PR expectations
+- [`SECURITY.md`](SECURITY.md) — Permission model and threat boundaries
+- [`NOTICE`](NOTICE) — Licensing and third-party asset attribution
 - [`CHANGELOG.md`](CHANGELOG.md) — Release history
 
 ## License
 
-- Source code: **GNU Affero General Public License v3.0 (`AGPL-3.0-only`)** — see [`LICENSE`](LICENSE)
-- Keyboard sound packs in [`public/sounds/`](public/sounds/): **CC0 1.0 Public Domain** — see [`public/sounds/LICENSE.txt`](public/sounds/LICENSE.txt)
+- Source code: **GNU Affero General Public License v3.0 (`AGPL-3.0-only`)** — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)
+- Keyboard & ambient sound packs in [`public/sounds/`](public/sounds/): **CC0 1.0 Public Domain** — see [`public/sounds/LICENSE.txt`](public/sounds/LICENSE.txt)

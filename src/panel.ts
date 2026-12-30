@@ -1129,8 +1129,9 @@
       `);
     } else if (kind === 'license') {
       openModal(`
-        <h3>MIT License</h3>
-        <p>OpenMoka is free, open-source software licensed under the MIT License, with CC0 public-domain mechanical keyboard sound packs.</p>
+        <h3>GNU AGPL v3.0 License</h3>
+        <p>OpenMoka is free, open-source software licensed under the <strong>GNU Affero General Public License v3.0 (AGPL-3.0-only)</strong>, with CC0 public-domain keyboard and ambient sound packs.</p>
+        <p>Full license text and corresponding source code are available in the <a href="https://github.com/rebizzz/openmoka" target="_blank" rel="noreferrer">OpenMoka repository</a>.</p>
         <div class="modal-actions"><button class="btn small primary" id="infoOk">Close</button></div>
       `);
     } else {

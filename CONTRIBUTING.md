@@ -4,25 +4,35 @@ Bug reports, fixes, packaging improvements, and feature PRs are welcome.
 
 ## Setup
 
-Install **Bun**, **Rust** (`clippy`, `rustfmt`), and Tauri v2 system libraries (or just enter `nix-shell` on NixOS/Nix).
+Install **Bun**, **Rust** (`clippy`, `rustfmt`), and Tauri v2 system libraries (or use `nix-shell` on NixOS/Nix). Note that the Rust binary embeds `../dist`, so the frontend must be built before running or packaging Rust directly.
 
 ```bash
-bun install
+bun install --frozen-lockfile
 bun run build
-cd src-tauri && cargo run -- --panel
+bun x tauri dev -- --panel
+```
+
+For production bundles (`.deb`, `.rpm`, `.AppImage`, `.dmg`, `.msi`, `.exe`):
+
+```bash
+bun run build
+bun x tauri build
 ```
 
 ## Before Opening a PR
 
-Make sure all CI checks pass locally:
+Make sure all checks pass locally:
 
 ```bash
-bun run typecheck
-bun run build
-cd src-tauri
-cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-cargo test
+nix-shell --run '
+  bun install --frozen-lockfile &&
+  bun run typecheck &&
+  bun run build &&
+  cd src-tauri &&
+  cargo fmt --check &&
+  cargo clippy --all-targets -- -D warnings &&
+  cargo test --locked
+'
 ```
 
 ## Conventions
