@@ -1,12 +1,16 @@
 #![allow(unsafe_code)]
 
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use tauri::{LogicalPosition, LogicalSize, WebviewWindow};
 use windows::core::PCWSTR;
+use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, HWND, NO_ERROR};
 use windows::Win32::System::Registry::{
-    RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegSetValueExW, HKEY, HKEY_CURRENT_USER,
-    KEY_WRITE, REG_SZ,
+    RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegSetValueExW, HKEY, HKEY_CURRENT_USER,
+    KEY_WRITE, REG_OPTION_NON_VOLATILE, REG_SZ,
 };
+use windows::Win32::UI::Shell::ShellExecuteW;
+use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
 use crate::state::cat_window_dims;
 use crate::AppState;
@@ -101,34 +105,100 @@ pub fn active_window_title() -> Option<(String, String)> {
     None
 }
 
-pub fn set_autostart(enable: bool) {
+struct OwnedHkey(HKEY);
+
+impl Drop for OwnedHkey {
+    fn drop(&mut self) {
+        if !self.0.is_invalid() {
+            unsafe {
+                let _ = RegCloseKey(self.0);
+            }
+        }
+    }
+}
+
+pub fn format_autostart_cmd(exe: &Path) -> Result<String, String> {
+    let s = exe.to_string_lossy();
+    if s.is_empty() || s.contains(['"', '\0', '\r', '\n']) {
+        return Err("Executable path contains invalid characters".into());
+    }
+    Ok(format!("\"{s}\""))
+}
+
+pub fn set_autostart(enable: bool) -> Result<(), String> {
     let subkey: Vec<u16> = "Software\\Microsoft\\Windows\\CurrentVersion\\Run\0"
         .encode_utf16()
         .collect();
     let valname: Vec<u16> = "OpenMoka\0".encode_utf16().collect();
     unsafe {
-        let mut hkey = HKEY::default();
-        if RegOpenKeyExW(
+        let mut raw_hkey = HKEY::default();
+        let err = RegCreateKeyExW(
             HKEY_CURRENT_USER,
             PCWSTR(subkey.as_ptr()),
             0,
+            PCWSTR::null(),
+            REG_OPTION_NON_VOLATILE,
             KEY_WRITE,
-            &mut hkey,
-        )
-        .is_ok()
-        {
-            if enable {
-                if let Ok(exe) = std::env::current_exe() {
-                    let s = format!("\"{}\"", exe.to_string_lossy());
-                    let wide: Vec<u16> = s.encode_utf16().chain(std::iter::once(0)).collect();
-                    let bytes =
-                        std::slice::from_raw_parts(wide.as_ptr() as *const u8, wide.len() * 2);
-                    let _ = RegSetValueExW(hkey, PCWSTR(valname.as_ptr()), 0, REG_SZ, Some(bytes));
-                }
-            } else {
-                let _ = RegDeleteValueW(hkey, PCWSTR(valname.as_ptr()));
-            }
-            let _ = RegCloseKey(hkey);
+            None,
+            &mut raw_hkey,
+            None,
+        );
+        if err != NO_ERROR {
+            return Err(format!("RegCreateKeyExW failed with code {}", err.0));
         }
+        let hkey = OwnedHkey(raw_hkey);
+        if enable {
+            let exe = std::env::current_exe()
+                .map_err(|e| format!("Failed resolving executable path: {e}"))?;
+            let cmd = format_autostart_cmd(&exe)?;
+            let wide: Vec<u16> = cmd.encode_utf16().chain(std::iter::once(0)).collect();
+            let bytes = std::slice::from_raw_parts(wide.as_ptr() as *const u8, wide.len() * 2);
+            let err = RegSetValueExW(hkey.0, PCWSTR(valname.as_ptr()), 0, REG_SZ, Some(bytes));
+            if err != NO_ERROR {
+                return Err(format!("RegSetValueExW failed with code {}", err.0));
+            }
+        } else {
+            let err = RegDeleteValueW(hkey.0, PCWSTR(valname.as_ptr()));
+            if err != NO_ERROR && err != ERROR_FILE_NOT_FOUND {
+                return Err(format!("RegDeleteValueW failed with code {}", err.0));
+            }
+        }
+    }
+    Ok(())
+}
+
+pub fn open_external_url(url: &str) -> Result<(), String> {
+    let wide_op: Vec<u16> = "open\0".encode_utf16().collect();
+    let wide_url: Vec<u16> = url.encode_utf16().chain(std::iter::once(0)).collect();
+    let res = unsafe {
+        ShellExecuteW(
+            HWND::default(),
+            PCWSTR(wide_op.as_ptr()),
+            PCWSTR(wide_url.as_ptr()),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    if (res.0 as usize) <= 32 {
+        return Err(format!("ShellExecuteW failed with code {}", res.0 as usize));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod autostart_tests {
+    use super::*;
+
+    #[test]
+    fn windows_autostart_quotes_path() {
+        let cmd =
+            format_autostart_cmd(Path::new(r"C:\Program Files\OpenMoka\openmoka.exe")).unwrap();
+        assert_eq!(cmd, r#""C:\Program Files\OpenMoka\openmoka.exe""#);
+    }
+
+    #[test]
+    fn windows_autostart_rejects_embedded_quotes() {
+        assert!(format_autostart_cmd(Path::new("bad\"path.exe")).is_err());
     }
 }

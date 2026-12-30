@@ -711,22 +711,90 @@ fn sway_find_focused_fullscreen(node: &serde_json::Value) -> bool {
     false
 }
 
-pub fn set_autostart(enable: bool) {
-    let dir = dirs::config_dir()
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join("autostart");
+fn resolve_xdg_config_dir() -> Result<PathBuf, String> {
+    if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME") {
+        if !xdg.is_empty() {
+            return Ok(PathBuf::from(xdg));
+        }
+    }
+    if let Some(home) = std::env::var_os("HOME") {
+        if !home.is_empty() {
+            return Ok(PathBuf::from(home).join(".config"));
+        }
+    }
+    dirs::config_dir().ok_or_else(|| "Unable to determine XDG config directory".to_string())
+}
+
+fn escape_desktop_exec_arg(arg: &str) -> Result<String, String> {
+    if arg.is_empty() || arg.bytes().any(|b| b == 0 || b == b'\n' || b == b'\r') {
+        return Err("Executable path contains invalid control characters".into());
+    }
+    let mut out = String::with_capacity(arg.len() + 4);
+    out.push('"');
+    for ch in arg.chars() {
+        match ch {
+            '\\' | '"' | '`' | '$' => {
+                out.push('\\');
+                out.push(ch);
+            }
+            '%' => out.push_str("%%"),
+            _ => out.push(ch),
+        }
+    }
+    out.push('"');
+    Ok(out)
+}
+
+pub fn format_desktop_entry(exe: &str) -> Result<String, String> {
+    let quoted_exec = escape_desktop_exec_arg(exe)?;
+    Ok(format!(
+        "[Desktop Entry]\nType=Application\nName=OpenMoka\nExec={quoted_exec}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
+    ))
+}
+
+pub fn set_autostart(enable: bool) -> Result<(), String> {
+    let dir = resolve_xdg_config_dir()?.join("autostart");
     let file = dir.join("openmoka.desktop");
     if enable {
-        let _ = fs::create_dir_all(&dir);
+        fs::create_dir_all(&dir).map_err(|e| format!("Failed creating autostart dir: {e}"))?;
         let exe = std::env::current_exe()
-            .map(|p| p.to_string_lossy().to_string())
-            .unwrap_or_else(|_| "openmoka".to_string());
-        let desktop = format!(
-            "[Desktop Entry]\nType=Application\nName=OpenMoka\nExec={}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
-            exe
-        );
-        let _ = fs::write(file, desktop);
+            .map_err(|e| format!("Failed resolving executable path: {e}"))?;
+        let desktop = format_desktop_entry(&exe.to_string_lossy())?;
+        let tmp = dir.join(format!(".openmoka.desktop.tmp.{}", std::process::id()));
+        {
+            use std::io::Write;
+            let mut f = fs::File::create(&tmp)
+                .map_err(|e| format!("Failed creating temp desktop file: {e}"))?;
+            f.write_all(desktop.as_bytes())
+                .and_then(|_| f.sync_all())
+                .map_err(|e| format!("Failed writing desktop entry: {e}"))?;
+        }
+        fs::rename(&tmp, &file).map_err(|e| {
+            let _ = fs::remove_file(&tmp);
+            format!("Failed replacing autostart file: {e}")
+        })?;
+        Ok(())
     } else {
-        let _ = fs::remove_file(file);
+        match fs::remove_file(&file) {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(format!("Failed removing autostart file: {e}")),
+        }
+    }
+}
+
+#[cfg(test)]
+mod autostart_tests {
+    use super::*;
+
+    #[test]
+    fn desktop_entry_quotes_spaces_and_escapes_percent() {
+        let entry = format_desktop_entry("/opt/My Apps/100% openmoka").unwrap();
+        assert!(entry.contains("Exec=\"/opt/My Apps/100%% openmoka\"\n"));
+    }
+
+    #[test]
+    fn desktop_entry_rejects_newlines() {
+        assert!(format_desktop_entry("/usr/bin/openmoka\nBad=true").is_err());
     }
 }

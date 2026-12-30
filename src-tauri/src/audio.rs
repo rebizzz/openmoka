@@ -2,14 +2,50 @@ use rodio::{Decoder, OutputStream, Sink};
 use std::collections::HashMap;
 use std::fs;
 use std::io::Cursor;
+use std::path::Path;
 use std::sync::mpsc::{self, Sender};
 use tauri::AppHandle;
+
+pub const AUDIO_EXTENSIONS: &[&str] = &["wav", "mp3"];
+pub const MAX_CUSTOM_AUDIO_BYTES: u64 = 10 * 1024 * 1024;
 
 pub enum AudioCmd {
     PlayKey {
         preset: String,
         custom: Option<String>,
     },
+}
+
+pub fn validate_custom_audio(path: &Path) -> Result<(), String> {
+    let ext_ok = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| {
+            AUDIO_EXTENSIONS
+                .iter()
+                .any(|allowed| allowed.eq_ignore_ascii_case(e))
+        })
+        .unwrap_or(false);
+    if !ext_ok {
+        return Err("Unsupported audio format; expected WAV or MP3".into());
+    }
+    let meta = fs::metadata(path).map_err(|e| format!("Cannot stat audio file: {e}"))?;
+    if !meta.is_file() {
+        return Err("Selected audio path is not a regular file".into());
+    }
+    if meta.len() == 0 {
+        return Err("Selected audio file is empty".into());
+    }
+    if meta.len() > MAX_CUSTOM_AUDIO_BYTES {
+        return Err(format!(
+            "Audio file exceeds {} MiB limit",
+            MAX_CUSTOM_AUDIO_BYTES / (1024 * 1024)
+        ));
+    }
+    let bytes = fs::read(path).map_err(|e| format!("Cannot read audio file: {e}"))?;
+    Decoder::new(Cursor::new(bytes))
+        .map(|_| ())
+        .map_err(|e| format!("Cannot decode audio file: {e}"))
 }
 
 macro_rules! embed_pack {
@@ -32,6 +68,7 @@ pub fn spawn_audio_thread(_app: &AppHandle) -> Sender<AudioCmd> {
 
     std::thread::spawn(move || {
         let Ok((_stream, handle)) = OutputStream::try_default() else {
+            eprintln!("[audio] no default audio output device available");
             while rx.recv().is_ok() {}
             return;
         };
@@ -93,4 +130,27 @@ pub fn spawn_audio_thread(_app: &AppHandle) -> Sender<AudioCmd> {
     });
 
     tx
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn audio_extensions_match_supported_decoders() {
+        assert_eq!(AUDIO_EXTENSIONS, &["wav", "mp3"]);
+    }
+
+    #[test]
+    fn validate_custom_audio_rejects_bad_extension_and_invalid_wav() {
+        let bad_ext = std::env::temp_dir().join("openmoka-test.ogg");
+        let err = validate_custom_audio(&bad_ext).unwrap_err();
+        assert!(err.contains("Unsupported audio format"));
+
+        let bad_wav = std::env::temp_dir().join("openmoka-invalid-test.wav");
+        fs::write(&bad_wav, b"not-a-valid-wav").expect("write temp invalid wav");
+        let err = validate_custom_audio(&bad_wav).unwrap_err();
+        let _ = fs::remove_file(&bad_wav);
+        assert!(err.contains("Cannot decode"));
+    }
 }

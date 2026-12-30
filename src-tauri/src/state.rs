@@ -1339,18 +1339,33 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
             let app_c = app.clone();
             let state_c = state.clone();
             std::thread::spawn(move || {
-                if let Some(path) = rfd::FileDialog::new()
-                    .add_filter("Audio", &["wav", "mp3", "ogg", "flac"])
-                    .pick_file()
-                {
-                    let p_str = path.to_string_lossy().to_string();
-                    {
-                        let mut s = state_c.lock().unwrap_or_else(|e| e.into_inner());
-                        s.desktop.kb_sound = "custom".into();
-                        s.desktop.custom_sound_path = Some(p_str);
-                        s.save_store();
+                let (tx, rx) = std::sync::mpsc::sync_channel(1);
+                let dialog_app = app_c.clone();
+                if let Err(err) = dialog_app.run_on_main_thread(move || {
+                    let picked = rfd::FileDialog::new()
+                        .add_filter("Audio", crate::audio::AUDIO_EXTENSIONS)
+                        .pick_file();
+                    let _ = tx.send(picked);
+                }) {
+                    eprintln!("[audio] failed scheduling file picker on main thread: {err}");
+                    return;
+                }
+                if let Ok(Some(path)) = rx.recv() {
+                    match crate::audio::validate_custom_audio(&path) {
+                        Ok(()) => {
+                            let p_str = path.to_string_lossy().to_string();
+                            {
+                                let mut s = state_c.lock().unwrap_or_else(|e| e.into_inner());
+                                s.desktop.kb_sound = "custom".into();
+                                s.desktop.custom_sound_path = Some(p_str);
+                                s.save_store();
+                            }
+                            push_panel_render(&app_c, &state_c);
+                        }
+                        Err(err) => {
+                            eprintln!("[audio] rejected custom sound {}: {err}", path.display());
+                        }
                     }
-                    push_panel_render(&app_c, &state_c);
                 }
             });
         }
@@ -1420,18 +1435,35 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
             push_panel_render(app, state);
         }
         MenuAction::ToggleOpenAtLogin => {
-            let new_val = {
-                let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
-                s.desktop.open_at_login = !s.desktop.open_at_login;
-                s.save_store();
-                s.desktop.open_at_login
+            let target = !state
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .desktop
+                .open_at_login;
+            let res: Result<(), String> = {
+                #[cfg(target_os = "linux")]
+                {
+                    crate::platform_linux::set_autostart(target)
+                }
+                #[cfg(target_os = "windows")]
+                {
+                    crate::platform_win::set_autostart(target)
+                }
+                #[cfg(target_os = "macos")]
+                {
+                    crate::platform_mac::set_autostart(target)
+                }
             };
-            #[cfg(target_os = "linux")]
-            crate::platform_linux::set_autostart(new_val);
-            #[cfg(target_os = "windows")]
-            crate::platform_win::set_autostart(new_val);
-            #[cfg(target_os = "macos")]
-            crate::platform_mac::set_autostart(new_val);
+            match res {
+                Ok(()) => {
+                    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+                    s.desktop.open_at_login = target;
+                    s.save_store();
+                }
+                Err(err) => {
+                    eprintln!("[autostart] failed updating open_at_login={target}: {err}");
+                }
+            }
             push_panel_render(app, state);
         }
         MenuAction::OpenPermissionHelp(kind) => {
@@ -1487,20 +1519,28 @@ pub fn handle_walk_message(app: &AppHandle, _state: &Arc<Mutex<AppState>>, msg: 
     }
 }
 
+fn is_allowed_external_url(url: &str) -> bool {
+    url.starts_with("https://github.com/rebizzz/openmoka")
+        && !url.bytes().any(|b| b.is_ascii_control() || b == b' ')
+}
+
 fn open_url(url: &str) {
+    if !is_allowed_external_url(url) {
+        eprintln!("[open_url] blocked non-allowlisted URL: {url}");
+        return;
+    }
     #[cfg(target_os = "linux")]
-    let _ = std::process::Command::new("xdg-open").arg(url).spawn();
+    if let Err(err) = std::process::Command::new("xdg-open").arg(url).spawn() {
+        eprintln!("[open_url] xdg-open failed: {err}");
+    }
     #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::process::CommandExt;
-        let url = url.replace('"', "%22").replace(['\r', '\n'], "");
-        let _ = std::process::Command::new("cmd")
-            .args(["/C", "start", ""])
-            .raw_arg(format!("\"{url}\""))
-            .spawn();
+    if let Err(err) = crate::platform_win::open_external_url(url) {
+        eprintln!("[open_url] {err}");
     }
     #[cfg(target_os = "macos")]
-    let _ = std::process::Command::new("open").arg(url).spawn();
+    if let Err(err) = std::process::Command::new("open").arg(url).spawn() {
+        eprintln!("[open_url] open failed: {err}");
+    }
 }
 
 #[cfg(test)]

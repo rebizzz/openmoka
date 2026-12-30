@@ -1,9 +1,11 @@
 use std::sync::{Arc, Mutex};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::AppHandle;
+use tauri::{AppHandle, Wry};
 
 use crate::state::{self, AppState, MenuAction};
+
+static TRAY_TOGGLE_ITEM: Mutex<Option<MenuItem<Wry>>> = Mutex::new(None);
 
 pub fn setup_tray(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
     let (
@@ -16,7 +18,7 @@ pub fn setup_tray(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
         Ok(quit_item),
     ) = (
         MenuItem::with_id(app, "open", "Open OpenMoka", true, None::<&str>),
-        MenuItem::with_id(app, "toggle", "Start / Pause", true, None::<&str>),
+        MenuItem::with_id(app, "toggle", "Start", true, None::<&str>),
         MenuItem::with_id(app, "reset", "Reset Timer", true, None::<&str>),
         MenuItem::with_id(app, "skip", "Skip", true, None::<&str>),
         MenuItem::with_id(app, "showcat", "Show / Hide Cat", true, None::<&str>),
@@ -24,6 +26,7 @@ pub fn setup_tray(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
         MenuItem::with_id(app, "quit", "Quit OpenMoka", true, None::<&str>),
     )
     else {
+        eprintln!("[tray] failed creating tray menu items");
         return;
     };
 
@@ -39,8 +42,11 @@ pub fn setup_tray(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
             &quit_item,
         ],
     ) else {
+        eprintln!("[tray] failed creating tray menu");
         return;
     };
+
+    *TRAY_TOGGLE_ITEM.lock().unwrap_or_else(|e| e.into_inner()) = Some(toggle_item);
 
     let state_menu = state.clone();
     let state_click = state.clone();
@@ -72,25 +78,46 @@ pub fn setup_tray(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
         builder = builder.icon(icon.clone());
     }
 
-    let _ = builder.build(app);
+    if let Err(err) = builder.build(app) {
+        eprintln!("[tray] failed building tray icon: {err}");
+    }
 }
 
 pub fn update_tray_title(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
-    let tip = {
+    let (tip, toggle_label) = {
         let s = state.lock().unwrap_or_else(|e| e.into_inner());
         let mode = match s.live.mode.as_str() {
             "short" => "Short break",
             "long" => "Long break",
             _ => "Focus",
         };
-        if s.live.running {
+        let label = if s.live.running {
+            "Pause"
+        } else if s.live.fresh {
+            "Start"
+        } else {
+            "Resume"
+        };
+        let tip = if s.live.running {
             format!("OpenMoka · {} {}", mode, s.live.time)
         } else {
             format!("OpenMoka · {} {} (paused)", mode, s.live.time)
-        }
+        };
+        (tip, label)
     };
+    if let Some(item) = TRAY_TOGGLE_ITEM
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+    {
+        if let Err(err) = item.set_text(toggle_label) {
+            eprintln!("[tray] failed updating toggle label: {err}");
+        }
+    }
     if let Some(tray) = app.tray_by_id("main") {
-        let _ = tray.set_tooltip(Some(&tip));
+        if let Err(err) = tray.set_tooltip(Some(&tip)) {
+            eprintln!("[tray] failed updating tooltip: {err}");
+        }
         #[cfg(target_os = "macos")]
         {
             let title = {
@@ -101,7 +128,9 @@ pub fn update_tray_title(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
                     String::new()
                 }
             };
-            let _ = tray.set_title(Some(&title));
+            if let Err(err) = tray.set_title(Some(&title)) {
+                eprintln!("[tray] failed updating status title: {err}");
+            }
         }
     }
 }
