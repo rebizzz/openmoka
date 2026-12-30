@@ -1,0 +1,50 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { FAQS } from '../data/features';
+import { SITE, url } from '../data/site';
+
+const faqLeft = FAQS.slice(0, 4);
+const faqRight = FAQS.slice(4);
+---
+
+<Layout
+  title="FAQ — OpenMoka"
+  description="Answers about OpenMoka pricing, supported platforms, privacy, Focus Guard, and open-source licensing."
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <span class="kicker">FAQ</span>
+      <h1>Questions, <em>answered plainly.</em></h1>
+      <p>How OpenMoka works, what it touches on your machine, and why it stays free under AGPL-3.0-only.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="faq-grid">
+        <div class="faq-col">
+          {faqLeft.map((item) => (
+            <details open>
+              <summary>{item.q}</summary>
+              <p>{item.a}</p>
+            </details>
+          ))}
+        </div>
+        <div class="faq-col">
+          {faqRight.map((item) => (
+            <details open>
+              <summary>{item.q}</summary>
+              <p>{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+
+      <p class="faq-foot">
+        Need setup steps? Check the <a class="text-link" href={url('/help/')}>help guide</a>,
+        browse <a class="text-link" href={url('/blog/')}>updates</a>, or open an issue on
+        <a class="text-link" href={SITE.issues} target="_blank" rel="noopener noreferrer">GitHub</a>.
+      </p>
+    </div>
+  </section>
+</Layout>

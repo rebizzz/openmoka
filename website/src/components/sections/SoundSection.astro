@@ -1,0 +1,69 @@
+---
+import { SOUNDS, MIXES } from '../../data/sounds';
+import { base } from '../../data/site';
+const catDemo = `${base}/cat-demo/index.html?embed=1`;
+---
+
+  <section class="section sounds" id="sounds">
+    <div class="wrap">
+      <div class="section-head center">
+        <span class="kicker">Ambient sound</span>
+        <h2>Rain, waves and <em>white noise.</em></h2>
+        <p>Mix real ambient recordings with soft noise. Every sound is bundled and plays locally in your browser.</p>
+      </div>
+
+      <div class="sound-panel">
+        <div class="sound-controls">
+          <span class="mini-kicker">Now playing</span>
+          <h3>Tap a sound to listen</h3>
+
+          <p class="sound-label">Mixes</p>
+          <div class="mix-grid">
+            {MIXES.map((mix) => (
+              <button type="button" class="mix-btn" data-mix={mix.id}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" set:html={mix.icon}></svg>
+                <span>{mix.label}</span>
+              </button>
+            ))}
+          </div>
+
+          <p class="sound-label">All sounds</p>
+          <div class="sounds-grid">
+            {SOUNDS.map((sound) => (
+              <button
+                type="button"
+                class="sound-btn"
+                data-sound={sound.id}
+                aria-pressed="false"
+              >
+                <span class="sound-ic"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={sound.icon}></svg></span>
+                <span>{sound.label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div class="sound-bottom">
+            <div class="volume-row">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3l4 3.5V6L7 9.5H4Z"/><path d="M15 9.5a3.5 3.5 0 0 1 0 5M17.5 7a7 7 0 0 1 0 10"/></svg>
+              <input type="range" min="0" max="100" value="65" data-sound-master aria-label="Ambience volume" />
+              <output data-sound-master-out>65%</output>
+            </div>
+            <div class="sound-play">
+              <button type="button" class="button primary" data-sound-toggle>Play ambience</button>
+              <span data-sound-status role="status" aria-live="polite">Pick a sound or a mix</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sound-pet">
+          <iframe
+            class="cat-frame"
+            data-cat-frame="sounds"
+            src={catDemo}
+            title="OpenMoka cat sitting on the desk"
+            loading="lazy"
+          ></iframe>
+        </div>
+      </div>
+    </div>
+  </section>

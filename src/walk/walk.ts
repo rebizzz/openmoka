@@ -42,9 +42,13 @@ function applyVars(vars: string | undefined): void {
   const leg = values.get('--c-leg') || '#141318';
   const paw = values.get('--c-paw') || leg;
   const sheen = values.get('--c-sheen') || 'rgba(255,255,255,.14)';
+  const isLight = /^#(f|e|d)/i.test(leg) || /^#(f|e|d)/i.test(paw);
+  const edge = isLight ? 'rgba(42,36,32,.22)' : 'transparent';
+  $('limbOutline').setAttribute('stroke', edge);
   $('limb').setAttribute('stroke', leg);
   $('limbHi').setAttribute('stroke', sheen);
   $('pawPath').setAttribute('fill', paw);
+  $('pawPath').setAttribute('stroke', edge);
   $('pawToe').setAttribute('stroke', sheen);
   const root = document.documentElement.style;
   for (const [name, value] of values) root.setProperty(name, value);
@@ -101,7 +105,7 @@ function renderArm(shoulder: Point, target: Point, ext: number, bap = 0): void {
   const path = `M${f1(shoulder.x)} ${f1(shoulder.y)} Q${f1(ctrl.x)} ${f1(ctrl.y)} ${f1(tip.x)} ${f1(tip.y)}`;
   const width = 15 * scale;
   $('limbOutline').setAttribute('d', path);
-  $('limbOutline').setAttribute('stroke-width', f1(width + 3.4));
+  $('limbOutline').setAttribute('stroke-width', f1(width + 2.2));
   $('limb').setAttribute('d', path);
   $('limb').setAttribute('stroke-width', f1(width));
   $('limbHi').setAttribute('d', path);
@@ -192,7 +196,7 @@ function startWalk(
         },
         { d: hold, f: () => renderArm(shoulder, target, 1) },
         {
-          d: 0.5,
+          d: 0.68,
           f: (u) => renderArm(shoulder, target, 1 - easeInOutCubic(u)),
           end: () => {
             $('arm').setAttribute('opacity', '0');

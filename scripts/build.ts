@@ -7,10 +7,10 @@ const distDir = join(root, 'dist');
 const publicDir = join(root, 'public');
 
 const HTML_PAGES = ['index.html', 'panel.html', 'walk.html'];
-const PUBLIC_CURSOR_LINK = '<link rel="stylesheet" href="/cursors/style.css">';
+const PUBLIC_CURSOR_LINK = '<link rel="stylesheet" href="./cursors/style.css">';
 
 const stripPublicLink = (html: string): string =>
-  html.replace(/\s*<link\s+rel="stylesheet"\s+href="\/cursors\/style\.css"\s*>/i, '');
+  html.replace(/\s*<link\s+rel="stylesheet"\s+href="\.?\/cursors\/style\.css"\s*>/i, '');
 
 export async function buildFrontend(): Promise<void> {
   await rm(distDir, { recursive: true, force: true });

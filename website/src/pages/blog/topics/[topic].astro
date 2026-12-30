@@ -1,0 +1,51 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { TOPICS } from '../../../data/topics';
+import { url } from '../../../data/site';
+
+export function getStaticPaths() {
+  return TOPICS.map((topic) => ({ params: { topic: topic.slug }, props: { topic } }));
+}
+
+const { topic } = Astro.props;
+---
+
+<Layout
+  title={`${topic.label} guides — OpenMoka`}
+  description={topic.summary}
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <span class="kicker">Guide topic</span>
+      <h1>{topic.label}</h1>
+      <p>{topic.summary}</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <nav class="topic-pills" aria-label="Guide topics">
+        <a class="topic-pill" href={url('/blog/')}>All updates</a>
+        {TOPICS.map((item) => (
+          <a
+            class:list={['topic-pill', { on: item.slug === topic.slug }]}
+            href={url(`/blog/topics/${item.slug}/`)}
+          >
+            {item.label}
+          </a>
+        ))}
+      </nav>
+
+      <div class="blog-grid cols-2">
+        {topic.guides.map((guide) => (
+          <a class="post-card" href={url(guide.href)}>
+            <span class="topic">{topic.label}</span>
+            <h2>{guide.title}</h2>
+            <p>{guide.summary}</p>
+            <small>Open guide</small>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</Layout>

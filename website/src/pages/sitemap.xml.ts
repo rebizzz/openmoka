@@ -1,10 +1,12 @@
 import type { APIRoute } from 'astro';
 import { UPDATES } from '../data/blog';
-
-const ORIGIN = 'https://rebizzz.github.io';
+import { TOPICS } from '../data/topics';
 
 const staticPaths = [
   '/',
+  '/features/',
+  '/download/',
+  '/faq/',
   '/bongo-cat-alternative/',
   '/forest-for-mac-and-windows/',
   '/cat-pomodoro-timer/',
@@ -14,9 +16,14 @@ const staticPaths = [
   '/blog/',
 ];
 
-export const GET: APIRoute = () => {
-  const paths = [...staticPaths, ...UPDATES.map((post) => `/blog/${post.slug}/`)];
-  const urls = paths.map((path) => `  <url><loc>${ORIGIN}${path}</loc></url>`).join('\n');
+export const GET: APIRoute = ({ site }) => {
+  const origin = (site ?? new URL('https://rebizzz.github.io')).origin;
+  const paths = [
+    ...staticPaths,
+    ...TOPICS.map((topic) => `/blog/topics/${topic.slug}/`),
+    ...UPDATES.map((post) => `/blog/${post.slug}/`),
+  ];
+  const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join('\n');
   const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
   return new Response(body, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
 };

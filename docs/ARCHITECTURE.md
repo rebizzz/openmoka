@@ -8,12 +8,12 @@ OpenMoka separates native desktop integration (Rust + Tauri v2) from reactive an
    - Frameless, transparent, always-on-top, skip-taskbar overlay anchored in the corner (or freely draggable).
    - **Click-through (`through`):** `cat.ts` checks `document.elementsFromPoint` / `onCat()` and sends `{ type: 'through', on }` so empty transparent pixels pass pointer events to applications underneath.
    - **Layer split:** `splitLayers()` breaks `#cat` into dedicated SVG layers (`layerTail`, `layerHead`, `layerEyes`, `layerDesk`, `layerKeys`, `layerMouse`, `layerArmL/R`, `layerPawL/R`, `layerNeckwear`, `layerTop`) so GPU transforms animate eyes/limbs without repainting fur textures.
-   - **Modules:** `src/cat/cat-data.ts` holds coats, dialogue lines, and shared types; `src/cat/cat-geometry.ts` holds pure geometry/rough-ink helpers; `src/cat/cat.ts` wires rendering, input reactions, desk clock, sticky note, catnip, and break nap; `src/shared/sprites.ts` holds shared SVG defs/stage builders; `src/cat/ambient.ts` drives procedural and streamed ambient sounds.
+   - **Modules:** `src/cat/cat.ts` wires rendering, input reactions, desk clock, sticky note, catnip, and break nap; `src/cat/data/` holds the model layer (coat palettes `coats.ts`, dialogue `lines.ts`, static keyboard tables `keyboard.ts`, shared types `types.ts`); `src/cat/lib/` holds behavior helpers (`geometry.ts` pure geometry/rough-ink, `layers.ts` SVG layer split/arms, `keyboard.ts` desk keyboard rendering, `audio.ts` sound effects); `src/cat/ambient.ts` drives procedural and streamed ambient sounds; `src/cat/styles/cat.css` holds cat styles; `src/shared/sprites.ts` holds shared SVG defs/stage builders.
 
 2. **`panel` (`src/panel.html` / `src/panel/panel.ts`)**
    - Standard decorated settings/dashboard window, opened via tray icon click, global shortcut `Ctrl+Alt+O`, sticky-note edit button, or `--panel`.
    - Closing hides the window instead of quitting so timers and input hooks continue in the tray.
-   - `src/panel/panel-view.ts` renders typed templates/views, `panel-assets.ts` holds static assets/data, and `panel-types.ts` defines the model. `morph()` incremental DOM patching keeps hovering buttons, scrolling lists, dragging volume sliders, and typing tasks from being interrupted by timer ticks.
+   - `src/panel/panel.ts` is the controller. The model layer lives in `src/panel/data/` (`assets.ts` static options/icons/colors, `types.ts` panel model types, `parse.ts` payload validation/parsing). The view layer lives in `src/panel/view/` (`render.ts` page shell, `context.ts` shared template helpers, `morph.ts` incremental DOM patching, `pages/*.ts` one template module per page). `src/panel/demo/` holds the browser-only fixture and controller used when Tauri is absent, and `src/panel/styles/panel.css` holds panel styles. `morph()` keeps hovering buttons, scrolling lists, dragging volume sliders, and typing tasks from being interrupted by timer ticks.
 
 3. **`walk` (`src/walk.html` / `src/walk/walk.ts`)**
    - Full-screen transparent overlay shown briefly when Focus Guard swats a distracting tab. On Windows it is non-activating (`WS_EX_NOACTIVATE`/`WS_EX_TOOLWINDOW`) so it never steals focus from the browser; clicking still passes through while visible.
@@ -32,7 +32,30 @@ All frontend IPC lives in `src/shared/bridge.ts`, which uses Tauri v2's `@tauri-
 
 ## Frontend Build & Layout
 
-- `src/index.html`, `src/panel.html`, `src/walk.html` are the three entrypoints; `src/cat/`, `src/panel/`, `src/walk/`, and `src/shared/` group feature modules.
+- `src/index.html`, `src/panel.html`, `src/walk.html` are the three entrypoints; `src/cat/`, `src/panel/`, `src/walk/`, and `src/shared/` group feature modules. Each feature keeps its entrypoint at the root, model/static data in `data/`, view/DOM code in `view/` (panel), behavior helpers in `lib/` (cat), and styles in `styles/`. New frontend files should follow the same short role-based names (no repeated feature prefix inside a folder).
+
+```text
+src/
+  index.html / panel.html / walk.html   # WebView entrypoints
+  cat/
+    cat.ts                              # Cat window entry + interactions
+    ambient.ts                          # Ambient audio entry
+    data/                               # Model layer: palettes, dialogue, key tables, types
+    lib/                                # Geometry/layers/keyboard/audio helpers
+    styles/cat.css
+  panel/
+    panel.ts                            # Panel window controller
+    data/                               # Model layer: assets, types, parsers
+    view/
+      render.ts                         # Page shell renderer
+      context.ts                        # Shared view helpers
+      morph.ts                          # Incremental DOM patching
+      pages/                            # One template module per panel page
+    demo/                               # Browser-only fixture + controller
+    styles/panel.css
+  walk/walk.ts                          # Reach-out paw overlay
+  shared/                               # Typed IPC bridge + shared SVG sprites
+```
 - `scripts/build.ts` bundles HTML/TS/CSS with `Bun.build` (minified, split assets under `dist/assets/`) and copies `public/` runtime assets into `dist/`. `scripts/dev.ts` runs a lightweight Bun server on port 1420 and rebuilds on page requests.
 - No Vite dependency or `vite.config.ts`; `bun run typecheck` calls the TypeScript compiler through Bun directly.
 

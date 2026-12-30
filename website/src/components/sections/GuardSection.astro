@@ -1,0 +1,93 @@
+---
+import { FAVS } from '../../data/favs';
+import { base, url } from '../../data/site';
+const catDemo = `${base}/cat-demo/index.html?embed=1`;
+---
+
+  <section class="section guard" id="guard">
+    <div class="wrap swat-wrap">
+      <div class="swat-copy">
+        <span class="kicker">Focus guard</span>
+        <h2>No scrolling. <em>The tab closes.</em></h2>
+        <p>
+          While a focus session runs, OpenMoka checks the site in your active browser tab. If it is on
+          your distraction list, the cat reaches over and closes it. You can pick how much warning you get.
+        </p>
+        <div class="guard-modes" role="group" aria-label="Focus guard mode">
+          <button type="button" data-guard-mode="gentle" aria-pressed="false"><b>Gentle</b><span>Catches your eye and leaves the tab open.</span></button>
+          <button type="button" data-guard-mode="warn" aria-pressed="true"><b>Warn first</b><span>Counts down, then closes the tab.</span></button>
+          <button type="button" data-guard-mode="strict" aria-pressed="false"><b>Strict</b><span>Goes straight for the tab.</span></button>
+        </div>
+        <div class="actions">
+          <a class="button primary" href={url('/cat-pomodoro-timer/')}>More about the timer</a>
+          <a class="button alt" href="#faq">Read the FAQ</a>
+        </div>
+      </div>
+
+      <div class="swat-scene" data-swat data-state="idle">
+        <div class="swat-browser">
+          <div class="swat-tbar">
+            <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+            <div class="pop-tabs" data-swat-tabs role="tablist" aria-label="Demo browser tabs"></div>
+            <button type="button" class="ptab-add" data-swat-newtab aria-label="Open new tab" title="New tab">+</button>
+          </div>
+          <div class="swat-url" data-swat-url>
+            <button type="button" class="url-home" data-swat-home aria-label="Back to Favorites" title="Favorites">⌂</button>
+            <span>‹ ›</span>
+            <span data-swat-url-text>Search or type a site</span>
+          </div>
+          <div class="swat-page">
+            <div data-swat-view="home">
+              <p class="pop-greet">Good evening</p>
+              <small>Favorites</small>
+              <div class="fav-grid">
+                {FAVS.map((fav) => (
+                  <button
+                    type="button"
+                    class="fav"
+                    data-swat-fav={fav.id}
+                    aria-label={`Test Focus Guard on ${fav.label}`}
+                  >
+                    <i style={`--c:${fav.bg};--fg:${fav.fg}`}>
+                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" set:html={fav.icon}></svg>
+                    </i>
+                    {fav.label}
+                  </button>
+                ))}
+              </div>
+              <div class="guard-pill"><span class="paw-dot" aria-hidden="true"></span> Focus guard is <b>on</b></div>
+            </div>
+
+            <div data-swat-view="site" hidden></div>
+          </div>
+        </div>
+
+        <div class="swat-bubble" data-swat-bubble role="status" aria-live="polite">No scrolling.</div>
+        <div class="swat-toast" data-swat-toast role="status" aria-live="polite">Tab closed. Back to focus.</div>
+        <div class="swat-pet">
+          <iframe
+            class="cat-frame"
+            data-cat-frame="guard"
+            src={catDemo}
+            title="OpenMoka cat reaching for a distracting tab"
+            loading="eager"
+          ></iframe>
+        </div>
+
+        <svg class="swat-arm" data-swat-arm viewBox="0 0 620 430" aria-hidden="true">
+          <path class="limb outline" data-swat-arm-outline pathLength="1" d="M 136 314 Q 160 176 300 54" />
+          <path class="limb core" data-swat-arm-core pathLength="1" d="M 136 314 Q 160 176 300 54" />
+          <g data-swat-paw-wrap transform="translate(300 54) rotate(52) scale(1.15)">
+            <g class="paw">
+              <path class="paw-shape" d="M-12 1 C-12 -6,-6 -8.5,0 -8.5 C6 -8.5,12 -6,12 1 C12 5.5,8.5 7.5,5 6.4 C3 8.4,-3 8.4,-5 6.4 C-8.5 7.5,-12 5.5,-12 1Z" />
+              <path class="paw-toe" d="M-5 3.5v2.4 M5 3.5v2.4" />
+            </g>
+          </g>
+        </svg>
+
+        <button type="button" class="swat-trigger" data-swat-trigger>
+          <span>Try Focus Guard</span>
+        </button>
+      </div>
+    </div>
+  </section>

@@ -10,6 +10,10 @@ result-*
 *.log
 PROPOSED_CHANGES.md
 
+# Generated website copies of the root frontend build
+/website/public/cat-demo/
+/website/public/cursors/
+
 # Local-only helpers and personal notes
 /run.sh
 /issues.txt

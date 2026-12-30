@@ -4,7 +4,10 @@
   "version": "1.7.0",
   "private": true,
   "scripts": {
+    "sync-demo": "bun scripts/sync-demo.ts",
+    "predev": "bun scripts/sync-demo.ts",
     "dev": "astro dev",
+    "prebuild": "bun scripts/sync-demo.ts",
     "build": "astro build",
     "preview": "astro preview"
   },

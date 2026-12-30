@@ -1,0 +1,262 @@
+---
+import { FAVS } from '../../data/favs';
+import { base, SITE } from '../../data/site';
+const catDemo = `${base}/cat-demo/index.html?embed=1`;
+const mark = `${base}/assets/mark.webp`;
+
+const makeBrowserIcon = (p: string) => `<svg viewBox="0 0 48 48" aria-hidden="true">
+  <defs>
+    <linearGradient id="${p}brSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cb3ff"/><stop offset=".55" stop-color="#2f7be5"/><stop offset="1" stop-color="#1b54b8"/></linearGradient>
+    <radialGradient id="${p}brSheen" cx="35%" cy="22%" r="60%"><stop offset="0" stop-color="#fff" stop-opacity=".48"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${p}brRing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3ebf5"/></linearGradient>
+  </defs>
+  <rect width="48" height="48" rx="12" fill="url(#${p}brRing)"/>
+  <circle cx="24" cy="24" r="17.5" fill="url(#${p}brSky)"/>
+  <circle cx="24" cy="24" r="17.5" fill="url(#${p}brSheen)"/>
+  <g stroke="#fff" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round">
+    <line x1="24" y1="8.5" x2="24" y2="11"/><line x1="24" y1="37" x2="24" y2="39.5"/>
+    <line x1="8.5" y1="24" x2="11" y2="24"/><line x1="37" y1="24" x2="39.5" y2="24"/>
+  </g>
+  <path d="M24 24L33.5 14.5L26.8 26.8Z" fill="#ef4d38"/>
+  <path d="M24 24L14.5 33.5L21.2 21.2Z" fill="#f7f9fc"/>
+  <circle cx="24" cy="24" r="2.2" fill="#2a2420"/>
+  <circle cx="23.4" cy="23.4" r=".7" fill="#fff" opacity=".8"/>
+</svg>`;
+
+const makeNotesIcon = (p: string) => `<svg viewBox="0 0 48 48" aria-hidden="true">
+  <defs>
+    <linearGradient id="${p}ntHead" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffbf69"/><stop offset="1" stop-color="#e98e3d"/></linearGradient>
+    <linearGradient id="${p}ntBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf8"/><stop offset="1" stop-color="#f7efe0"/></linearGradient>
+  </defs>
+  <rect width="48" height="48" rx="12" fill="#fff"/>
+  <rect x="10" y="9" width="28" height="31" rx="5" fill="#e5d9c6" opacity=".55" transform="translate(0 1.2)"/>
+  <rect x="10" y="8" width="28" height="31" rx="5" fill="url(#${p}ntBody)" stroke="#d9cbb7" stroke-width="1.2"/>
+  <path d="M10 13a5 5 0 0 1 5-5h18a5 5 0 0 1 5 5v4H10z" fill="url(#${p}ntHead)"/>
+  <line x1="12" y1="17" x2="36" y2="17" stroke="#c96f24" stroke-opacity=".35" stroke-width="1" stroke-dasharray="2 2"/>
+  <g stroke="#b7a794" stroke-width="1.8" stroke-linecap="round">
+    <line x1="15" y1="22.5" x2="33" y2="22.5"/>
+    <line x1="15" y1="27.5" x2="33" y2="27.5"/>
+    <line x1="15" y1="32.5" x2="26" y2="32.5"/>
+  </g>
+</svg>`;
+
+const BROWSER_ICON_DESK = makeBrowserIcon('d-');
+const BROWSER_ICON_DOCK = makeBrowserIcon('k-');
+const NOTES_ICON_DESK = makeNotesIcon('d-');
+const NOTES_ICON_DOCK = makeNotesIcon('k-');
+
+const TRASH_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true">
+  <defs>
+    <linearGradient id="trBin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d2d5dc"/><stop offset=".32" stop-color="#f3f5f8"/><stop offset=".7" stop-color="#cfd3da"/><stop offset="1" stop-color="#a8aeb8"/></linearGradient>
+    <linearGradient id="trBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ebeef2"/></linearGradient>
+  </defs>
+  <rect width="48" height="48" rx="12" fill="url(#trBg)"/>
+  <path d="M16.5 16l1.9 20a2.8 2.8 0 0 0 2.8 2.5h5.6a2.8 2.8 0 0 0 2.8-2.5l1.9-20z" fill="url(#trBin)" stroke="#8b929e" stroke-width="1.2"/>
+  <g stroke="#8c93a0" stroke-width="1.4" stroke-linecap="round">
+    <line x1="21.5" y1="20.5" x2="22" y2="33.5"/>
+    <line x1="26.5" y1="20.5" x2="26" y2="33.5"/>
+  </g>
+  <ellipse cx="24" cy="16" rx="9" ry="2.2" fill="#e6e9ef" stroke="#8b929e" stroke-width="1.1"/>
+  <path d="M20.5 14v-1.8a1.5 1.5 0 0 1 1.5-1.5h4a1.5 1.5 0 0 1 1.5 1.5V14" fill="none" stroke="#8b929e" stroke-width="1.6" stroke-linecap="round"/>
+</svg>`;
+---
+
+  <section class="hero" id="top">
+    <div class="wrap hero-inner">
+      <h1>The cat that <em class="squiggle">keeps you focused.</em></h1>
+      <p class="hero-lead">
+        A small desktop cat that types along with you, runs your focus timer, keeps your task
+        note on the desk and closes distracting tabs while a session is on.
+      </p>
+      <div class="hero-actions">
+        <a class="button big" href={SITE.releases} target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3v11.2l3.6-3.6 1.5 1.5L12 17.2l-5.1-5.1 1.5-1.5L12 14.2V3zm-7 15h14v2H5v-2z"/></svg>
+          Download for free
+        </a>
+        <a class="button ghost" href="#coats">Meet the cats</a>
+      </div>
+
+      <div class="desk-window" aria-label="OpenMoka desktop preview">
+        <div class="menubar">
+          <div class="mb-left">
+            <img src={mark} alt="" width="18" height="18" />
+            <b>OpenMoka</b>
+            <span class="mb-menu">File</span>
+            <span class="mb-menu">Edit</span>
+            <span class="mb-menu">View</span>
+            <span class="mb-menu">Window</span>
+            <span class="mb-menu">Help</span>
+          </div>
+          <div class="mb-right">
+            <button type="button" class="mb-mode" data-hero-mode-toggle aria-pressed="false" title="Switch between focus and nap break">
+              Break
+            </button>
+            <button type="button" class="mb-timer" data-hero-focus-toggle aria-pressed="true" title="Toggle focus session">
+              <i aria-hidden="true"></i><b data-hero-clock>25:00</b>
+            </button>
+            <span data-hero-time>8:53 PM</span>
+          </div>
+        </div>
+
+        <div class="desk-scene">
+          <img
+            class="desk-art"
+            src={`${base}/assets/desk-wallpaper.webp`}
+            alt=""
+            width="1600"
+            height="900"
+            decoding="async"
+            fetchpriority="high"
+            aria-hidden="true"
+          />
+
+          <div class="desk-icons" role="group" aria-label="Desktop shortcuts">
+            <button type="button" class="dicon" data-open="panel" aria-expanded="false">
+              <span class="dicon-art app-icon"><img src={mark} alt="" width="42" height="42" /></span>
+              <span>OpenMoka</span>
+            </button>
+            <button type="button" class="dicon" data-open="browser" aria-expanded="false">
+              <span class="dicon-art browser-icon" set:html={BROWSER_ICON_DESK}></span>
+              <span>Browser</span>
+            </button>
+            <button type="button" class="dicon" data-open="notes" aria-expanded="false">
+              <span class="dicon-art notes-icon" set:html={NOTES_ICON_DESK}></span>
+              <span>Notes</span>
+            </button>
+          </div>
+
+          <div class="pop-window pop-panel" data-pop="panel" hidden>
+            <div class="pop-bar">
+              <span class="lights">
+                <button type="button" class="light close" data-pop-close aria-label="Close OpenMoka window"></button>
+                <button type="button" class="light min" data-pop-min aria-label="Minimize OpenMoka window"></button>
+                <button type="button" class="light max" data-pop-max aria-label="Maximize OpenMoka window"></button>
+              </span>
+              <span>OpenMoka</span>
+            </div>
+            <div class="pop-body shot live">
+              <div class="panel-shell" data-panel-shell>
+                <iframe
+                  class="panel-frame"
+                  src={`${base}/cat-demo/panel.html?demo=1`}
+                  title="Live OpenMoka control panel"
+                  loading="eager"
+                ></iframe>
+              </div>
+            </div>
+          </div>
+
+          <div class="pop-window pop-browser" data-pop="browser" hidden>
+            <div class="pop-bar">
+              <span class="lights">
+                <button type="button" class="light close" data-pop-close aria-label="Close browser window"></button>
+                <button type="button" class="light min" data-pop-min aria-label="Minimize browser window"></button>
+                <button type="button" class="light max" data-pop-max aria-label="Maximize browser window"></button>
+              </span>
+              <div class="pop-tabs" data-browser-tabs role="tablist" aria-label="Browser tabs"></div>
+              <button type="button" class="ptab-add" data-browser-newtab aria-label="New tab" title="New tab">+</button>
+            </div>
+            <form class="pop-url" data-browser-form>
+              <button type="button" class="url-home" data-browser-home aria-label="New tab">⌂</button>
+              <input
+                type="text"
+                name="q"
+                data-browser-input
+                placeholder="Search or type a site"
+                autocomplete="off"
+                spellcheck="false"
+                aria-label="Search or type a site"
+              />
+            </form>
+            <div class="pop-page">
+              <div data-browser-view="home">
+                <p class="pop-greet">Good evening</p>
+                <small>Favorites</small>
+                <div class="fav-grid">
+                  {FAVS.map((fav) => (
+                    <button type="button" class="fav" data-fav={fav.id}>
+                      <i style={`--c:${fav.bg};--fg:${fav.fg}`}>
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" set:html={fav.icon}></svg>
+                      </i>
+                      {fav.label}
+                    </button>
+                  ))}
+                </div>
+                <button type="button" class="guard-on" data-guard-toggle aria-pressed="true">
+                  <i aria-hidden="true"></i>
+                  <span>Focus guard is <b data-guard-state>on</b></span>
+                </button>
+              </div>
+              <div data-browser-view="page" hidden></div>
+            </div>
+          </div>
+
+          <div class="pop-window pop-notes" data-pop="notes" hidden>
+            <div class="pop-bar">
+              <span class="lights">
+                <button type="button" class="light close" data-pop-close aria-label="Close notes window"></button>
+                <button type="button" class="light min" data-pop-min aria-label="Minimize notes window"></button>
+                <button type="button" class="light max" data-pop-max aria-label="Maximize notes window"></button>
+              </span>
+              <span>Notes</span>
+            </div>
+            <div class="pop-page note-page">
+              <p class="note-date">Wednesday</p>
+              <h4>Today's plan</h4>
+              <ul class="note-checks">
+                <li class="done">Outline the essay</li>
+                <li>Draft the intro paragraph</li>
+                <li>Read chapter 4</li>
+                <li>Email the study group</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="hero-guard-toast" data-hero-guard-toast role="status" aria-live="polite" hidden>Tab closed. Back to focus.</div>
+          <div class="hero-bubble" data-hero-bubble role="status" aria-live="polite">Ready when you are.</div>
+          <div class="hero-pet">
+            <iframe
+              class="cat-frame"
+              data-cat-frame="hero"
+              src={catDemo}
+              title="Live OpenMoka desktop cat"
+              loading="eager"
+            ></iframe>
+          </div>
+          <svg class="swat-arm hero-arm" data-hero-arm data-state="idle" viewBox="0 0 1000 500" aria-hidden="true">
+            <path class="limb outline" data-hero-arm-outline pathLength="1" d="" />
+            <path class="limb core" data-hero-arm-core pathLength="1" d="" />
+            <g data-hero-paw-wrap transform="translate(0 0)">
+              <g class="paw">
+                <path class="paw-shape" d="M-12 1 C-12 -6,-6 -8.5,0 -8.5 C6 -8.5,12 -6,12 1 C12 5.5,8.5 7.5,5 6.4 C3 8.4,-3 8.4,-5 6.4 C-8.5 7.5,-12 5.5,-12 1Z" />
+                <path class="paw-toe" d="M-5 3.5v2.4 M5 3.5v2.4" />
+              </g>
+            </g>
+          </svg>
+
+          <nav class="desk-dock" aria-label="Dock shortcuts">
+            <button type="button" data-open="browser" aria-label="Open browser preview">
+              <span class="dicon-art browser-icon" set:html={BROWSER_ICON_DOCK}></span>
+            </button>
+            <button type="button" data-open="notes" aria-label="Open notes preview">
+              <span class="dicon-art notes-icon" set:html={NOTES_ICON_DOCK}></span>
+            </button>
+            <button type="button" data-open="panel" aria-label="Open OpenMoka panel preview">
+              <span class="dicon-art app-icon"><img src={mark} alt="" width="42" height="42" /></span>
+            </button>
+            <i class="dock-sep" aria-hidden="true"></i>
+            <button type="button" data-dock-clear aria-label="Close preview windows">
+              <span class="dicon-art trash-icon" set:html={TRASH_ICON}></span>
+            </button>
+          </nav>
+        </div>
+
+        <button type="button" class="type-bar" data-type-toggle aria-pressed="false">
+          <kbd aria-hidden="true">⌨</kbd>
+          <span data-type-label>Click here, then type to play</span>
+        </button>
+      </div>
+
+      <p class="hero-note"><b>Free forever.</b> No account, no telemetry, no license key.</p>
+    </div>
+  </section>

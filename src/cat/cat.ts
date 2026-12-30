@@ -8,14 +8,17 @@ import {
   type CatInput,
 } from '../shared/bridge';
 import {
+  ALIAS,
   COATS,
   LINES,
   type KeyEntry,
   type LogEntry,
   type NipParticle,
   type TodoItem,
-} from './cat-data';
-import { f1, mulberry, ribbon, roughen, roughenOpen, type Pt } from './cat-geometry';
+} from './data';
+import { createCatAudio } from './lib/audio';
+import { anyKey, buildKeyboard, keyLabel } from './lib/keyboard';
+import { applyHandDrawn, ARM_LEN, createBreakTail, splitCatLayers } from './lib/layers';
 
 void (async () => {
   const SVGNS = 'http://www.w3.org/2000/svg';
@@ -26,7 +29,9 @@ void (async () => {
   window.MOKA_SPRITES?.mountCatStage(catEl, lyingEl);
 
   const DESKTOP = IS_DESKTOP;
+  const EMBED = !DESKTOP && new URLSearchParams(location.search).get('embed') === '1';
   if (DESKTOP) document.documentElement.classList.add('desktop');
+  else if (EMBED) document.documentElement.classList.add('embed');
 
   const initialStore = DESKTOP ? await loadStore() : {};
   const store = {
@@ -35,6 +40,7 @@ void (async () => {
         if (DESKTOP) {
           return k in initialStore ? (JSON.parse(initialStore[k]) as T) : d;
         }
+        if (EMBED) return d;
         const v = localStorage.getItem(k);
         return v == null ? d : (JSON.parse(v) as T);
       } catch {
@@ -42,6 +48,7 @@ void (async () => {
       }
     },
     set(k: string, v: unknown) {
+      if (EMBED) return;
       try {
         const j = JSON.stringify(v);
         if (DESKTOP) {
@@ -124,99 +131,8 @@ void (async () => {
   const left = () => (S.running ? S.endAt - Date.now() : S.remaining);
 
   // ---------- audio ----------
-  let ctx: AudioContext | null = null;
-  let purr: { src: AudioBufferSourceNode; lfo: OscillatorNode; out: GainNode } | null = null;
-  function audio(): AudioContext | null {
-    if (!settings.sound) return null;
-    try {
-      if (!ctx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) ctx = new AC();
-      }
-      if (ctx && ctx.state === 'suspended') void ctx.resume();
-    } catch {
-      return null;
-    }
-    return ctx;
-  }
-  function chime() {
-    const a = audio();
-    if (!a) return;
-    [784, 988, 1175].forEach((f, i) => {
-      const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + i * 0.16;
-      o.type = 'sine';
-      o.frequency.value = f;
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.18, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
-      o.connect(g).connect(a.destination);
-      o.start(t);
-      o.stop(t + 1);
-    });
-  }
-  function meow(short: boolean) {
-    const a = audio();
-    if (!a) return;
-    const t = a.currentTime, len = short ? 0.28 : 0.7;
-    const o = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain();
-    o.type = 'sawtooth';
-    o.frequency.setValueAtTime(short ? 620 : 520, t);
-    o.frequency.linearRampToValueAtTime(short ? 820 : 860, t + len * 0.35);
-    o.frequency.linearRampToValueAtTime(short ? 700 : 430, t + len);
-    f.type = 'bandpass';
-    f.Q.value = 2.2;
-    f.frequency.setValueAtTime(900, t);
-    f.frequency.linearRampToValueAtTime(1700, t + len * 0.4);
-    f.frequency.linearRampToValueAtTime(1000, t + len);
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.22, t + 0.05);
-    g.gain.setValueAtTime(0.22, t + len * 0.6);
-    g.gain.exponentialRampToValueAtTime(0.001, t + len);
-    o.connect(f).connect(g).connect(a.destination);
-    o.start(t);
-    o.stop(t + len + 0.05);
-  }
-  function purrStart() {
-    const a = audio();
-    if (!a || purr) return;
-    const buf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const src = a.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
-    const lp = a.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 260;
-    const am = a.createGain();
-    am.gain.value = 0.5;
-    const lfo = a.createOscillator();
-    lfo.frequency.value = 23;
-    const lfoG = a.createGain();
-    lfoG.gain.value = 0.5;
-    lfo.connect(lfoG).connect(am.gain);
-    const out = a.createGain();
-    out.gain.setValueAtTime(0, a.currentTime);
-    out.gain.linearRampToValueAtTime(0.55, a.currentTime + 0.25);
-    src.connect(lp).connect(am).connect(out).connect(a.destination);
-    src.start();
-    lfo.start();
-    purr = { src, lfo, out };
-  }
-  function purrStop() {
-    if (!purr || !ctx) return;
-    const p = purr;
-    purr = null;
-    p.out.gain.cancelScheduledValues(ctx.currentTime);
-    p.out.gain.setValueAtTime(p.out.gain.value, ctx.currentTime);
-    p.out.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.3);
-    setTimeout(() => {
-      try {
-        p.src.stop();
-        p.lfo.stop();
-      } catch {}
-    }, 400);
-  }
-
+  // ---------- audio ----------
+  const { audio, chime, meow, purrStart, purrStop } = createCatAudio(() => settings.sound);
   // ---------- wake lock ----------
   let lock: WakeLockSentinel | null = null;
   async function keepAwake(on: boolean) {
@@ -232,411 +148,12 @@ void (async () => {
   }
 
   // ---------- keyboard model ----------
-  const KB_ROWS: [string, number][][] = [
-    [['Backquote', 1], ['Digit1', 1], ['Digit2', 1], ['Digit3', 1], ['Digit4', 1], ['Digit5', 1], ['Digit6', 1], ['Digit7', 1], ['Digit8', 1], ['Digit9', 1], ['Digit0', 1], ['Minus', 1], ['Equal', 1], ['Backspace', 1.5]],
-    [['Tab', 1.5], ['KeyQ', 1], ['KeyW', 1], ['KeyE', 1], ['KeyR', 1], ['KeyT', 1], ['KeyY', 1], ['KeyU', 1], ['KeyI', 1], ['KeyO', 1], ['KeyP', 1], ['BracketLeft', 1], ['BracketRight', 1], ['Backslash', 1]],
-    [['CapsLock', 1.75], ['KeyA', 1], ['KeyS', 1], ['KeyD', 1], ['KeyF', 1], ['KeyG', 1], ['KeyH', 1], ['KeyJ', 1], ['KeyK', 1], ['KeyL', 1], ['Semicolon', 1], ['Quote', 1], ['Enter', 1.75]],
-    [['ShiftLeft', 2.25], ['KeyZ', 1], ['KeyX', 1], ['KeyC', 1], ['KeyV', 1], ['KeyB', 1], ['KeyN', 1], ['KeyM', 1], ['Comma', 1], ['Period', 1], ['Slash', 1], ['ShiftRight', 2.25]],
-    [['Fn', 1], ['ControlLeft', 1], ['AltLeft', 1], ['MetaLeft', 1.25], ['Space', 5], ['MetaRight', 1.25], ['AltRight', 1], ['ArrowLeft', 1], ['ArrowUp', 1], ['ArrowRight', 1]],
-  ];
-  const ALIAS: Record<string, string> = {
-    ArrowDown: 'ArrowUp', Escape: 'Backquote', Delete: 'Backspace', NumpadEnter: 'Enter', ControlRight: 'ControlLeft', IntlBackslash: 'Backquote',
-    F1: 'Digit1', F2: 'Digit2', F3: 'Digit3', F4: 'Digit4', F5: 'Digit5', F6: 'Digit6', F7: 'Digit7', F8: 'Digit8', F9: 'Digit9', F10: 'Digit0', F11: 'Minus', F12: 'Equal',
-    Numpad0: 'Digit0', Numpad1: 'Digit1', Numpad2: 'Digit2', Numpad3: 'Digit3', Numpad4: 'Digit4', Numpad5: 'Digit5', Numpad6: 'Digit6', Numpad7: 'Digit7', Numpad8: 'Digit8', Numpad9: 'Digit9',
-    NumpadAdd: 'Equal', NumpadSubtract: 'Minus', NumpadMultiply: 'Digit8', NumpadDivide: 'Slash', NumpadDecimal: 'Period', NumpadEqual: 'Equal',
-    Home: 'ArrowLeft', End: 'ArrowRight', PageUp: 'ArrowUp', PageDown: 'ArrowUp', Insert: 'Backspace', IntlYen: 'Backslash', IntlRo: 'Slash',
-  };
-  const ANY_KEYS = ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM'];
-  const anyKey = (c: string) => {
-    let h = 0;
-    for (const ch of String(c)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    return ANY_KEYS[h % ANY_KEYS.length];
-  };
-  const KB = { top: 252, bottom: 296, topL: 70, topR: 248, botL: 62, botR: 256 };
-  const ACCENT = new Set(['Backquote', 'Enter']);
-  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+  // ---------- keyboard model ----------
   const keys: Record<string, KeyEntry> = {};
-  const LABELS: Record<string, string> = {
-    Space: 'space', Enter: 'return', NumpadEnter: 'return', Backspace: 'delete', Delete: 'delete', Tab: 'tab', CapsLock: 'caps',
-    ShiftLeft: 'shift', ShiftRight: 'shift', MetaLeft: '⌘', MetaRight: '⌘', AltLeft: '⌥', AltRight: '⌥', ControlLeft: '⌃', ControlRight: '⌃',
-    Fn: 'fn', Escape: 'esc', Home: 'home', End: 'end', PageUp: 'pg up', PageDown: 'pg dn', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Backquote: '`', Minus: '-', Equal: '=',
-    BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/',
-  };
-  const keyLabel = (c: string) => LABELS[c] || (/^Key\d+$/.test(c) ? '•' : String(c).replace(/^Key|^Digit|^Numpad/, ''));
-
-  (function buildKeyboard() {
-    const r = 6, { top, bottom, topL, topR, botL, botR } = KB;
-    const base = `M${topL + r} ${top} L${topR - r} ${top} Q${topR} ${top} ${topR + 0.6} ${top + r} L${botR - 0.4} ${bottom - r} Q${botR} ${bottom} ${botR - r} ${bottom} L${botL + r} ${bottom} Q${botL} ${bottom} ${botL + 0.4} ${bottom - r} L${topL - 0.6} ${top + r} Q${topL} ${top} ${topL + r} ${top} Z`;
-    $('kbBase')?.setAttribute('d', base);
-    $('kbEdge')?.setAttribute('d', base);
-    $('kbEdge')?.setAttribute('transform', 'translate(0 6)');
-    const g = $('keys');
-    if (!g) return;
-    function keySurface(face: string, leftPos: number, y: number, width: number, height: number) {
-      const el = document.createElementNS(SVGNS, 'rect');
-      for (const [name, value] of Object.entries({ class: face, x: leftPos, y, width, height, rx: 1.5 })) {
-        el.setAttribute(name, String(value));
-      }
-      return el;
-    }
-    KB_ROWS.slice().reverse().forEach((row, ri) => {
-      const y0 = top + 4.5 + ri * 7.6, h = 6.4, yc = y0 + h / 2;
-      const t = (yc - top) / (bottom - top);
-      const L = lerp(topL, botL, t) + 4.5, R = lerp(topR, botR, t) - 4.5;
-      const unit = (R - L) / 14.5;
-      let x = L;
-      for (const [code, w] of row.slice().reverse()) {
-        const kw = w * unit - 1.2;
-        const k = document.createElementNS(SVGNS, 'g');
-        k.dataset.code = code;
-        k.setAttribute('class', ACCENT.has(code) ? 'key accent' : 'key');
-        k.setAttribute('transform', `translate(${x + 0.7} ${y0})`);
-        const wall = keySurface('wall', 0, 0.8, kw, h);
-        const cap = document.createElementNS(SVGNS, 'g');
-        cap.setAttribute('class', 'cap');
-        cap.appendChild(keySurface('top', 0.55, -0.4, kw - 1.1, h - 0.85));
-        const label = keyLabel(code);
-        if (label.length === 1) {
-          const legend = document.createElementNS(SVGNS, 'text');
-          legend.setAttribute('x', String(kw / 2));
-          legend.setAttribute('y', '3.4');
-          legend.setAttribute('transform', `rotate(180 ${kw / 2} 2.4)`);
-          legend.textContent = label;
-          cap.appendChild(legend);
-        }
-        k.append(wall, cap);
-        g.appendChild(k);
-        keys[code] = { x: x + 0.7 + kw / 2, y: yc, el: k, t: 0 };
-        x += w * unit;
-      }
-    });
-  })();
-
-  (function handDrawn() {
-    const cv = document.createElement('canvas');
-    cv.width = cv.height = 160;
-    const g = cv.getContext('2d')!, rnd = mulberry(42);
-    g.lineCap = 'round';
-    for (let i = 0; i < 1200; i++) {
-      const x = rnd() * 160, y = rnd() * 160, len = 3 + rnd() * 6, a = Math.PI / 2 + (rnd() - 0.5) * 0.9, bend = (rnd() - 0.5) * 2;
-      g.strokeStyle = rnd() < 0.35 ? `rgba(255,255,255,${(0.018 + rnd() * 0.035).toFixed(3)})` : `rgba(0,0,0,${(0.06 + rnd() * 0.09).toFixed(3)})`;
-      g.lineWidth = 0.6 + rnd() * 0.7;
-      for (const [ox, oy] of [[0, 0], [160, 0], [-160, 0], [0, 160], [0, -160]]) {
-        g.beginPath();
-        g.moveTo(x + ox, y + oy);
-        g.quadraticCurveTo(x + ox + (Math.cos(a) * len) / 2 + bend, y + oy + (Math.sin(a) * len) / 2, x + ox + Math.cos(a) * len, y + oy + Math.sin(a) * len);
-        g.stroke();
-      }
-    }
-    const pat = document.createElementNS(SVGNS, 'pattern');
-    pat.setAttribute('id', 'furTex');
-    pat.setAttribute('patternUnits', 'userSpaceOnUse');
-    pat.setAttribute('width', '70');
-    pat.setAttribute('height', '70');
-    const img = document.createElementNS(SVGNS, 'image');
-    img.setAttribute('href', cv.toDataURL('image/png'));
-    img.setAttribute('width', '70');
-    img.setAttribute('height', '70');
-    pat.appendChild(img);
-    catEl.querySelector('defs')?.appendChild(pat);
-
-    const line = $('tailLine') as unknown as SVGGeometryElement | null;
-    const tail = $('tailShape');
-    if (line && tail) {
-      const tl = line.getTotalLength(), tp: Pt[] = [];
-      for (let i = 0; i <= 12; i++) {
-        const q = line.getPointAtLength((tl * i) / 12);
-        tp.push({ x: q.x, y: q.y });
-      }
-      tail.setAttribute('d', ribbon(tp, 13, 7));
-      Object.assign(tail.dataset, { amp: '0.5', tufts: 'tail:2', seed: '23' });
-      tail.classList.add('rough');
-    }
-
-    if (lyingEl) {
-      const mkEl = (tag: string, at: Record<string, string | number>) => {
-        const e = document.createElementNS(SVGNS, tag);
-        for (const k in at) e.setAttribute(k, String(at[k]));
-        return e;
-      };
-      const lerpN = (a: number, b: number, f: number) => a + (b - a) * f;
-      const weave = $('napWeave');
-      if (weave) {
-        for (let j = 0; j < 4; j++) {
-          const f = (j + 0.5) / 4;
-          const d = `M${f1(lerpN(30, 52, f))} ${f1(lerpN(186, 258, f))} Q220 ${f1(lerpN(218, 292, f))} ${f1(lerpN(410, 388, f))} ${f1(lerpN(186, 258, f))}`;
-          const off = j % 2 ? 0 : 17;
-          weave.append(
-            mkEl('path', { d, fill: 'none', stroke: '#5E3314', 'stroke-width': 15, 'stroke-dasharray': '22 12', 'stroke-dashoffset': off - 2, 'stroke-linecap': 'round', opacity: 0.55, transform: 'translate(0 2.5)' }),
-            mkEl('path', { d, fill: 'none', stroke: '#C98A4E', 'stroke-width': 13.5, 'stroke-dasharray': '22 12', 'stroke-dashoffset': off, 'stroke-linecap': 'round' }),
-            mkEl('path', { d, fill: 'none', stroke: '#EBBE86', 'stroke-width': 3, 'stroke-dasharray': '14 20', 'stroke-dashoffset': off - 4, 'stroke-linecap': 'round', opacity: 0.8, transform: 'translate(0 -3.6)' })
-          );
-        }
-      }
-      const braid = (gEl: Element | null, d: string, step: number, rx: number, ry: number, fill: string, edge: string) => {
-        if (!gEl) return;
-        const guide = mkEl('path', { d }) as unknown as SVGPathElement;
-        gEl.append(guide);
-        const L = guide.getTotalLength();
-        guide.remove();
-        for (let t = 0; t <= L; t += step) {
-          const q = guide.getPointAtLength(t), q2 = guide.getPointAtLength(Math.min(L, t + 1)), q0 = guide.getPointAtLength(Math.max(0, t - 1));
-          const a = (Math.atan2(q2.y - q0.y, q2.x - q0.x) * 180) / Math.PI + 38;
-          const tr = `translate(${f1(q.x)} ${f1(q.y)}) rotate(${f1(a)})`;
-          gEl.append(
-            mkEl('ellipse', { rx, ry, fill, stroke: edge, 'stroke-width': 1.3, transform: tr }),
-            mkEl('path', { d: `M${f1(-rx * 0.55)} ${f1(-ry * 0.35)} Q0 ${f1(-ry * 0.8)} ${f1(rx * 0.55)} ${f1(-ry * 0.35)}`, fill: 'none', stroke: '#F3D2A2', 'stroke-width': 1.4, 'stroke-linecap': 'round', opacity: 0.75, transform: tr })
-          );
-        }
-      };
-      braid($('napRimBack'), 'M30 186 A190 42 0 0 1 410 186', 9.5, 9, 5.6, '#BE814A', '#6E3F1B');
-      braid($('napRimFront'), 'M30 186 Q 220 220 410 186', 9, 10.5, 6.4, '#D69A5C', '#6E3F1B');
-    }
-
-    const drawn = lyingEl ? [catEl, lyingEl] : [catEl];
-    drawn.forEach((svgNode) => svgNode.querySelectorAll<SVGGeometryElement>('.rough').forEach(roughen));
-    drawn.forEach((svgNode, k) => svgNode.querySelectorAll<SVGGeometryElement>('.rough-open').forEach((el, i) => roughenOpen(el, k ? 0.6 : 0.35, 100 + 50 * k + i)));
-
-    document.querySelectorAll('.tex').forEach((el) => {
-      const t = el.cloneNode(false) as SVGElement;
-      t.removeAttribute('id');
-      t.removeAttribute('class');
-      t.removeAttribute('opacity');
-      t.setAttribute('style', 'fill: url(#furTex); stroke: none');
-      t.setAttribute('pointer-events', 'none');
-      t.classList.add('furClone');
-      el.after(t);
-    });
-
-    const patSrc = pat.outerHTML;
-    const groups = new Map<ParentNode, SVGElement[]>();
-    document.querySelectorAll<SVGElement>('.furClone').forEach((c) => {
-      const k = c.parentNode;
-      if (k) {
-        if (!groups.has(k)) groups.set(k, []);
-        groups.get(k)!.push(c);
-      }
-    });
-    groups.forEach((clones) => {
-      let b: { x: number; y: number; x2: number; y2: number } | null = null;
-      for (const c of clones) {
-        const r = (c as unknown as SVGGraphicsElement).getBBox();
-        b = b
-          ? { x: Math.min(b.x, r.x), y: Math.min(b.y, r.y), x2: Math.max(b.x2, r.x + r.width), y2: Math.max(b.y2, r.y + r.height) }
-          : { x: r.x, y: r.y, x2: r.x + r.width, y2: r.y + r.height };
-      }
-      if (!b || b.x2 - b.x < 1) return;
-      const w = b.x2 - b.x, h = b.y2 - b.y, k = 3;
-      const src = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w * k}" height="${h * k}" viewBox="${b.x} ${b.y} ${w} ${h}"><defs>${patSrc}</defs>${clones.map((c) => c.outerHTML).join('')}</svg>`;
-      const im = new Image();
-      im.onload = () => {
-        const cv2 = document.createElement('canvas');
-        cv2.width = Math.ceil(w * k);
-        cv2.height = Math.ceil(h * k);
-        cv2.getContext('2d')?.drawImage(im, 0, 0, cv2.width, cv2.height);
-        const pic = document.createElementNS(SVGNS, 'image');
-        pic.setAttribute('href', cv2.toDataURL('image/png'));
-        pic.setAttribute('x', String(b!.x));
-        pic.setAttribute('y', String(b!.y));
-        pic.setAttribute('width', String(w));
-        pic.setAttribute('height', String(h));
-        pic.setAttribute('preserveAspectRatio', 'none');
-        pic.setAttribute('pointer-events', 'none');
-        clones[0].before(pic);
-        clones.forEach((c) => c.remove());
-      };
-      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);
-    });
-
-    drawn.forEach((svgNode, k) =>
-      svgNode.querySelectorAll<SVGGeometryElement>('.chalk').forEach((el, i) => {
-        roughenOpen(el, 0.5, 200 + 20 * k + i);
-        const dust = el.cloneNode(false) as SVGElement;
-        dust.removeAttribute('class');
-        dust.setAttribute('stroke-width', k ? '4' : '2.6');
-        dust.setAttribute('opacity', '.18');
-        el.before(dust);
-        el.setAttribute('stroke-width', k ? '2.1' : '1.25');
-        el.setAttribute('stroke-dasharray', '11 1.6 5 1.2');
-        el.setAttribute('opacity', '.9');
-      })
-    );
-
-    drawn.forEach((svgNode) =>
-      svgNode.querySelectorAll<HTMLElement>('.whiskers').forEach((gw) => {
-        for (const spec of (gw.dataset.w || '').split(' ').filter(Boolean)) {
-          const [x1, y1, x2, y2, bend] = spec.split(',').map(Number);
-          const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 + bend, pts: Pt[] = [];
-          for (let i = 0; i <= 6; i++) {
-            const u = i / 6, v = 1 - u;
-            pts.push({ x: v * v * x1 + 2 * v * u * mx + u * u * x2, y: v * v * y1 + 2 * v * u * my + u * u * y2 });
-          }
-          const w = document.createElementNS(SVGNS, 'path');
-          w.setAttribute('d', ribbon(pts, +(gw.dataset.wide || 1.6), 0.2));
-          gw.appendChild(w);
-        }
-      })
-    );
-
-    catEl.querySelectorAll<HTMLElement>('.fibers').forEach((gf, k) => {
-      const cx = +(gf.dataset.cx || 0), cy = +(gf.dataset.cy || 0), r = mulberry(300 + k);
-      let d = '';
-      for (let i = 0; i < 22; i++) {
-        const a = (i / 22) * 6.283 + r() * 0.2, r0 = 5 + r() * 1.5, r1 = 9 + r() * 4;
-        d += `M${f1(cx + Math.cos(a) * r0)} ${f1(cy + Math.sin(a) * r0)} L${f1(cx + Math.cos(a) * r1)} ${f1(cy + Math.sin(a) * r1)} `;
-      }
-      const fp = document.createElementNS(SVGNS, 'path');
-      fp.setAttribute('d', d);
-      gf.appendChild(fp);
-    });
-  })();
-
-  // ---------- break cat animated tail ----------
-  const napTail = (() => {
-    const line = $('napTailLine') as unknown as SVGGeometryElement | null;
-    const shape = $('napTailShape');
-    const fur = $('napTailFur');
-    if (!line || !shape || !fur) return { start() {} };
-    const N = 16, L = line.getTotalLength(), base: Pt[] = [];
-    for (let i = 0; i <= N; i++) {
-      const q = line.getPointAtLength((L * i) / N);
-      base.push({ x: q.x, y: q.y });
-    }
-    const seg: number[] = [], ang: number[] = [];
-    for (let i = 0; i < N; i++) {
-      seg.push(Math.hypot(base[i + 1].x - base[i].x, base[i + 1].y - base[i].y));
-      ang.push(Math.atan2(base[i + 1].y - base[i].y, base[i + 1].x - base[i].x));
-    }
-    const rnd = mulberry(37), jit = Array.from({ length: 2 * (N + 1) }, () => (rnd() - 0.5) * 1.6);
-    const calm = matchMedia('(prefers-reduced-motion: reduce)');
-    let flickAt = 3, raf = 0, lastT = 0;
-    function pose(t: number) {
-      if (t > flickAt + 2) flickAt = t + 3 + Math.random() * 5;
-      const f = t - flickAt, env = f > 0 && f < 1.8 ? Math.sin((Math.PI * f) / 1.8) : 0;
-      const pts: Pt[] = [base[0]];
-      let bend = 0;
-      for (let i = 0; i < N; i++) {
-        const u = (i + 1) / N;
-        bend += 0.03 * Math.sin(t * 1.1 - u * 2.6) * u + env * 0.12 * Math.sin(f * 6.5 - u * 3.2) * u * u;
-        const a = ang[i] + bend, p = pts[i];
-        pts.push({ x: p.x + Math.cos(a) * seg[i], y: p.y + Math.sin(a) * seg[i] });
-      }
-      const d = ribbon(pts, 25, 15, jit);
-      shape!.setAttribute('d', d);
-      fur!.setAttribute('d', d);
-    }
-    function loop(ms: number) {
-      if ($('overlay')?.hidden || document.hidden) {
-        raf = 0;
-        return;
-      }
-      raf = requestAnimationFrame(loop);
-      if (ms - lastT < 33) return;
-      lastT = ms;
-      pose(ms / 1000);
-    }
-    pose(0);
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) napTail.start();
-    });
-    return {
-      start() {
-        if (calm.matches) {
-          pose(0);
-          return;
-        }
-        if (!raf) raf = requestAnimationFrame(loop);
-      },
-    };
-  })();
-
-  const ARM_LEN = 110;
-  // ---------- split SVG layers for cheap per-part compositing ----------
-  (function splitLayers() {
-    const base = catEl;
-    base.classList.add('catLayer');
-    const mk = (id: string) => {
-      const l = document.createElementNS(SVGNS, 'svg');
-      for (const a of ['viewBox', 'overflow']) {
-        const val = base.getAttribute(a);
-        if (val) l.setAttribute(a, val);
-      }
-      l.id = id;
-      l.setAttribute('class', 'catLayer extra');
-      l.setAttribute('aria-hidden', 'true');
-      return l;
-    };
-    const tailL = mk('layerTail'), tailG = document.createElementNS(SVGNS, 'g');
-    tailG.id = 'catGTail';
-    const tailNode = $('tail');
-    if (tailNode) tailG.append(tailNode);
-    tailL.append(tailG);
-    base.before(tailL);
-
-    const keysL = mk('layerKeys'), keyHi = document.createElementNS(SVGNS, 'g');
-    keyHi.id = 'keyHi';
-    keyHi.setAttribute('pointer-events', 'none');
-    keysL.append(keyHi);
-
-    const head = mk('layerHead'), eyes = mk('layerEyes'), desk = mk('layerDesk'), mouse = mk('layerMouse'), top = mk('layerTop');
-    const headG = document.createElementNS(SVGNS, 'g');
-    headG.id = 'catGHead';
-    const headNode = $('head');
-    if (headNode) headG.append(headNode);
-    head.append(headG);
-
-    const eyesG = document.createElementNS(SVGNS, 'g');
-    eyesG.id = 'catGEyes';
-    const openEyes = document.querySelector('#head .eyes-open');
-    if (openEyes) eyesG.append(openEyes);
-    eyesG.insertAdjacentHTML('beforeend', '<g pointer-events="none"><use data-wear="headwear"/><use data-wear="eyewear"/></g>');
-    eyes.append(eyesG);
-
-    const neckwear = mk('layerNeckwear');
-    neckwear.innerHTML = '<g id="neckwearPose" pointer-events="none"><g mask="url(#deskNeckOpening)"><use data-wear="neckwear" transform="translate(0 4)"/></g></g>';
-
-    const kbEl = $('keyboard'), padEl = $('pad'), tomEl = $('tomato'), msEl = $('mouse');
-    if (kbEl && padEl && tomEl) desk.append(kbEl, padEl, tomEl);
-    if (msEl) mouse.append(msEl);
-
-    const limbs: SVGSVGElement[] = [];
-    for (const s of ['L', 'R'] as const) {
-      const arm = mk('layerArm' + s), paw = mk('layerPaw' + s);
-      const ag = document.createElementNS(SVGNS, 'g');
-      ag.setAttribute('transform', 'translate(2 0)');
-      ag.setAttribute('pointer-events', 'none');
-      const pg = document.createElementNS(SVGNS, 'g');
-      pg.setAttribute('transform', 'translate(2 0)');
-      pg.setAttribute('pointer-events', 'none');
-      const straight: Pt[] = [];
-      for (let i = 0; i <= 8; i++) straight.push({ x: 0, y: (ARM_LEN * i) / 8 });
-      const d = ribbon(straight, 28, 16);
-      for (const id of ['arm' + s, 'arm' + s + 't']) {
-        const el = $(id);
-        if (el) {
-          el.setAttribute('d', d);
-          ag.append(el);
-        }
-      }
-      const o = $('arm' + s + 'o');
-      if (o) {
-        o.setAttribute('d', `M-9 ${ARM_LEN * 0.42} Q-8.1 ${ARM_LEN * 0.66} -6.8 ${ARM_LEN * 0.86}`);
-        ag.append(o);
-      }
-      const pw = $('paw' + s);
-      if (pw) {
-        pw.removeAttribute('transform');
-        pg.append(pw);
-      }
-      arm.append(ag);
-      paw.append(pg);
-      limbs.push(arm, paw);
-    }
-    [...base.children].filter((el) => el.matches('#keyPop, #zzz')).forEach((el) => top.append(el));
-    [...base.children].filter((el) => el.matches('g[pointer-events="none"]') && !el.children.length).forEach((el) => el.remove());
-    base.after(head, eyes, desk, keysL, mouse, ...limbs, neckwear, top);
-  })();
-
+  buildKeyboard(keys);
+  applyHandDrawn(catEl, lyingEl);
+  const napTail = createBreakTail();
+  splitCatLayers(catEl);
   // ---------- cat ----------
   const catWrap = $('catWrap')!, bubble = $('bubble')!;
   let bubbleTimer: ReturnType<typeof setTimeout> | null = null, lastActivity = Date.now(), lastYawn = 0, lastLine = 0;
@@ -2762,6 +2279,22 @@ void (async () => {
     catnipStop() {
       nipStop();
     },
+    yawn() {
+      oneShot('yawn', 2200);
+    },
+    sleep(on: boolean) {
+      setCat('sleep', !!on);
+    },
+    napMode(on: boolean) {
+      document.documentElement.classList.toggle('site-nap', !!on);
+      overlay.hidden = !on;
+      if (on) {
+        setCat('sleep', true);
+        napTail.start();
+      } else {
+        setCat('sleep', false);
+      }
+    },
     click(btn: number) {
       catClick(btn);
       wake();
@@ -2999,3 +2532,4 @@ void (async () => {
   scheduleTwitch();
   syncWalkKitSoon();
 })();
+

@@ -1,0 +1,113 @@
+---
+import { COATS } from '../../data/coats';
+import { DRESS_TABS } from '../../data/dress';
+import { ACC_SVG } from '../../data/accessories';
+import { base } from '../../data/site';
+const catDemo = `${base}/cat-demo/index.html?embed=1`;
+const coatBase = `${base}/assets/coats/`;
+const initial = COATS.find((coat) => coat.id === 'black') ?? COATS[0];
+const isPressed = (slot: string, value: string): boolean => {
+  if (slot === 'headwear') return value === 'crown';
+  if (slot === 'eyewear') return value === 'glasses';
+  if (slot === 'neckwear') return false;
+  return value === 'classic';
+};
+---
+
+  <section class="section coats" id="coats">
+    <div class="wrap">
+      <div class="section-head center">
+        <span class="kicker">Coats &amp; wardrobe</span>
+        <h2><span class="h1a">Ten coats.</span> <em>One very good cat.</em></h2>
+        <p>Pick a coat, then dress your cat up. Hats, glasses, neckwear, keyboards, mice and clocks all work on the live cat below.</p>
+      </div>
+
+      <div class="coatstage">
+        <div class="cstage" data-coat-stage>
+          <iframe
+            class="cat-frame coat-frame"
+            data-cat-frame="coat"
+            src={catDemo}
+            title="Live cat preview with selected coat and accessories"
+            loading="lazy"
+          ></iframe>
+        </div>
+        <div class="cinfo">
+          <p class="cname" data-coat-name>{initial.name}</p>
+          <p class="cline" data-coat-blurb>{initial.blurb}</p>
+
+          <div class="coatgrid" role="group" aria-label="Choose a coat">
+            {COATS.map((coat) => (
+              <button
+                type="button"
+                class="coatcard"
+                data-coat={coat.id}
+                data-name={coat.name}
+                data-blurb={coat.blurb}
+                aria-pressed={coat.id === 'black' ? 'true' : 'false'}
+                aria-label={`${coat.name} coat`}
+              >
+                <img src={`${coatBase}${coat.image}`} alt="" width="70" height="70" loading="lazy" />
+              </button>
+            ))}
+          </div>
+
+          <div class="dress">
+            <div class="dtabs" role="tablist" aria-label="Wardrobe and desk styles">
+              {DRESS_TABS.map((tab, index) => (
+                <button
+                  type="button"
+                  role="tab"
+                  class:list={['dtab', { on: index === 0 }]}
+                  data-dress-tab={tab.id}
+                  aria-selected={index === 0 ? 'true' : 'false'}
+                  aria-controls={`dress-${tab.id}`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            {DRESS_TABS.map((tab, index) => (
+              <div
+                class="dpanel"
+                id={`dress-${tab.id}`}
+                data-dress-panel={tab.id}
+                role="tabpanel"
+                hidden={index !== 0}
+              >
+                <div class="dgrid">
+                  {tab.items.map((item) => (
+                    <button
+                      type="button"
+                      class="dtile"
+                      data-dress-item
+                      data-slot={tab.id}
+                      data-value={item.value}
+                      aria-pressed={isPressed(tab.id, item.value) ? 'true' : 'false'}
+                    >
+                      {item.swatch ? (
+                        <span
+                          class={`swatch swatch-${tab.id}`}
+                          style={`--a:${item.swatch[0]};--b:${item.swatch[1]};--c:${item.swatch[2]}`}
+                          aria-hidden="true"
+                        ></span>
+                      ) : (
+                        <svg
+                          class="acc-ic"
+                          viewBox={ACC_SVG[item.value]?.vb ?? '0 0 100 100'}
+                          aria-hidden="true"
+                          set:html={ACC_SVG[item.value]?.markup ?? ''}
+                        ></svg>
+                      )}
+                      <span>{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <p class="dress-hint">Click a chosen item again to take it off.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>

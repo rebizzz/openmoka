@@ -15,12 +15,12 @@ export const UPDATES: Update[] = [
     version: '1.7.0',
     date: '2026-12-30',
     description:
-      'New website, live cat demo, a faster Bun frontend build, restored cat art from the original release, and a Focus Guard overlay that actually shows up.',
+      'New website, live cat demo, faster Bun frontend build, refreshed cat artwork, and a Focus Guard overlay that stays visible through the swat.',
     changes: [
       'The hand overlay now waits for the window to be visible before starting the reach animation, so the tab only closes after the paw actually extends.',
       'The reach arm and paw take their colors from the selected cat coat instead of falling back to black.',
       'Fixed the walk message echo that could make the overlay hide itself during a swat.',
-      'Cat rig, coats and walk overlay art are back to the original release art.',
+      'Refreshed cat rig, coats, and walk overlay artwork.',
       'Frontend moved into feature folders under src/cat, src/panel, src/walk and src/shared.',
       'Frontend builds with Bun instead of Vite.',
       'New installer sidebar and header bitmaps at 2x resolution.',
@@ -28,7 +28,7 @@ export const UPDATES: Update[] = [
       'New website with interactive demo, release notes and download links.',
     ],
     paragraphs: [
-      'OpenMoka 1.7.0 is the biggest cleanup since the first public release. The app is still free, local-only and AGPL-3.0-only, but the desktop cat now matches the original artwork and the Focus Guard flow works properly on Linux and Windows.',
+      'OpenMoka 1.7.0 is the biggest cleanup since the first public release. The app is free, local-only, and AGPL-3.0-only, with updated cat artwork and a smoother Focus Guard flow across Linux and Windows.',
       'The website source lives in website/ next to the app, so screenshots, downloads and release notes stay in sync. It is built with Astro and deploys from its own GitHub Actions workflow.',
     ],
   },
@@ -110,14 +110,14 @@ export const UPDATES: Update[] = [
     description:
       'First public OpenMoka release under AGPL-3.0-only with Linux, Windows and macOS packages.',
     changes: [
-      'Renamed the app to OpenMoka with org.openmoka.app bundle IDs.',
+      'Renamed and packaged the app as OpenMoka with org.openmoka.app bundle IDs.',
       'AGPL-3.0-only license with no external license gates or telemetry.',
       'Linux .deb, .rpm, tarball and AppImage builds.',
       'Windows MSI and NSIS installers.',
       'macOS DMG and app bundle.',
     ],
     paragraphs: [
-      'OpenMoka started as a free rework of the original desktop cat idea. Version 1.6.2 was the first release published under the new name, with Linux, Windows and macOS builds attached to GitHub Releases.',
+      'OpenMoka is a free, open-source desktop focus companion built with Rust, Tauri, and TypeScript. Version 1.6.2 was the first public release with Linux, Windows, and macOS builds attached to GitHub Releases.',
     ],
   },
 ];

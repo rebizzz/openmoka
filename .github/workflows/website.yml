@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - 'website/**'
+      - 'src/**'
+      - 'public/**'
+      - 'scripts/build.ts'
       - '.github/workflows/website.yml'
   workflow_dispatch:
 
@@ -20,17 +23,20 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: website
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.4.5'
-      - name: Install dependencies
+      - name: Install root frontend dependencies
+        run: bun install --frozen-lockfile
+      - name: Build root cat/panel demo bundle
+        run: bun run build
+      - name: Install website dependencies
+        working-directory: website
         run: bun install --frozen-lockfile
       - name: Build Astro site
+        working-directory: website
         run: bun run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

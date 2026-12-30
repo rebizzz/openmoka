@@ -28,26 +28,27 @@ import { SITE, url } from '../data/site';
       </p>
 
       <h2>Forest or OpenMoka?</h2>
-      <div style="overflow-x:auto;margin:22px 0">
-        <table style="width:100%;border-collapse:collapse;font-size:15px">
+      <div class="table-wrap">
+        <table class="compare-table">
+          <caption class="sr-only">Feature comparison between Forest and OpenMoka</caption>
           <thead>
-            <tr style="text-align:left;border-bottom:2px solid var(--line)">
-              <th style="padding:10px 8px"></th>
-              <th style="padding:10px 8px">Forest</th>
-              <th style="padding:10px 8px">OpenMoka</th>
+            <tr>
+              <th scope="col"><span class="sr-only">Feature</span></th>
+              <th scope="col">Forest</th>
+              <th scope="col">OpenMoka</th>
             </tr>
           </thead>
           <tbody>
-            <tr style="border-bottom:1px solid var(--line)"><td style="padding:10px 8px;font-weight:700">Made for</td><td style="padding:10px 8px">iPhone, iPad and Android</td><td style="padding:10px 8px">Linux, Windows and macOS</td></tr>
-            <tr style="border-bottom:1px solid var(--line)"><td style="padding:10px 8px;font-weight:700">While you focus</td><td style="padding:10px 8px">A tree grows</td><td style="padding:10px 8px">A cat types with you</td></tr>
-            <tr style="border-bottom:1px solid var(--line)"><td style="padding:10px 8px;font-weight:700">If you get distracted</td><td style="padding:10px 8px">Your tree dies</td><td style="padding:10px 8px">It closes the tab (optional)</td></tr>
-            <tr style="border-bottom:1px solid var(--line)"><td style="padding:10px 8px;font-weight:700">Computer support</td><td style="padding:10px 8px">Chrome and Firefox extension</td><td style="padding:10px 8px">Native desktop app</td></tr>
-            <tr style="border-bottom:1px solid var(--line)"><td style="padding:10px 8px;font-weight:700">Blocks phone apps</td><td style="padding:10px 8px">Yes</td><td style="padding:10px 8px">No</td></tr>
-            <tr><td style="padding:10px 8px;font-weight:700">Cost</td><td style="padding:10px 8px">Free with an optional subscription</td><td style="padding:10px 8px">Free, AGPL-3.0-only</td></tr>
+            <tr><th scope="row">Made for</th><td>iPhone, iPad and Android</td><td>Linux, Windows and macOS</td></tr>
+            <tr><th scope="row">While you focus</th><td>A tree grows</td><td>A cat types with you</td></tr>
+            <tr><th scope="row">If you get distracted</th><td>Your tree dies</td><td>It closes the tab (optional)</td></tr>
+            <tr><th scope="row">Computer support</th><td>Chrome and Firefox extension</td><td>Native desktop app</td></tr>
+            <tr><th scope="row">Blocks phone apps</th><td>Yes</td><td>No</td></tr>
+            <tr><th scope="row">Cost</th><td>Free with an optional subscription</td><td>Free, AGPL-3.0-only</td></tr>
           </tbody>
         </table>
       </div>
-      <p style="font-size:13px;color:var(--muted)">Forest details are from its public website and FAQ. OpenMoka is an independent project and is not affiliated with Forest.</p>
+      <p class="table-note">Forest details are from its public website and FAQ. OpenMoka is an independent project and is not affiliated with Forest.</p>
 
       <h2>What you get with OpenMoka</h2>
       <ul>

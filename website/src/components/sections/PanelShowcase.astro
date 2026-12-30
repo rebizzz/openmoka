@@ -1,0 +1,95 @@
+---
+import { base } from '../../data/site';
+---
+
+  <section class="section features" id="features">
+    <div class="wrap">
+      <div class="section-head center">
+        <span class="kicker">Inside the app</span>
+        <h2>Everything you need <em>on one desk.</em></h2>
+        <p>No extra dashboard to check. The timer, task note, to-dos and presets live in one panel next to the cat.</p>
+      </div>
+
+      <div class="panel-showcase">
+        <div class="shot-window">
+          <div class="shot-bar">
+            <span class="lights" aria-hidden="true"><i class="light close"></i><i class="light min"></i><i class="light max"></i></span>
+            <span>OpenMoka</span>
+          </div>
+          <div class="shot-body panel-shell" data-panel-shell>
+            <iframe
+              class="panel-frame"
+              data-showcase-panel-frame
+              src={`${base}/cat-demo/panel.html?demo=1&page=timer`}
+              title="Live OpenMoka panel — click the sidebar to switch pages"
+              loading="lazy"
+            ></iframe>
+          </div>
+        </div>
+        <div class="feature-copy">
+          <span class="kicker">Live panel</span>
+          <h3>One panel for the whole session.</h3>
+          <p>This is the real panel, running live. Jump straight to a tab below or click around inside.</p>
+          <div class="panel-jumps" role="group" aria-label="Jump to panel page">
+            <button type="button" data-panel-jump="timer" aria-pressed="true">Timer</button>
+            <button type="button" data-panel-jump="stats" aria-pressed="false">Stats</button>
+            <button type="button" data-panel-jump="cat" aria-pressed="false">Cat</button>
+            <button type="button" data-panel-jump="sound" aria-pressed="false">Sounds</button>
+            <button type="button" data-panel-jump="guard" aria-pressed="false">Guard</button>
+            <button type="button" data-panel-jump="settings" aria-pressed="false">Settings</button>
+          </div>
+          <ul class="feature-list">
+            <li>
+              <i style="--dot:#ff8a3d"></i>
+              <div><b>Focus timer</b><span>Click the clock to start or pause. Change focus, short break and long break lengths whenever you like.</span></div>
+            </li>
+            <li>
+              <i style="--dot:#f0679a"></i>
+              <div><b>Task note &amp; to-dos</b><span>Write what you are working on and keep a short list under it. Tick something off and the next task moves up.</span></div>
+            </li>
+            <li>
+              <i style="--dot:#f5b324"></i>
+              <div><b>Ready-made presets</b><span>Start from Classic, Deep work or Flow, or set your own rhythm and save it.</span></div>
+            </li>
+            <li>
+              <i style="--dot:#34b36b"></i>
+              <div><b>Stats on your machine</b><span>Sessions, focus minutes and streaks stay in a local file. Nothing is uploaded.</span></div>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="feature-cards">
+        <article class="feature-card note-card">
+          <div class="note-scene" aria-hidden="true">
+            <img class="note-cat" src={`${base}/assets/cat.webp`} alt="" width="642" height="589" loading="lazy" />
+            <div class="sticky-demo">
+              <small>Working on</small>
+              <span>Draft the methods section</span>
+            </div>
+          </div>
+          <div class="feature-card-copy">
+            <h3>Your task stays by the cat.</h3>
+            <p>A little sticky note shows what you are working on while the timer runs. Pick a color and style in the panel, or mark it done when you finish.</p>
+          </div>
+        </article>
+
+        <article class="feature-card list-card">
+          <div class="feature-card-copy">
+            <h3>Also on the desk.</h3>
+            <p>Small things that make a long session easier.</p>
+          </div>
+          <ul class="check-grid">
+            <li>Typing cat with key sounds</li>
+            <li>Full-screen nap breaks</li>
+            <li>Rain, waves and white noise</li>
+            <li>Focus Guard tab swats</li>
+            <li>Ten coats and a wardrobe</li>
+            <li>Keyboard, mouse and clock styles</li>
+            <li>Gentle, Warn first or Strict guard</li>
+            <li>Local settings you own</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>

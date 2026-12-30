@@ -19,11 +19,12 @@ export function url(path = ''): string {
 
 export const paths = {
   home: '/',
-  features: '/#features',
+  features: '/features/',
+  download: '/download/',
   guard: '/#guard',
   sounds: '/#sounds',
   free: '/#free',
-  faq: '/#faq',
+  faq: '/faq/',
   blog: '/blog/',
   help: '/help/',
   privacy: '/privacy/',

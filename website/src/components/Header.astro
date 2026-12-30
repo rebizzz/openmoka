@@ -1,5 +1,18 @@
 ---
 import { base, SITE, url } from '../data/site';
+
+const navLinks = [
+  { label: 'Coats', href: url('/#coats'), match: '/#coats' },
+  { label: 'Features', href: url('/features/'), match: '/features/' },
+  { label: 'Focus guard', href: url('/#guard'), match: '/#guard' },
+  { label: 'Sounds', href: url('/#sounds'), match: '/#sounds' },
+  { label: 'FAQ', href: url('/faq/'), match: '/faq/' },
+  { label: 'Updates', href: url('/blog/'), match: '/blog/' },
+  { label: 'Help', href: url('/help/'), match: '/help/' },
+];
+
+const pathname = Astro.url.pathname.replace(/\/?$/, '/');
+const isCurrent = (match: string): boolean => !match.includes('#') && pathname === match;
 ---
 
 <header class="site-header">
@@ -9,17 +22,24 @@ import { base, SITE, url } from '../data/site';
       {SITE.name}
     </a>
     <nav class="nav" aria-label="Main navigation">
-      <a href={url('/#coats')}>Coats</a>
-      <a href={url('/#features')}>Features</a>
-      <a href={url('/#guard')}>Focus guard</a>
-      <a href={url('/#sounds')}>Sounds</a>
-      <a href={url('/#free')}>Free</a>
-      <a href={url('/#faq')}>FAQ</a>
-      <a href={url('/blog/')}>Updates</a>
-      <a href={url('/help/')}>Help</a>
+      {navLinks.map((link) => (
+        <a href={link.href} aria-current={isCurrent(link.match) ? 'page' : undefined}>
+          {link.label}
+        </a>
+      ))}
     </nav>
-    <a class="mini" href={SITE.releases} target="_blank" rel="noopener noreferrer">
-      Download free
-    </a>
+    <div class="hdr-right">
+      <a class="mini" href={url('/download/')}>Download free</a>
+      <details class="mob-menu">
+        <summary aria-label="Open menu">☰</summary>
+        <nav class="mob-drawer" aria-label="Mobile navigation">
+          {navLinks.map((link) => (
+            <a href={link.href} aria-current={isCurrent(link.match) ? 'page' : undefined}>
+              {link.label}
+            </a>
+          ))}
+        </nav>
+      </details>
+    </div>
   </div>
 </header>

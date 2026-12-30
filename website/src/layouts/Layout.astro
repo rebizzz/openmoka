@@ -57,8 +57,9 @@ const ogImage = new URL(`${base}${image}`, Astro.site).toString();
     })} />
   </head>
   <body>
+    <a class="skip-link" href="#main">Skip to content</a>
     <Header />
-    <main>
+    <main id="main">
       <slot />
     </main>
     <Footer />

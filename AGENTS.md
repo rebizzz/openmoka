@@ -11,9 +11,11 @@ Notes for humans and coding agents working in this repo.
 
 Key modules:
 - `src/shared/bridge.ts`, `src/shared/sprites.ts` — Typed Tauri v2 IPC (`invoke`, `listen`, `@tauri-apps/api`) and shared SVG defs/cat-stage builders. No `__TAURI_INTERNALS__` access, no `window.webkit` shim.
-- `src/cat/cat.ts`, `cat-data.ts`, `cat-geometry.ts`, `cat.css`, `ambient.ts` — Cat SVG split-layer renderer, coats/dialogue data, pure geometry helpers, ribbon arms, keyboard/mouse/clock interaction, `catnip` sequence, break nap overlay, sticky note, and ambient audio.
-- `src/panel/panel.ts`, `panel-view.ts`, `panel-assets.ts`, `panel-types.ts`, `panel.css` — Control panel controller, DOM-morphing renderer, typed templates/assets, and non-destructive `morph()` patching so live updates don't drop clicks or disrupt inputs.
+- `src/cat/` — Cat window. Entry `cat.ts` + `ambient.ts`; model/data tables live in `data/` (`coats.ts`, `lines.ts`, `keyboard.ts`, `types.ts`); behavior/render helpers live in `lib/` (`audio.ts`, `geometry.ts`, `keyboard.ts`, `layers.ts`); styles in `styles/cat.css`.
+- `src/panel/` — Control panel window. Entry `panel.ts`; model/data in `data/` (`assets.ts`, `types.ts`, `parse.ts`); HTML renderer, view context, DOM `morph()` and per-page templates in `view/` (`render.ts`, `context.ts`, `morph.ts`, `pages/*.ts`); browser demo fixture/controller in `demo/`; styles in `styles/panel.css`.
 - `src/walk/walk.ts` — Fullscreen transparent reach-out paw overlay (`src/walk.html`) driven by typed `walk-command` events.
+
+Frontend layout convention: keep window entrypoints at the feature root, put model/static data in `data/`, view/template/DOM code in `view/`, and behavior helpers in `lib/`. Name files for their role inside the folder (no redundant `cat-`/`panel-` prefix). When moving frontend files, update imports and the `<link>`/`<script>` tags in `src/*.html`.
 - `src-tauri/src/platform/{linux,windows,macos}/` — Layer-shell/drag/toplevel queries, Win32 FFI + fullscreen/overlay handling, macOS accessibility/fullscreen, autostart.
 - `src-tauri/src/guard/` & `src-tauri/src/input/` — Global input monitoring, batched input events, Focus Guard detection/matching/swat/verified tab closing.
 - `src-tauri/src/ipc/` — Typed message contracts (`PcMessage`, `PanelMessage`, `WalkMessage`) and typed outbound events (`CatCommand`, `CatInput`, `PanelCommand`, `WalkCommand`).

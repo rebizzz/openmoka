@@ -33,5 +33,8 @@ interface Window {
     nono: () => void;
     swatAim: (dx: number, dy: number) => void;
     walkKit: () => import('./shared/bridge').WalkKit;
+    yawn: () => void;
+    sleep: (on: boolean) => void;
+    napMode: (on: boolean) => void;
   };
 }

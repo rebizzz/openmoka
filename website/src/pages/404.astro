@@ -1,0 +1,22 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { url } from '../data/site';
+---
+
+<Layout
+  title="Page not found — OpenMoka"
+  description="That page wandered off the desk. Head back to OpenMoka."
+  noindex={true}
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <span class="kicker">404</span>
+      <h1>That page knocked itself <em>off the desk.</em></h1>
+      <p>The link may have moved or been mistyped. Everything else is still right where you left it.</p>
+      <div class="actions">
+        <a class="button primary" href={url('/')}>Back to home</a>
+        <a class="button alt" href={url('/help/')}>Install &amp; help</a>
+      </div>
+    </div>
+  </section>
+</Layout>

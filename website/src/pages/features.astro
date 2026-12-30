@@ -1,0 +1,48 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { FEATURES } from '../data/features';
+import { SITE, url } from '../data/site';
+---
+
+<Layout
+  title="Features — OpenMoka"
+  description="Explore every feature in OpenMoka: Pomodoro desk clock, typing cat, sticky task note, to-do list, Focus Guard, ambient sound mixer, and local stats."
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <span class="kicker">Features</span>
+      <h1>Everything on <em>one quiet desk.</em></h1>
+      <p>Free, local-only, and AGPL-3.0-only. Every coat, accessory, ambient sound, and focus tool ships in the single desktop app.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="bento-grid">
+        {FEATURES.map((feature) => (
+          <article class={`bento-card ${feature.span}`}>
+            <span class="kicker">{feature.kicker}</span>
+            <h2>{feature.title}</h2>
+            <p>{feature.copy}</p>
+          </article>
+        ))}
+        <article class="bento-card span-6">
+          <span class="kicker">Audio</span>
+          <h2>Ambient sound mixer</h2>
+          <p>Layer bundled rain, thunder, ocean waves, birdsong, grassland, paddy field, stream, fireplace, white noise, and brown noise locally.</p>
+        </article>
+        <article class="bento-card span-6">
+          <span class="kicker">Privacy</span>
+          <h2>Local-first storage</h2>
+          <p>All presets, tasks, notes, streaks, and Focus Guard sites live in a plain JSON file on your computer. No accounts, no telemetry, no cloud sync.</p>
+        </article>
+      </div>
+
+      <div class="actions center">
+        <a class="button primary" href={url('/download/')}>Download OpenMoka</a>
+        <a class="button alt" href={url('/#top')}>Try the live demo</a>
+        <a class="button ghost" href={SITE.repo} target="_blank" rel="noopener noreferrer">View source on GitHub</a>
+      </div>
+    </div>
+  </section>
+</Layout>
