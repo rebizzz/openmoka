@@ -240,7 +240,7 @@ impl AppState {
     pub fn load() -> Self {
         let dir = dirs::config_dir()
             .unwrap_or_else(|| PathBuf::from("."))
-            .join("mokataps");
+            .join("openmoka");
         let _ = fs::create_dir_all(&dir);
         let config_path = dir.join("store.json");
 
@@ -709,7 +709,7 @@ impl AppState {
 
         items.push(json!({ "sep": true }));
         self.menu_actions.push((vec![items.len()], MenuAction::Quit));
-        items.push(json!({ "t": "Quit MokaTaps", "en": true }));
+        items.push(json!({ "t": "Quit OpenMoka", "en": true }));
 
         Value::Array(items)
     }
@@ -1070,35 +1070,16 @@ pub fn handle_panel_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: 
     }
 
     if let Some(open) = msg.get("open").and_then(|v| v.as_str()) {
-        let version = env!("CARGO_PKG_VERSION");
-        let platform = std::env::consts::OS;
-        let mail = |subject: &str, body: &str| {
-            format!(
-                "mailto:hello@mokataps.com?subject={}&body={}",
-                encode_mailto(subject),
-                encode_mailto(body)
-            )
-        };
         let url = match open {
-            "feature" => mail(
-                "Feature idea",
-                &format!(
-                    "What would you like MokaTaps to do?\n\n\n\nMokaTaps {version} ({platform})"
-                ),
-            ),
-            "bug" => mail(
-                "Problem report",
-                &format!(
-                    "What happened, and what did you expect?\n\n\n\nMokaTaps {version} ({platform})"
-                ),
-            ),
-            "help" => "https://mokataps.com/help".to_string(),
-            "site" => "https://mokataps.com/".to_string(),
-            "privacy" => "https://mokataps.com/privacy".to_string(),
-            "terms" => "https://mokataps.com/terms".to_string(),
+            "feature" => "https://github.com/rebizzz/openmoka/issues/new?labels=enhancement",
+            "bug" => "https://github.com/rebizzz/openmoka/issues/new?labels=bug",
+            "help" => "https://github.com/rebizzz/openmoka#readme",
+            "site" => "https://github.com/rebizzz/openmoka",
+            "releases" => "https://github.com/rebizzz/openmoka/releases",
+            "license" => "https://github.com/rebizzz/openmoka/blob/main/LICENSE",
             _ => return,
         };
-        open_url(&url);
+        open_url(url);
     }
 }
 
@@ -1352,27 +1333,12 @@ pub fn handle_walk_message(app: &AppHandle, _state: &Arc<Mutex<AppState>>, msg: 
     }
 }
 
-fn encode_mailto(input: &str) -> String {
-    let mut out = String::with_capacity(input.len());
-    for byte in input.bytes() {
-        match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                out.push(byte as char);
-            }
-            b' ' => out.push_str("%20"),
-            _ => out.push_str(&format!("%{byte:02X}")),
-        }
-    }
-    out
-}
-
 fn open_url(url: &str) {
     #[cfg(target_os = "linux")]
     let _ = std::process::Command::new("xdg-open").arg(url).spawn();
     #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
-        // Quote the URL so `&` in mailto links is not treated as a cmd separator.
         let url = url.replace('"', "%22").replace(['\r', '\n'], "");
         let _ = std::process::Command::new("cmd")
             .args(["/C", "start", ""])
@@ -1395,15 +1361,6 @@ mod tests {
     }
 
     #[test]
-    fn mailto_encoding_escapes_reserved_characters() {
-        assert_eq!(
-            encode_mailto("Feature idea\n\nWhat would you like?"),
-            "Feature%20idea%0A%0AWhat%20would%20you%20like%3F"
-        );
-        assert_eq!(encode_mailto("a&b=c"), "a%26b%3Dc");
-    }
-
-    #[test]
     fn panel_model_contains_all_expected_sections() {
         let mut s = AppState {
             store: HashMap::new(),
@@ -1417,7 +1374,7 @@ mod tests {
             walk_kit: None,
             accessibility_ok: true,
             pending_panel_focus: None,
-            config_path: PathBuf::from("/tmp/mokataps-test-store.json"),
+            config_path: PathBuf::from("/tmp/openmoka-test-store.json"),
         };
         let model = s.build_panel_model();
         let arr = model.as_array().expect("panel model should be array");
@@ -1436,7 +1393,7 @@ mod tests {
             "Timer preset",
             "Background sounds",
             "Doom-scroll guard",
-            "Quit MokaTaps",
+            "Quit OpenMoka",
         ] {
             assert!(
                 titles.iter().any(|t| t.starts_with(required)),

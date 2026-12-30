@@ -82,7 +82,7 @@ pub fn set_autostart(enable: bool) {
     let subkey: Vec<u16> = "Software\\Microsoft\\Windows\\CurrentVersion\\Run\0"
         .encode_utf16()
         .collect();
-    let valname: Vec<u16> = "MokaTaps\0".encode_utf16().collect();
+    let valname: Vec<u16> = "OpenMoka\0".encode_utf16().collect();
     unsafe {
         let mut hkey = HKEY::default();
         if RegOpenKeyExW(

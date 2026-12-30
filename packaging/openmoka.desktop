@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=OpenMoka
+Comment=Open-source desktop focus cat companion and distraction guard
+Exec=openmoka --panel
+Icon=openmoka
+Type=Application
+Categories=Utility;Clock;
+StartupWMClass=openmoka
+Terminal=false

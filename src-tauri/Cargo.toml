@@ -1,9 +1,9 @@
 [package]
-name = "mokataps"
+name = "openmoka"
 version = "1.6.2"
-description = "Open-source cross-platform Pomodoro desktop cat companion"
-authors = ["MokaTaps Contributors"]
-license = "MIT"
+description = "Open-source cross-platform focus cat companion"
+authors = ["OpenMoka Contributors"]
+license = "AGPL-3.0-only"
 edition = "2021"
 
 [features]

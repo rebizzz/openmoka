@@ -50,14 +50,14 @@ pub fn set_autostart(enable: bool) {
     let dir = dirs::home_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("Library/LaunchAgents");
-    let plist = dir.join("org.mokataps.app.plist");
+    let plist = dir.join("org.openmoka.app.plist");
     if enable {
         let _ = fs::create_dir_all(&dir);
         let exe = std::env::current_exe()
             .map(|p| p.to_string_lossy().to_string())
-            .unwrap_or_else(|_| "/Applications/MokaTaps.app/Contents/MacOS/mokataps".to_string());
+            .unwrap_or_else(|_| "/Applications/OpenMoka.app/Contents/MacOS/openmoka".to_string());
         let body = format!(
-            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>Label</key><string>org.mokataps.app</string>\n  <key>ProgramArguments</key><array><string>{}</string></array>\n  <key>RunAtLoad</key><true/>\n</dict>\n</plist>\n",
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>Label</key><string>org.openmoka.app</string>\n  <key>ProgramArguments</key><array><string>{}</string></array>\n  <key>RunAtLoad</key><true/>\n</dict>\n</plist>\n",
             exe
         );
         let _ = fs::write(plist, body);

@@ -2248,31 +2248,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "mokataps"
-version = "1.6.2"
-dependencies = [
- "dirs 6.0.0",
- "enigo",
- "evdev",
- "gdk",
- "gdkwayland-sys",
- "gtk",
- "libloading 0.8.9",
- "rfd",
- "rodio",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "wayland-backend",
- "wayland-client",
- "wayland-protocols",
- "wayland-protocols-wlr",
- "windows 0.58.0",
- "x11rb",
-]
-
-[[package]]
 name = "moxcms"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2758,6 +2733,31 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+
+[[package]]
+name = "openmoka"
+version = "1.6.2"
+dependencies = [
+ "dirs 6.0.0",
+ "enigo",
+ "evdev",
+ "gdk",
+ "gdkwayland-sys",
+ "gtk",
+ "libloading 0.8.9",
+ "rfd",
+ "rodio",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-protocols",
+ "wayland-protocols-wlr",
+ "windows 0.58.0",
+ "x11rb",
+]
 
 [[package]]
 name = "option-ext"

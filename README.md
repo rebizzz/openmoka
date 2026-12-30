@@ -1,8 +1,8 @@
-# MokaTaps (Open Source)
+# OpenMoka
 
-A free, open-source, cross-platform desktop Pomodoro cat companion built with **Tauri v2**, **Rust**, **TypeScript**, and **Vite**.
+A free, open-source, cross-platform desktop focus cat companion built with **Tauri v2**, **Rust**, **TypeScript**, **Vite**, and **Bun**.
 
-Works on **Linux** (Wayland compositors with `wlr-layer-shell` like Umbriel, Hyprland, Sway, Niri, River, Wayfire, Labwc, plus GNOME/KDE/X11), **Windows**, and **macOS**.
+Works on **Linux** (Wayland compositors with `wlr-layer-shell` / `wlr-foreign-toplevel` like Hyprland, Sway, Niri, River, Wayfire, Labwc, plus GNOME/KDE/X11), **Windows**, and **macOS**.
 
 ## Features
 
@@ -22,24 +22,24 @@ Works on **Linux** (Wayland compositors with `wlr-layer-shell` like Umbriel, Hyp
 
 ```bash
 nix develop        # or: nix-shell
-npm install
-npm run build
+bun install
+bun run build
 cd src-tauri && cargo build --release
 ```
 
 Or run directly in dev mode:
 
 ```bash
-nix-shell --run "npm run dev"
+nix-shell --run "bun run dev"
 ```
 
 ### Linux (Debian / Ubuntu / Arch / Fedora)
 
-Install Tauri v2 system prerequisites (`webkit2gtk-4.1`, `gtk3`, `libayatana-appindicator3`, `libx11`, `libxtst`, `libxi`, `alsa`, optional `gtk-layer-shell` for Wayland overlay), Node.js, and Rust:
+Install Tauri v2 system prerequisites (`webkit2gtk-4.1`, `gtk3`, `libayatana-appindicator3`, `libx11`, `libxtst`, `libxi`, `alsa`, optional `gtk-layer-shell` for Wayland overlay), Bun, and Rust:
 
 ```bash
-npm install
-npm run build
+bun install
+bun run build
 cd src-tauri && cargo build --release
 ```
 
@@ -48,12 +48,13 @@ cd src-tauri && cargo build --release
 ### Windows & macOS
 
 ```bash
-npm install
-npm run build
+bun install
+bun run build
 cd src-tauri && cargo build --release
 ```
 
 ## Credits & License
 
-- Code: **MIT License** (see `LICENSE`)
+- Code: **GNU Affero General Public License v3.0 (AGPL-3.0)** (see `LICENSE`)
 - Sound packs in `public/sounds/`: **CC0 1.0 Public Domain** (see `public/sounds/LICENSE.txt`)
+- Repository: <https://github.com/rebizzz/openmoka>

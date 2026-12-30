@@ -1,4 +1,4 @@
-// Shared SVG definitions and cat/basket scene builders for MokaTaps.
+// Shared SVG definitions and cat/basket scene builders for OpenMoka.
 (() => {
   const DEFS_CORE = `
     <ellipse id="eyeShapeL" cx="134" cy="96" rx="16.5" ry="12.8" transform="rotate(-9 134 96)"/>

@@ -883,14 +883,14 @@
     } else if (page === 'settings') {
       const pm = find('Permissions');
       const ks = find('Keyboard shortcuts');
-      h += `<h1>Settings</h1><p class="lead">How MokaTaps starts, what it may use, and how to reach us.</p>`;
-      h += `<div class="card row about"><img src="mark.webp" onerror="this.src='mark.svg'" alt=""><div class="lbl"><b>MokaTaps</b><span>Version ${esc(
+      h += `<h1>Settings</h1><p class="lead">How OpenMoka starts, permissions, and links.</p>`;
+      h += `<div class="card row about"><img src="mark.webp" onerror="this.src='mark.svg'" alt=""><div class="lbl"><b>OpenMoka</b><span>Version ${esc(
         info.version || '1.6.2'
-      )} (${esc(info.platform || 'desktop')}) · Open Source MIT · Free Forever</span></div></div>`;
+      )} (${esc(info.platform || 'desktop')}) · Open Source AGPL-3.0 · Free Forever</span></div></div>`;
       h += `<div class="sec">General</div><div class="card">${toggleRow(
         find('Open at login'),
         'Start with your computer',
-        'MokaTaps opens when you sign in'
+        'OpenMoka opens when you sign in'
       )}</div>`;
       if (ks) {
         const MAC = /Mac/i.test(navigator.userAgent);
@@ -902,7 +902,7 @@
           ['S', 'Skip', 'Skip to the break or the next focus'],
           ['R', 'Reset timer', 'Reset the timer'],
           ['C', 'Show / hide cat', 'Show or hide the cat'],
-          ['O', 'Open MokaTaps', 'Open MokaTaps'],
+          ['O', 'Open OpenMoka', 'Open OpenMoka'],
         ];
         h += `<div class="sec">Keyboard shortcuts</div><div class="card">${toggleRow(
           ks,
@@ -929,12 +929,12 @@
           const mac = (info.platform || '') === 'macos';
           const note = refused
             ? mac
-              ? 'You chose not to allow this earlier. Turn on MokaTaps under your browser in System Settings › Automation.'
-              : 'You chose not to allow this earlier. Turn MokaTaps back on in your system privacy settings.'
+              ? 'You chose not to allow this earlier. Turn on OpenMoka under your browser in System Settings › Automation.'
+              : 'You chose not to allow this earlier. Turn OpenMoka back on in your system privacy settings.'
             : asked
             ? mac
-              ? 'Turn on MokaTaps in System Settings › Privacy & Security › Accessibility.'
-              : 'Finish allowing MokaTaps in your system privacy settings.'
+              ? 'Turn on OpenMoka in System Settings › Privacy & Security › Accessibility.'
+              : 'Finish allowing OpenMoka in your system privacy settings.'
             : first
             ? d + ' ' + first
             : d;
@@ -944,7 +944,7 @@
               ? `<span class="okpill">Allowed</span>`
               : `<button class="btn small primary" aria-label="${label} ${t}" ${P([...pm.p, j])}>${label}</button>`
           }</div>`;
-        }).join('')}</div><p class="note">Nothing you type or browse is recorded or sent anywhere — MokaTaps is open-source, runs locally, and you can turn permissions off any time in your system settings.</p>`;
+        }).join('')}</div><p class="note">Nothing you type or browse is recorded or sent anywhere — OpenMoka is open-source, runs locally, and you can turn permissions off any time in your system settings.</p>`;
       }
       const go =
         '<svg class="go" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
@@ -955,25 +955,25 @@
           'feature',
           ic('#ff9a3d', '<path d="M10 2.8a5 5 0 0 0-3 9v1.7h6v-1.7a5 5 0 0 0-3-9Z"/><path d="M8 16.5h4"/>'),
           'Suggest a feature',
-          'Tell us what would make MokaTaps better',
+          'Open an enhancement issue on GitHub',
         ],
         [
           'bug',
           ic('#e5534b', '<path d="M10 3.2 2.8 16h14.4L10 3.2Z"/><path d="M10 8.3v3.4"/><path d="M10 13.9h.01"/>'),
           'Report a problem',
-          'Something not working? Your version is included',
+          'File a bug report on GitHub',
         ],
         [
           'help',
           ic('#4f86c6', '<circle cx="10" cy="10" r="7.2"/><path d="M8 8a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6 1v.4"/><path d="M10 13.9h.01"/>'),
-          'Help center',
-          'Answers to common questions',
+          'Documentation & help',
+          'Usage guide, shortcuts, and build docs on GitHub',
         ],
       ];
-      h += `<div class="sec">Help &amp; feedback</div><div class="card">${L.map(
+      h += `<div class="sec">Help &amp; GitHub</div><div class="card">${L.map(
         ([k, i, t, d]) => `<button class="row link" data-open="${k}">${i}<div class="lbl"><b>${t}</b><span>${d}</span></div>${go}</button>`
       ).join('')}</div>`;
-      h += `<div class="foot"><button data-open="site">mokataps.com</button>·<button data-open="privacy">Privacy</button>·<button data-open="terms">Terms</button></div>`;
+      h += `<div class="foot"><button data-open="site">github.com/rebizzz/openmoka</button>·<button data-open="releases">Releases</button>·<button data-open="privacy">Privacy</button>·<button data-open="license">AGPL-3.0</button></div>`;
     }
 
     const perm = find('Permissions');
@@ -982,14 +982,14 @@
     const paused = !/running/.test(extra) && (extra || '').includes('paused');
 
     const fullHtml =
-      `<aside><div class="brand"><img src="mark.webp" onerror="this.src='mark.svg'" alt="">MokaTaps</div><nav>${PAGES.map(
+      `<aside><div class="brand"><img src="mark.webp" onerror="this.src='mark.svg'" alt="">OpenMoka</div><nav>${PAGES.map(
         ([k, n]) =>
           `<button class="${page === k ? 'on' : ''}" data-page="${k}">${tile(k)}${n}${
             k === 'settings' && needsAccess ? '<i class="attn"></i>' : ''
           }</button>`
       ).join('')}</nav><div class="now${paused ? ' paused' : ''}"><span class="dot"></span><div><b>${esc(time)}</b><span>${esc(modeName)}${
         extra ? ' · ' + esc(extra) : ''
-      }</span></div></div>${quit ? `<button class="quit" ${P(quit.p)}>Quit MokaTaps</button>` : ''}</aside><main data-view="${page}">${h}</main>`;
+      }</span></div></div>${quit ? `<button class="quit" ${P(quit.p)}>Quit OpenMoka</button>` : ''}</aside><main data-view="${page}">${h}</main>`;
 
     if (fullHtml === lastHTML) return;
     if (sliding) return;
@@ -1090,19 +1090,19 @@
       if (plat === 'windows') {
         openModal(`
           <h3>Input monitoring on Windows</h3>
-          <p>MokaTaps uses standard Windows low-level hooks and works automatically without extra permissions.</p>
+          <p>OpenMoka uses standard Windows low-level hooks and works automatically without extra permissions.</p>
           <div class="modal-actions"><button class="btn small primary" id="permOk">Got it</button></div>
         `);
       } else if (plat === 'macos') {
         openModal(`
           <h3>Accessibility on macOS</h3>
-          <p>Grant MokaTaps Accessibility permission in System Settings › Privacy &amp; Security › Accessibility for global keystrokes and tab control.</p>
+          <p>Grant OpenMoka Accessibility permission in System Settings › Privacy &amp; Security › Accessibility for global keystrokes and tab control.</p>
           <div class="modal-actions"><button class="btn small primary" id="permOk">Got it</button></div>
         `);
       } else {
         openModal(`
           <h3>Global keystroke access on Linux Wayland</h3>
-          <p>On Wayland, apps are isolated from other apps' keystrokes for security. To let MokaTaps see keystrokes globally across every Wayland app, add your user to the <code>input</code> group (or on NixOS, add <code>"input"</code> to <code>extraGroups</code>) and log out/in:</p>
+          <p>On Wayland, apps are isolated from other apps' keystrokes for security. To let OpenMoka see keystrokes globally across every Wayland app, add your user to the <code>input</code> group (or on NixOS, add <code>"input"</code> to <code>extraGroups</code>) and log out/in:</p>
           <pre>sudo usermod -aG input $USER</pre>
           <p>X11 and XWayland apps already work automatically without extra setup.</p>
           <div class="modal-actions"><button class="btn small primary" id="permOk">Got it</button></div>
@@ -1111,13 +1111,36 @@
     } else {
       openModal(`
         <h3>Browser control</h3>
-        <p>MokaTaps checks active browser window titles (${
+        <p>OpenMoka checks active browser window titles (${
           plat === 'linux' ? 'Wayland wlr-foreign-toplevel, Hyprland, Sway, Niri, KDE, or X11' : plat === 'windows' ? 'Windows foreground window' : 'macOS front window'
         }) and closes distracting tabs with ${plat === 'macos' ? 'Cmd+W' : 'Ctrl+W'}.</p>
         <div class="modal-actions"><button class="btn small primary" id="permOk">Got it</button></div>
       `);
     }
     document.getElementById('permOk')!.onclick = closeModal;
+  }
+
+  function showInfoModal(kind: string) {
+    if (kind === 'privacy') {
+      openModal(`
+        <h3>Privacy &amp; local storage</h3>
+        <p>OpenMoka collects zero telemetry, analytics, crash reports, or network requests. Your timer presets, focus stats, sticky notes, and distracting-site list are stored locally on your machine.</p>
+        <div class="modal-actions"><button class="btn small primary" id="infoOk">Got it</button></div>
+      `);
+    } else if (kind === 'license') {
+      openModal(`
+        <h3>MIT License</h3>
+        <p>OpenMoka is free, open-source software licensed under the MIT License, with CC0 public-domain mechanical keyboard sound packs.</p>
+        <div class="modal-actions"><button class="btn small primary" id="infoOk">Close</button></div>
+      `);
+    } else {
+      openModal(`
+        <h3>Quick guide</h3>
+        <p>Drag the desktop clock up/down (or scroll) to adjust minutes, pat the cat to make it purr, drag the cat or clock to reposition it, or type <code>catnip</code> anywhere for a surprise.</p>
+        <div class="modal-actions"><button class="btn small primary" id="infoOk">Close</button></div>
+      `);
+    }
+    document.getElementById('infoOk')!.onclick = closeModal;
   }
 
   document.getElementById('modalBackdrop')!.addEventListener('click', (e) => {
@@ -1227,7 +1250,9 @@
     }
     const op = tgt.closest('[data-open]') as HTMLElement | null;
     if (op) {
-      send({ open: op.dataset.open });
+      const target = op.dataset.open || 'help';
+      if (target === 'privacy') showInfoModal('privacy');
+      else send({ open: target });
       return;
     }
     const ambt = tgt.closest('[data-ambt]') as HTMLElement | null;

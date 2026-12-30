@@ -1,8 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "MokaTaps",
+  "productName": "OpenMoka",
   "version": "1.6.2",
-  "identifier": "org.mokataps.app",
+  "identifier": "org.openmoka.app",
+  "mainBinaryName": "openmoka",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",

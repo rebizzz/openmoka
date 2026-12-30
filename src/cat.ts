@@ -1949,7 +1949,7 @@
       if (bar) bar.style.width = (Math.max(0, Math.min(1, ms / dur(S.mode))) * 100).toFixed(2) + '%';
     }
     if (document.body.dataset.mode !== S.mode) document.body.dataset.mode = S.mode;
-    const title = S.running || ms !== dur(S.mode) ? `${fmt(ms)} ${S.mode === 'focus' ? 'Focus' : 'Break'} · MokaTaps` : 'MokaTaps';
+    const title = S.running || ms !== dur(S.mode) ? `${fmt(ms)} ${S.mode === 'focus' ? 'Focus' : 'Break'} · OpenMoka` : 'OpenMoka';
     if (document.title !== title) document.title = title;
     const showOv = S.mode !== 'focus' && S.running && settings.takeover;
     if (showOv && overlay.hidden) {

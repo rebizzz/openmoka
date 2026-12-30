@@ -15,13 +15,13 @@ pub fn setup_tray(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
         Ok(sep),
         Ok(quit_item),
     ) = (
-        MenuItem::with_id(app, "open", "Open MokaTaps", true, None::<&str>),
+        MenuItem::with_id(app, "open", "Open OpenMoka", true, None::<&str>),
         MenuItem::with_id(app, "toggle", "Start / Pause", true, None::<&str>),
         MenuItem::with_id(app, "reset", "Reset Timer", true, None::<&str>),
         MenuItem::with_id(app, "skip", "Skip", true, None::<&str>),
         MenuItem::with_id(app, "showcat", "Show / Hide Cat", true, None::<&str>),
         PredefinedMenuItem::separator(app),
-        MenuItem::with_id(app, "quit", "Quit MokaTaps", true, None::<&str>),
+        MenuItem::with_id(app, "quit", "Quit OpenMoka", true, None::<&str>),
     )
     else {
         return;
@@ -47,7 +47,7 @@ pub fn setup_tray(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
 
     let mut builder = TrayIconBuilder::with_id("main")
         .menu(&menu)
-        .tooltip("MokaTaps")
+        .tooltip("OpenMoka")
         .on_menu_event(move |app, event| match event.id.as_ref() {
             "open" => crate::open_panel(app, &state_menu, None),
             "toggle" => state::execute_menu_action(app, &state_menu, MenuAction::ToggleTimer),
@@ -84,9 +84,9 @@ pub fn update_tray_title(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
             _ => "Focus",
         };
         if s.live.running {
-            format!("MokaTaps · {} {}", mode, s.live.time)
+            format!("OpenMoka · {} {}", mode, s.live.time)
         } else {
-            format!("MokaTaps · {} {} (paused)", mode, s.live.time)
+            format!("OpenMoka · {} {} (paused)", mode, s.live.time)
         }
     };
     if let Some(tray) = app.tray_by_id("main") {

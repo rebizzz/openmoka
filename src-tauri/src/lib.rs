@@ -106,7 +106,7 @@ pub fn open_panel(app: &AppHandle, state: &Arc<Mutex<AppState>>, focus: Option<&
     };
 
     let builder = WebviewWindowBuilder::new(app, "panel", WebviewUrl::App(panel_url.into()))
-        .title("MokaTaps")
+        .title("OpenMoka")
         .inner_size(900.0, 650.0)
         .min_inner_size(740.0, 520.0)
         .resizable(true)
@@ -171,7 +171,7 @@ pub fn run() {
 
             let show_cat = app_state.lock().unwrap_or_else(|e| e.into_inner()).desktop.show_cat;
             let cat_builder = WebviewWindowBuilder::new(&handle, "cat", WebviewUrl::App("index.html".into()))
-                .title("MokaTaps")
+                .title("OpenMoka")
                 .inner_size(w, h)
                 .transparent(true)
                 .decorations(false)
@@ -195,7 +195,7 @@ pub fn run() {
             }
 
             let walk_builder = WebviewWindowBuilder::new(&handle, "walk", WebviewUrl::App("walk.html".into()))
-                .title("MokaTaps Reach")
+                .title("OpenMoka Reach")
                 .transparent(true)
                 .decorations(false)
                 .always_on_top(true)
@@ -221,7 +221,7 @@ pub fn run() {
         .run(tauri::generate_context!());
 
     if let Err(err) = result {
-        eprintln!("MokaTaps failed to run: {err}");
+        eprintln!("OpenMoka failed to run: {err}");
         std::process::exit(1);
     }
 }

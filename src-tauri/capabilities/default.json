@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Default MokaTaps window capabilities",
+  "description": "Default OpenMoka window capabilities",
   "windows": ["cat", "panel", "walk"],
   "permissions": [
     "core:default",

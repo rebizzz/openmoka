@@ -181,7 +181,7 @@ pub fn setup_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
                 (ls.set_layer)(ptr, LAYER_OVERLAY);
                 (ls.set_exclusive_zone)(ptr, -1);
                 (ls.set_keyboard_mode)(ptr, KB_NONE);
-                let ns = b"mokataps-cat\0";
+                let ns = b"openmoka-cat\0";
                 (ls.set_namespace)(ptr, ns.as_ptr() as *const i8);
                 (ls.set_anchor)(ptr, EDGE_RIGHT, 1);
                 (ls.set_anchor)(ptr, EDGE_BOTTOM, 1);
@@ -240,7 +240,7 @@ pub fn setup_walk_window(win: &WebviewWindow) {
                 (ls.set_layer)(ptr, LAYER_OVERLAY);
                 (ls.set_exclusive_zone)(ptr, -1);
                 (ls.set_keyboard_mode)(ptr, KB_NONE);
-                let ns = b"mokataps-walk\0";
+                let ns = b"openmoka-walk\0";
                 (ls.set_namespace)(ptr, ns.as_ptr() as *const i8);
                 (ls.set_anchor)(ptr, EDGE_LEFT, 1);
                 (ls.set_anchor)(ptr, EDGE_RIGHT, 1);
@@ -640,14 +640,14 @@ pub fn set_autostart(enable: bool) {
     let dir = dirs::config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("autostart");
-    let file = dir.join("mokataps.desktop");
+    let file = dir.join("openmoka.desktop");
     if enable {
         let _ = fs::create_dir_all(&dir);
         let exe = std::env::current_exe()
             .map(|p| p.to_string_lossy().to_string())
-            .unwrap_or_else(|_| "mokataps".to_string());
+            .unwrap_or_else(|_| "openmoka".to_string());
         let desktop = format!(
-            "[Desktop Entry]\nType=Application\nName=MokaTaps\nExec={}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
+            "[Desktop Entry]\nType=Application\nName=OpenMoka\nExec={}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
             exe
         );
         let _ = fs::write(file, desktop);

@@ -1,5 +1,5 @@
 {
-  description = "MokaTaps — Open-source cross-platform Pomodoro desktop cat companion";
+  description = "OpenMoka — Open-source cross-platform focus cat companion";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -61,7 +61,7 @@
         };
 
         packages.default = pkgs.rustPlatform.buildRustPackage {
-          pname = "mokataps";
+          pname = "openmoka";
           version = "1.6.2";
           src = ./.;
           cargoRoot = "src-tauri";
@@ -69,7 +69,7 @@
           cargoLock.lockFile = ./src-tauri/Cargo.lock;
           inherit nativeBuildInputs buildInputs;
           postInstall = ''
-            wrapProgram $out/bin/mokataps \
+            wrapProgram $out/bin/openmoka \
               --prefix LD_LIBRARY_PATH : "${runtimeLibs}" \
               --prefix PATH : "${pkgs.lib.makeBinPath [ pkgs.xdotool pkgs.wtype pkgs.ydotool ]}"
           '';
