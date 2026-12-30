@@ -404,11 +404,8 @@ pub fn cat_screen_rect(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) -> (i3
         (w as i32, h as i32, s.desktop.cat_margin_right, s.desktop.cat_margin_bottom)
     };
     if is_layer_shell_active() {
-        if let Ok(Some(mon)) = win.primary_monitor() {
-            let sf = mon.scale_factor();
-            let sw = (mon.size().width as f64 / sf) as i32;
-            let sh = (mon.size().height as f64 / sf) as i32;
-            return (sw - cw - mr, sh - ch - mb, cw, ch);
+        if let Some((sw, sh)) = monitor_logical_bounds(win) {
+            return (sw.round() as i32 - cw - mr, sh.round() as i32 - ch - mb, cw, ch);
         }
     }
     let sf = win
@@ -428,17 +425,117 @@ pub fn cat_screen_rect(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) -> (i3
     (1100, 500, cw, ch)
 }
 
-pub fn is_active_window_fullscreen() -> bool {
-    if std::env::var("XDG_CURRENT_DESKTOP")
-        .map(|d| d.to_lowercase().contains("umbriel"))
-        .unwrap_or(false)
-    {
-        if let Ok(out) = std::process::Command::new("umbriel")
-            .arg("focused-window")
+pub fn active_window_rect() -> Option<(i32, i32, i32, i32)> {
+    if std::env::var("HYPRLAND_INSTANCE_SIGNATURE").is_ok() {
+        if let Ok(out) = std::process::Command::new("hyprctl")
+            .args(["activewindow", "-j"])
             .output()
         {
-            return String::from_utf8_lossy(&out.stdout).contains("[fullscreen");
+            if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
+                let at = v.get("at")?.as_array()?;
+                let sz = v.get("size")?.as_array()?;
+                return Some((
+                    at.first()?.as_i64()? as i32,
+                    at.get(1)?.as_i64()? as i32,
+                    sz.first()?.as_i64()? as i32,
+                    sz.get(1)?.as_i64()? as i32,
+                ));
+            }
         }
+    }
+    if std::env::var("SWAYSOCK").is_ok() {
+        if let Ok(out) = std::process::Command::new("swaymsg")
+            .args(["-t", "get_tree"])
+            .output()
+        {
+            if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
+                if let Some(rect) = sway_focused_rect(&v) {
+                    return Some(rect);
+                }
+            }
+        }
+    }
+    if let Ok(out) = std::process::Command::new("kdotool")
+        .args(["getactivewindow", "getwindowgeometry"])
+        .output()
+    {
+        if out.status.success() {
+            if let Some(rect) = parse_kdotool_geom(&String::from_utf8_lossy(&out.stdout)) {
+                return Some(rect);
+            }
+        }
+    }
+    x11_active_window_rect()
+}
+
+fn parse_kdotool_geom(text: &str) -> Option<(i32, i32, i32, i32)> {
+    let mut x = None;
+    let mut y = None;
+    let mut w = None;
+    let mut h = None;
+    for line in text.lines() {
+        let line = line.trim();
+        if let Some(rest) = line.strip_prefix("Position:") {
+            let coords = rest.split_whitespace().next()?;
+            let (px, py) = coords.split_once(',')?;
+            x = px.parse().ok();
+            y = py.parse().ok();
+        } else if let Some(rest) = line.strip_prefix("Geometry:") {
+            let size = rest.split_whitespace().next()?;
+            let (gw, gh) = size.split_once('x')?;
+            w = gw.parse().ok();
+            h = gh.parse().ok();
+        }
+    }
+    Some((x?, y?, w?, h?))
+}
+
+fn x11_active_window_rect() -> Option<(i32, i32, i32, i32)> {
+    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
+    let (conn, screen_num) = x11rb::connect(None).ok()?;
+    let root = conn.setup().roots[screen_num].root;
+    let act_atom = conn.intern_atom(false, b"_NET_ACTIVE_WINDOW").ok()?.reply().ok()?.atom;
+    let prop = conn
+        .get_property(false, root, act_atom, AtomEnum::WINDOW, 0, 1)
+        .ok()?
+        .reply()
+        .ok()?;
+    let win_id = prop.value32()?.next().filter(|&id| id != 0)?;
+    let geom = conn.get_geometry(win_id).ok()?.reply().ok()?;
+    let trans = conn.translate_coordinates(win_id, root, 0, 0).ok()?.reply().ok()?;
+    Some((
+        trans.dst_x as i32,
+        trans.dst_y as i32,
+        geom.width as i32,
+        geom.height as i32,
+    ))
+}
+
+fn sway_focused_rect(node: &serde_json::Value) -> Option<(i32, i32, i32, i32)> {
+    if node.get("focused").and_then(|v| v.as_bool()).unwrap_or(false) {
+        let r = node.get("rect")?;
+        return Some((
+            r.get("x")?.as_i64()? as i32,
+            r.get("y")?.as_i64()? as i32,
+            r.get("width")?.as_i64()? as i32,
+            r.get("height")?.as_i64()? as i32,
+        ));
+    }
+    for key in ["nodes", "floating_nodes"] {
+        if let Some(arr) = node.get(key).and_then(|v| v.as_array()) {
+            for child in arr {
+                if let Some(res) = sway_focused_rect(child) {
+                    return Some(res);
+                }
+            }
+        }
+    }
+    None
+}
+
+pub fn is_active_window_fullscreen() -> bool {
+    if let Some((_, _, fs)) = crate::wayland_drag::active_toplevel() {
+        return fs;
     }
     if std::env::var("HYPRLAND_INSTANCE_SIGNATURE").is_ok() {
         if let Ok(out) = std::process::Command::new("hyprctl")
@@ -458,6 +555,18 @@ pub fn is_active_window_fullscreen() -> bool {
         {
             if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
                 return sway_find_focused_fullscreen(&v);
+            }
+        }
+    }
+    if std::env::var("NIRI_SOCKET").is_ok() {
+        if let Ok(out) = std::process::Command::new("niri")
+            .args(["msg", "-j", "focused-window"])
+            .output()
+        {
+            if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
+                if let Some(fs) = v.get("is_fullscreen").and_then(|x| x.as_bool()) {
+                    return fs;
+                }
             }
         }
     }

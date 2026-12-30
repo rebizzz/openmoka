@@ -20,12 +20,12 @@
   ];
 
   const NAV_ICONS = {
-    timer: ['#ff7a3d', '<circle cx="12" cy="13" r="7.5" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 9v4.2l2.6 1.5M9.5 3.5h5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'],
-    stats: ['#3aa76d', '<rect x="5" y="13" width="3" height="6" rx="1" fill="#fff"/><rect x="10.5" y="9" width="3" height="10" rx="1" fill="#fff"/><rect x="16" y="5" width="3" height="14" rx="1" fill="#fff"/>'],
-    cat: ['#a972e8', '<path d="M5 17c0-4 2.5-7 7-7s7 3 7 7H5zm2.5-8L6.5 4.5l3.5 2m4 0 3.5-2L16.5 9" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'],
-    sound: ['#4f86c6', '<path d="M5 10h3.5l4.5-3.8v11.6L8.5 14H5z" fill="#fff"/><path d="M16 9a4 4 0 0 1 0 6M18.3 6.8a7 7 0 0 1 0 10.4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>'],
-    guard: ['#e5534b', '<path d="M12 3.5 5.5 6.3v5.4c0 4.2 2.8 7.5 6.5 8.8 3.7-1.3 6.5-4.6 6.5-8.8V6.3L12 3.5z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>'],
-    settings: ['#7a6d66', '<circle cx="12" cy="12" r="3" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 4.5v2M12 17.5v2M4.5 12h2M17.5 12h2M6.7 6.7l1.4 1.4M15.9 15.9l1.4 1.4M17.3 6.7l-1.4 1.4M8.1 15.9l-1.4 1.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'],
+    timer: ['#ff8a3d', '<path d="M10 3h4" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="13.5" r="7" fill="#fff"/><path d="M12 13.5V9.8" stroke="#ff8a3d" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="13.5" r="1.4" fill="#ff8a3d"/>'],
+    stats: ['#f5b324', '<rect x="5" y="12.5" width="3.4" height="6.5" rx="1.2" fill="#fff"/><rect x="10.3" y="8.5" width="3.4" height="10.5" rx="1.2" fill="#fff"/><rect x="15.6" y="5" width="3.4" height="14" rx="1.2" fill="#fff"/>'],
+    cat: ['#f0679a', '<path d="M5 19.2V6.3c0-.6.7-.9 1.1-.5L9.6 9h4.8l3.5-3.2c.4-.4 1.1-.1 1.1.5v12.9c0 .4-.3.8-.8.8H5.8c-.5 0-.8-.4-.8-.8z" fill="#fff"/><circle cx="9.4" cy="13.6" r="1.25" fill="#f0679a"/><circle cx="14.6" cy="13.6" r="1.25" fill="#f0679a"/><path d="M11.2 16.2h1.6l-.8.8z" fill="#f0679a"/>'],
+    sound: ['#34b36b', '<path d="M4.5 9.6v4.8c0 .5.4.9.9.9h2.7l4.1 3.5c.5.4 1.3.1 1.3-.6V5.8c0-.7-.8-1-1.3-.6L8.1 8.7H5.4c-.5 0-.9.4-.9.9z" fill="#fff"/><path d="M16.3 9.2a4 4 0 0 1 0 5.6M18.6 6.9a7.3 7.3 0 0 1 0 10.2" stroke="#fff" stroke-width="1.9" stroke-linecap="round" fill="none"/>'],
+    guard: ['#3d8fe0', '<path d="M12 3.2l6.6 2.5c.4.1.6.5.6.9v4.7c0 4.4-2.8 7.4-6.9 9.1-.2.1-.4.1-.6 0-4.1-1.7-6.9-4.7-6.9-9.1V6.6c0-.4.2-.8.6-.9z" fill="#fff"/><ellipse cx="12" cy="14.2" rx="2.4" ry="2" fill="#3d8fe0"/><circle cx="9.2" cy="11.3" r="1" fill="#3d8fe0"/><circle cx="11" cy="9.6" r="1" fill="#3d8fe0"/><circle cx="13" cy="9.6" r="1" fill="#3d8fe0"/><circle cx="14.8" cy="11.3" r="1" fill="#3d8fe0"/>'],
+    settings: ['#8e8e93', '<path d="M10.14 5.98L10.61 3.92H13.39L13.86 5.98L14.94 6.43L16.73 5.30L18.70 7.27L17.57 9.06L18.02 10.14L20.08 10.61V13.39L18.02 13.86L17.57 14.94L18.70 16.73L16.73 18.70L14.94 17.57L13.86 18.02L13.39 20.08H10.61L10.14 18.02L9.06 17.57L7.27 18.70L5.30 16.73L6.43 14.94L5.98 13.86L3.92 13.39V10.61L5.98 10.14L6.43 9.06L5.30 7.27L7.27 5.30L9.06 6.43Z" fill="#fff" stroke="#fff" stroke-width=".6" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.9" fill="#8e8e93"/>'],
   };
 
   const COAT_IMG = {
@@ -93,24 +93,24 @@
       Lavender: ['#A891DE', '#F1EBFC', '#8668D6'],
     },
     mouse: {
-      Classic: ['#F2EEE6', '#9C9185', '#8F887D'],
-      Black: ['#45434B', '#121115', '#77727F'],
-      Pink: ['#FFD3DD', '#B66B7E', '#B86A7E'],
-      Mint: ['#CDEFDD', '#5E9E7D', '#5E9E7D'],
-      Blue: ['#CFE2FA', '#5C7FB1', '#55779F'],
-      Lilac: ['#E6DAF7', '#8670B2', '#7D67A8'],
-      Navy: ['#9FB4D3', '#25385A', '#2E4468'],
-      Peach: ['#FFDCC6', '#B8735A', '#B36F55'],
+      Classic: [['#FFFFFA', '#F2EEE6', '#D9D1C3', '#B9AFA1'], '#9C9185', '#B6ADA1', '#C8BFB2', '#8F887D', null],
+      Black: [['#6B6873', '#45434B', '#2E2C33', '#1B1A1F'], '#121115', '#18171B', '#3A3840', '#77727F', ['#55525C', '#2E2C33']],
+      Pink: [['#FFF4F6', '#FFD3DD', '#F4AFC0', '#D98A9E'], '#B66B7E', '#D58FA0', '#EAB0BF', '#B86A7E', ['#F4A9BB', '#CF7F95']],
+      Mint: [['#F4FFF9', '#CDEFDD', '#A8DCC0', '#82C2A0'], '#5E9E7D', '#7FB898', '#A4D6BA', '#5E9E7D', ['#8FCFAE', '#629F82']],
+      Blue: [['#F2F8FF', '#CFE2FA', '#A8C6EE', '#7FA4D6'], '#5C7FB1', '#7F9FCC', '#A7C2E8', '#55779F', ['#8DB2E3', '#6286B8']],
+      Lilac: [['#FBF7FF', '#E6DAF7', '#CDB9EE', '#AE97D8'], '#8670B2', '#A28DCB', '#CDB9EE', '#7D67A8', ['#B9A3E6', '#8E77C2']],
+      Navy: [['#E6EEF9', '#9FB4D3', '#5C77A0', '#3A527A'], '#25385A', '#4A628A', '#8BA2C6', '#2E4468', ['#3F5880', '#253A5C']],
+      Peach: [['#FFF8F2', '#FFDCC6', '#F7BC9C', '#DE9A78'], '#B8735A', '#D9997C', '#F0BFA6', '#B36F55', ['#F4A882', '#CF8160']],
     },
     clock: {
       Classic: ['#F3ECDF', '#BFB3A0', '#B9C4A4', '#2F3A2A'],
       Ocean: ['#3B5A86', '#1B2F4D', '#DCEBFA', '#23395B'],
-      'Alarm clock': ['#EAE3D7', '#9C9284', '#2B2A30', '#FFB547'],
+      'Alarm clock': ['#EAE3D7', '#9C9284', '#2B2A30', '#FFB547', '<path d="M6 8 A6 6 0 0 1 14 3 Z M38 8 A6 6 0 0 0 30 3 Z" fill="#C9BFAF"/><path d="M11 26 L8 29 M33 26 L36 29" stroke="#9C9284" stroke-width="1.8" stroke-linecap="round"/>'],
       Wooden: ['#B88258', '#7A4E30', '#3A2618', '#FFB066'],
       Night: ['#2F2D36', '#111015', '#0F0E12', '#FF5A4E'],
       Mint: ['#A9E0C6', '#5FA888', '#1F3B32', '#7CF2C0'],
       Lavender: ['#D6C8F3', '#9A84C7', '#FBF8FF', '#6B55A6'],
-      'Cat ears': ['#FBD2DC', '#D38A9E', '#FFF8FA', '#B5506B'],
+      'Cat ears': ['#FBD2DC', '#D38A9E', '#FFF8FA', '#B5506B', '<path d="M7 7 L9 0 L15 5Z M37 7 L35 0 L29 5Z" fill="#F7C3D0" stroke="#D38A9E" stroke-width=".7" stroke-linejoin="round"/>'],
     },
   };
 
@@ -178,6 +178,7 @@
   let doneDay = 0;
   let calOff = 0;
   let sliding = false;
+  let redrawing = false;
   let lastHTML = '';
   let wardTab = 'Headwear';
   let deskTab = 'Keyboard style';
@@ -235,7 +236,13 @@
 
   const aicon = (id, cls = '') => `<span class="aico${cls}"><svg viewBox="0 0 24 24">${AMBI[id].ic}</svg></span>`;
 
-  const deskSvg = (kind, name) => {
+  const TOMATO_PAD = '<ellipse cx="0" cy="7" rx="26" ry="9" fill="#B83E2C"/><ellipse cx="0" cy="4" rx="26" ry="9" fill="#E2553F"/><ellipse cx="-10" cy="1" rx="8" ry="2.4" fill="#FFFFFF" opacity=".22"/><path d="M-24 0 C-22 -5 -17 -6 -14 -3 C-17 0 -21 1 -24 0Z" fill="#3F8C4D"/>';
+  const miniPadSvg = (p: any) =>
+    p
+      ? `<ellipse cx="0" cy="7" rx="26" ry="9" fill="${p[1]}"/><ellipse cx="0" cy="4" rx="26" ry="9" fill="${p[0]}"/><ellipse cx="-10" cy="1" rx="8" ry="2.4" fill="#FFFFFF" opacity=".22"/>`
+      : TOMATO_PAD;
+
+  const deskSvg = (kind, name, idx = 0) => {
     const c = DESK_COL[kind] && DESK_COL[kind][name];
     if (!c) return '';
     if (kind === 'kb') {
@@ -252,10 +259,26 @@
       );
     }
     if (kind === 'mouse') {
-      const padFill = name === 'Classic' ? '#E2553F' : c[1];
-      return `<ellipse cx="22" cy="18" rx="18" ry="9" fill="${padFill}" opacity=".45"/><ellipse cx="22" cy="16" rx="9" ry="11" fill="${c[1]}"/><ellipse cx="22" cy="14" rx="8.5" ry="10" fill="${c[0]}"/><rect x="20.5" y="7" width="3" height="5.5" rx="1.5" fill="${c[2]}"/>`;
+      const [shell, base, seam, well, wheel, pad] = c;
+      const id = 'mg' + idx;
+      return (
+        `<defs><radialGradient id="${id}" cx="34%" cy="29%" r="77%">${shell
+          .map((col: string, k: number) => `<stop offset="${[0, 0.53, 0.83, 1][k]}" stop-color="${col}"/>`)
+          .join('')}</radialGradient></defs>` +
+        miniPadSvg(pad) +
+        `<g transform="translate(1 -3)"><ellipse cx="1.5" cy="8" rx="10.6" ry="5.1" fill="#55291D" opacity=".22"/><g transform="rotate(8)">` +
+        `<path d="M0 -11 C6 -11 9.5 -6 10 .8 C11 9 7.5 13.3 .5 13.3 C-6 13.3 -10.5 9.6 -10 2 C-9.5 -5 -6 -11 0 -11Z" fill="${base}"/>` +
+        `<path d="M0 -12.8 C6 -12.8 9 -7.6 9.7 -1 C10.8 6.6 7.3 10.9 .5 11.1 C-6.3 11.3 -10.5 7.2 -9.9 0 C-9.5 -7.5 -6 -12.8 0 -12.8Z" fill="url(#${id})"/>` +
+        `<g transform="translate(0 -1.6) rotate(180)"><path d="M0 -12.4 V.5 M-9.6 -.4 Q0 2.4 9.5 -.8" fill="none" stroke="${seam}" stroke-width=".6"/><rect x="-2" y="-9.8" width="4" height="7.7" rx="2" fill="${well}"/><rect x="-1.25" y="-8.5" width="2.5" height="4.8" rx="1.25" fill="${wheel}"/></g></g></g>`
+      );
     }
-    return `<rect x="5" y="5" width="34" height="22" rx="4" fill="${c[0]}" stroke="${c[1]}" stroke-width="1"/><rect x="9" y="8.5" width="26" height="11" rx="2" fill="${c[2]}"/><text x="22" y="17.4" text-anchor="middle" font-size="8.5" font-weight="800" fill="${c[3]}">25</text>`;
+    return (
+      (c[4] || '') +
+      `<rect x="5" y="5" width="34" height="22" rx="4" fill="${c[0]}" stroke="${c[1]}" stroke-width=".8"/>` +
+      `<rect x="9" y="8.5" width="26" height="11" rx="2" fill="${c[2]}"/>` +
+      `<text x="22" y="17.4" text-anchor="middle" font-size="8.5" font-weight="800" fill="${c[3]}" font-family="ui-rounded, system-ui, sans-serif">25</text>` +
+      `<rect x="9" y="22" width="26" height="2" rx="1" fill="${c[3]}" opacity=".8"/>`
+    );
   };
 
   function fitAccessories() {
@@ -437,16 +460,17 @@
         <div class="tile3"><span class="k">This week</span><b>${hm(wkMin)}</b><span class="s${vs.cls}">${vs.text}</span></div></div>`;
 
       const top = Math.max(goal, ...week.map((x) => x.r.count), 1);
-      h += `<div class="card chart"><div class="chead"><b>Last 7 days</b><span><i></i>Daily goal: ${goal}</span></div><div class="bars">${week
-        .map(
-          ({ d, r }, i) =>
-            `<div class="bar${i === 6 ? ' today' : ''}"><div class="track"><i style="height:${r.count ? Math.max(6, (r.count / top) * 100) : 3}%"><em>${
-              r.count || ''
-            }</em></i></div><span>${i === 6 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' })}</span></div>`
-        )
-        .join('')}<div class="goalline" style="bottom:${22 + (goal / top) * 104}px"></div></div></div>`;
+      const sWeek =
+        `<div class="sec">Last 7 days</div><div class="card chart"><div class="chead"><b>Sessions per day</b><span><i></i>Daily goal: ${goal}</span></div><div class="bars">${week
+          .map(
+            ({ d, r }, i) =>
+              `<div class="bar${i === 6 ? ' today' : ''}"><div class="track"><i style="height:${r.count ? Math.max(6, (r.count / top) * 100) : 3}%"><em>${
+                r.count || ''
+              }</em></i></div><span>${i === 6 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' })}</span></div>`
+          )
+          .join('')}<div class="goalline" style="bottom:${22 + (goal / top) * 104}px"><span>Goal</span></div></div></div>`;
 
-      h += `<div class="sec">Daily goal</div><div class="card">${lengthRow('Daily goal', 'Daily goal', 'Focus sessions a day')}</div>`;
+      const sGoal = `<div class="sec">Daily goal</div><div class="card">${lengthRow('Daily goal', 'Daily goal', 'Focus sessions a day')}</div>`;
 
       const since = iso(day(29));
       const recent = diary.log.filter((e) => e && e.d >= since);
@@ -459,12 +483,12 @@
       const pm = PARTS.map(([, , fn]) => recent.filter((e) => fn(e.h)).reduce((a, e) => a + (e.m || 0), 0));
       const pmax = Math.max(...pm);
       const bi = pmax ? pm.indexOf(pmax) : -1;
-      h += `<div class="sec">When you focus best</div><div class="card chart">${
+      const sBest = `<div class="sec">When you focus best</div><div class="card chart">${
         bi < 0
-          ? `<div class="empty-note">Finish a few focus sessions and your cat will show when you focus best.</div>`
+          ? `<div class="empty-note">Finish a few focus sessions and your cat will tell you which part of the day works best for you.</div>`
           : `<div class="chead"><b>You focus best in the ${PARTS[bi][0].toLowerCase()}</b><span>Last 30 days</span></div><div class="tod">${PARTS.map(
               ([n, r], i) =>
-                `<div class="${i === bi ? 'best' : ''}"><div class="trk"><i style="height:${pm[i] ? Math.max(8, (pm[i] / pmax) * 100) : 4}%"></i></div><b>${n}</b><span>${
+                `<div class="${i === bi ? 'best' : ''}" title="${hm(pm[i])} in the ${n.toLowerCase()}"><div class="trk"><i style="height:${pm[i] ? Math.max(8, (pm[i] / pmax) * 100) : 4}%"></i></div><b>${n}</b><span>${
                   pm[i] ? hm(pm[i]) : r
                 }</span></div>`
             ).join('')}</div>`
@@ -473,80 +497,89 @@
       const wk = iso(day(6));
       const tasks = diary.log.filter((e) => e && e.t && e.d >= wk).sort((a, b) => b.at - a.at);
       const nDone = tasks.filter((e) => e.ok === true).length;
-      let doneHtml = `<div class="sec">What you got done</div><div class="card">`;
+      let doneHtml = `<div class="sec">What you got done</div><div class="card done">`;
       if (!tasks.length) {
-        doneHtml += `<div class="empty-note">Type what you’re working on above the timer to track finished tasks.</div>`;
+        doneHtml += `<div class="empty-note">Type what you’re working on above the timer. After each session your cat asks if you finished it, and it shows up here.</div>`;
       } else {
-        doneHtml += `<div class="gd-top"><b>This week</b><span>${nDone} of ${tasks.length} done</span></div><div class="gd-week">`;
+        doneHtml += `<div class="gd-top"><b>This week</b><span>${nDone} of ${tasks.length} done</span></div><div class="gd-week" role="tablist">`;
         for (let n = 6; n >= 0; n--) {
           const d = day(n);
           const k = iso(d);
           const list = tasks.filter((e) => e.d === k);
           const ok = list.filter((e) => e.ok === true).length;
           const pct = list.length ? Math.round((ok / list.length) * 100) : 0;
-          doneHtml += `<button class="gd-day${n === doneDay ? ' on' : ''}" data-doneday="${n}"><small>${
+          doneHtml += `<button role="tab" aria-selected="${n === doneDay}" class="gd-day${n === doneDay ? ' on' : ''}${list.length ? '' : ' none'}" data-doneday="${n}" title="${list.length ? `${ok} of ${list.length} done` : 'Nothing logged'}"><small>${
             n === 0 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' })
           }</small><b>${d.getDate()}</b><i style="--p:${pct}%"></i><em>${list.length ? ok : '–'}</em></button>`;
         }
         doneHtml += `</div>`;
         const k = iso(day(doneDay));
         const list = tasks.filter((e) => e.d === k);
-        doneHtml += `<div class="dh"><span>${doneDay === 0 ? 'Today' : doneDay === 1 ? 'Yesterday' : day(doneDay).toLocaleDateString()}</span><span>${
-          list.filter((e) => e.ok === true).length
-        } done</span></div><div class="gd-list">`;
-        if (!list.length) doneHtml += `<div class="gd-empty">Nothing logged.</div>`;
+        const minsDone = list.reduce((a, e) => a + (e.m || 0), 0);
+        const label =
+          doneDay === 0
+            ? 'Today'
+            : doneDay === 1
+            ? 'Yesterday'
+            : day(doneDay).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+        doneHtml += `<div class="dh"><span>${label}</span>${
+          list.length ? `<span>${list.filter((e) => e.ok === true).length} done${minsDone ? ` · ${hm(minsDone)} focused` : ''}</span>` : ''
+        }</div><div class="gd-list">`;
+        if (!list.length) doneHtml += `<div class="gd-empty">Nothing logged ${doneDay === 0 ? 'yet today' : 'this day'}.</div>`;
         for (const e of list) {
           const at = new Date(e.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
           const cls = e.ok === true ? 'y' : e.ok === false ? 'n' : 'u';
           const mark = e.ok === true ? '✓' : e.ok === false ? '…' : '·';
-          doneHtml += `<div class="ti ${cls}"><em>${mark}</em><span>${esc(e.t)}</span><small>${at}</small></div>`;
+          doneHtml += `<div class="ti ${cls}" title="${e.ok === true ? 'Done' : e.ok === false ? 'Not finished yet' : 'Not answered'}${e.m ? ` · ${e.m} min` : ''}"><em>${mark}</em><span>${esc(e.t)}</span><small>${at}</small></div>`;
         }
         doneHtml += `</div>`;
       }
       doneHtml += `</div>`;
 
-      // Calendar heatmap
+      // Calendar heatmap: minute-based shading with Monday-first weekday labels
       const nowD = new Date();
-      const calM = new Date(nowD.getFullYear(), nowD.getMonth() + calOff, 1);
+      const allKeys = Object.keys(history).filter((k) => history[k] && history[k].count > 0);
+      const firstDay = allKeys.length ? new Date(allKeys.sort()[0] + 'T12:00:00') : nowD;
+      const minOff = (firstDay.getFullYear() - nowD.getFullYear()) * 12 + firstDay.getMonth() - nowD.getMonth();
+      calOff = Math.max(minOff, Math.min(0, calOff));
+      const calM = new Date(nowD.getFullYear(), nowD.getMonth() + calOff, 1, 12);
       const yr = calM.getFullYear();
       const mo = calM.getMonth();
       const daysInMo = new Date(yr, mo + 1, 0).getDate();
       const firstDow = (calM.getDay() + 6) % 7;
       const todayIso = iso(day(0));
-      let calCells = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((l) => `<em>${l}</em>`).join('');
+      const wd = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(undefined, { weekday: 'narrow' }));
+      const shade = (m: number) => (!m ? '' : m < 30 ? ' l1' : m < 60 ? ' l2' : m < 120 ? ' l3' : ' l4');
+      let calCells = wd.map((l) => `<em>${l}</em>`).join('');
       for (let i = 0; i < firstDow; i++) calCells += `<i></i>`;
-      let moCount = 0;
       let moMin = 0;
       for (let d = 1; d <= daysInMo; d++) {
         const key = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        const r = history[key];
-        const c = r ? r.count || 0 : 0;
-        moCount += c;
-        moMin += r ? r.minutes || 0 : 0;
-        const lv = c >= 6 ? 'l4' : c >= 4 ? 'l3' : c >= 2 ? 'l2' : c >= 1 ? 'l1' : '';
-        calCells += `<i class="d${lv ? ' ' + lv : ''}${key === todayIso ? ' today' : ''}" title="${c} session${
-          c === 1 ? '' : 's'
+        const r = history[key] || { count: 0, minutes: 0 };
+        const c = r.count || 0;
+        const m = r.minutes || 0;
+        moMin += m;
+        calCells += `<i class="d${shade(m)}${key === todayIso ? ' today' : ''}" title="${
+          c ? `${c} session${c === 1 ? '' : 's'}, ${hm(m)}` : 'No focus'
         }">${d}</i>`;
       }
-      const calHtml = `<div class="sec">Calendar</div><div class="card cal"><div class="calhead"><button class="ibtn" data-cal="-1">‹</button><div><b>${calM.toLocaleDateString(
-        undefined,
-        { month: 'long', year: 'numeric' }
-      )}</b><span>${moCount} sessions · ${hm(moMin)}</span></div><button class="ibtn" data-cal="1"${
+      const calHtml = `<div class="sec">Calendar</div><div class="card cal"><div class="calhead"><button class="ibtn" data-cal="-1"${
+        calOff <= minOff ? ' disabled' : ''
+      }>‹</button><div><b>${calM.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</b><span>${
+        moMin ? `${hm(moMin)} focused` : 'No focus yet'
+      }</span></div><button class="ibtn" data-cal="1"${
         calOff >= 0 ? ' disabled' : ''
       }>›</button></div><div class="grid">${calCells}</div><div class="calkey"><span>Less</span><i class="d"></i><i class="d l1"></i><i class="d l2"></i><i class="d l3"></i><i class="d l4"></i><span>More</span></div></div>`;
 
       // All-time totals
-      const allKeys = Object.keys(history).filter((k) => history[k] && history[k].count > 0);
       const totCount = allKeys.reduce((a, k) => a + (history[k].count || 0), 0);
       const totMin = allKeys.reduce((a, k) => a + (history[k].minutes || 0), 0);
       const totDays = allKeys.length;
-      const avg = totDays ? (totCount / totDays).toFixed(1) : '0';
-      const totalsHtml = `<div class="sec">All time</div><div class="card totals"><div><b>${totCount}</b><span>Sessions</span></div><div><b>${hm(
-        totMin
-      )}</b><span>Focused</span></div><div><b>${totDays}</b><span>Active days</span></div><div><b>${avg}</b><span>Avg / day</span></div></div>`;
+      const totalsHtml = `<div class="sec">All time</div><div class="card totals"><div><b>${hm(totMin)}</b><span>Focus time</span></div><div><b>${totCount}</b><span>Sessions</span></div><div><b>${totDays}</b><span>Days focused</span></div><div><b>${best} day${
+        best === 1 ? '' : 's'
+      }</b><span>Best streak</span></div></div>`;
 
-      h = h.replace('<div class="tiles3">', doneHtml + '<div class="sec">Focus</div><div class="tiles3">');
-      h += calHtml + totalsHtml;
+      h = h.replace('<div class="tiles3">', doneHtml + sWeek + calHtml + sBest + totalsHtml + sGoal + '<div class="sec">Summary</div><div class="tiles3">');
     } else if (page === 'cat') {
       const coat = find('Coat');
       h += `<h1>Your cat</h1><p class="lead">Pick a coat, dress your cat up, and choose how it behaves.</p><div class="sec">Coat</div>`;
@@ -609,10 +642,9 @@
           h += `<div class="ward-pane${x.t === deskTab ? ' show' : ''}">${x.g.it.sub
             .map(
               (o, j) =>
-                `<button class="acc${o.on ? ' on' : ''}" ${P([...x.g.p, j])}><svg class="deskart" viewBox="0 0 44 30">${deskSvg(
-                  x.k,
-                  o.t
-                )}</svg><span>${esc(o.t)}</span></button>`
+                `<button class="acc${o.on ? ' on' : ''}" ${P([...x.g.p, j])}><svg class="deskart" viewBox="${
+                  x.k === 'mouse' ? '-27 -16 54 34' : '0 0 44 30'
+                }">${deskSvg(x.k, o.t, j)}</svg><span>${esc(o.t)}</span></button>`
             )
             .join('')}</div>`;
         }
@@ -728,9 +760,9 @@
       const edit = sub(g, 'Edit');
       const live = on && on.it.on;
       const STYLES = [
+        ['Gentle', 'Gentle', 'Your cat warns you, nothing closes.'],
         ['Warn', 'Warn first', 'A warning, then the tab closes.'],
         ['Strict', 'Strict', 'The tab closes right away.'],
-        ['Gentle', 'Gentle', 'Your cat warns you, nothing closes.'],
       ];
       const cur = STYLES.map(([pre, t, d]) => ({ s: sub(g, pre), t, d })).filter((x) => x.s);
       const sel = cur.find((x) => x.s.it.on) || cur[0];
@@ -790,8 +822,9 @@
               o.on ? `<span class="okpill">Allowed</span>` : `<button class="btn small primary" ${P([...pm.p, j])}>Setup</button>`
             }</div>`;
           })
-          .join('')}</div>`;
+          .join('')}</div><p class="note">Nothing you type or browse is recorded or sent anywhere — MokaTaps is open-source and runs locally.</p>`;
       }
+      h += `<div class="foot"><span>MokaTaps</span>·<span>Open Source MIT</span>·<span>Free Forever</span></div>`;
     }
 
     const perm = find('Permissions');
@@ -812,30 +845,59 @@
       }</span></div></div>${quit ? `<button class="quit" ${P(quit.p)}>Quit MokaTaps</button>` : ''}</aside><main data-view="${page}">${h}</main>`;
 
     if (fullHtml === lastHTML) return;
-
-    const activeId = document.activeElement?.id;
-    const oldMain = document.querySelector('main') as HTMLElement | null;
-    if (oldMain && oldMain.dataset.view === page && (activeId === 'taskIn' || activeId === 'todoIn')) {
-      const nowB = document.querySelector('.now b');
-      const nowS = document.querySelector('.now span');
-      const nowBox = document.querySelector('.now');
-      if (nowB) nowB.textContent = time;
-      if (nowS) nowS.textContent = `${modeName}${extra ? ' · ' + extra : ''}`;
-      if (nowBox) nowBox.classList.toggle('paused', paused);
-      const dialTime = document.querySelector('.dial .time');
-      const dialState = document.querySelector('.dial .state');
-      if (dialTime) dialTime.textContent = time;
-      if (dialState) dialState.textContent = extra;
-      return;
-    }
-
     lastHTML = fullHtml;
-    const prevScroll = oldMain ? oldMain.scrollTop : 0;
-    document.getElementById('root')!.innerHTML = fullHtml;
 
-    const mainEl = document.querySelector('main');
-    if (mainEl) mainEl.scrollTop = prevScroll;
+    const root = document.getElementById('root')!;
+    const oldMain = document.querySelector('main') as HTMLElement | null;
+    const samePage = !!oldMain && oldMain.dataset.view === page;
+    const keepScroll = samePage ? oldMain!.scrollTop : 0;
+    const keepEl = ['taskIn', 'todoIn'].includes(document.activeElement?.id || '') ? document.activeElement : null;
+
+    redrawing = true;
+    if (!oldMain) {
+      root.innerHTML = fullHtml;
+    } else {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = fullHtml;
+      morph(root, tmp, keepEl);
+    }
+    redrawing = false;
+
+    const mainEl = document.querySelector('main') as HTMLElement | null;
+    if (mainEl) mainEl.scrollTop = !samePage || mainEl !== oldMain ? 0 : keepScroll;
     if (page === 'cat') fitAccessories();
+  }
+
+  function morph(el: Element, to: Element, keep: Element | null) {
+    const a = [...el.childNodes];
+    const b = [...to.childNodes];
+    b.forEach((n, i) => {
+      const o = a[i];
+      if (!o || o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) {
+        if (o) el.replaceChild(n, o);
+        else el.appendChild(n);
+        return;
+      }
+      if (o === keep) return;
+      if (n.nodeType !== 1) {
+        if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue;
+        return;
+      }
+      const oe = o as Element;
+      const ne = n as Element;
+      for (const at of [...oe.attributes]) if (!ne.hasAttribute(at.name)) oe.removeAttribute(at.name);
+      for (const at of [...ne.attributes]) if (oe.getAttribute(at.name) !== at.value) oe.setAttribute(at.name, at.value);
+      if (oe.tagName === 'INPUT') {
+        const oi = oe as HTMLInputElement;
+        const ni = ne as HTMLInputElement;
+        if (oi.value !== ni.value) oi.value = ni.value;
+        if (oi.checked !== ni.checked) oi.checked = ni.checked;
+      }
+      morph(oe, ne, keep);
+    });
+    for (let i = a.length - 1; i >= b.length; i--) {
+      if (a[i].parentNode === el) el.removeChild(a[i]);
+    }
   }
 
   function openModal(html) {
@@ -902,7 +964,7 @@
       openModal(`
         <h3>Browser control</h3>
         <p>MokaTaps checks active browser window titles (${
-          plat === 'linux' ? 'Umbriel, Hyprland, Sway, or X11' : plat === 'windows' ? 'Windows foreground window' : 'macOS front window'
+          plat === 'linux' ? 'Wayland wlr-foreign-toplevel, Hyprland, Sway, Niri, KDE, or X11' : plat === 'windows' ? 'Windows foreground window' : 'macOS front window'
         }) and closes distracting tabs with ${plat === 'macos' ? 'Cmd+W' : 'Ctrl+W'}.</p>
         <div class="modal-actions"><button class="btn small primary" id="permOk">Got it</button></div>
       `);
@@ -917,8 +979,7 @@
     if (e.key === 'Escape') closeModal();
   });
 
-  document.addEventListener('click', (e) => {
-    const tgt = e.target as HTMLElement;
+  const actPanelTarget = (tgt: HTMLElement) => {
     const pg = tgt.closest('[data-page]') as HTMLElement | null;
     if (pg) {
       page = pg.dataset.page!;
@@ -943,8 +1004,8 @@
       render();
       return;
     }
-    const cal = tgt.closest('[data-cal]') as HTMLElement | null;
-    if (cal) {
+    const cal = tgt.closest('[data-cal]') as HTMLButtonElement | null;
+    if (cal && !cal.disabled) {
       calOff = Math.min(0, calOff + (Number(cal.dataset.cal) || 0));
       render();
       return;
@@ -1011,6 +1072,24 @@
     if (pBtn) {
       send({ path: pBtn.dataset.p!.split('.').map(Number) });
     }
+  };
+
+  document.addEventListener('pointerdown', (e) => {
+    const tgt = e.target as HTMLElement;
+    if (tgt.matches('input[data-amb]')) {
+      sliding = true;
+      return;
+    }
+    if (e.button === 0 && !tgt.closest('.modal-card')) actPanelTarget(tgt);
+  });
+  document.addEventListener('pointerup', () => {
+    sliding = false;
+  });
+  document.addEventListener('pointercancel', () => {
+    sliding = false;
+  });
+  document.addEventListener('click', (e) => {
+    if (e.detail === 0) actPanelTarget(e.target as HTMLElement);
   });
 
   document.addEventListener('input', (e) => {
@@ -1029,7 +1108,7 @@
   document.addEventListener('change', (e) => {
     const inp = e.target as HTMLInputElement;
     if (inp.matches('input.vol[data-amb]')) sliding = false;
-    if (inp.id === 'taskIn') send({ task: inp.value.trim() });
+    if (inp.id === 'taskIn' && !redrawing) send({ task: inp.value.replace(/\s+/g, ' ').trim() });
   });
   document.addEventListener('keydown', (e) => {
     const inp = e.target as HTMLInputElement;
@@ -1038,7 +1117,15 @@
       const t = inp.value.replace(/\s+/g, ' ').trim();
       inp.value = '';
       if (t) send({ todo: { op: 'add', t } });
+    } else if (inp.id === 'todoIn' && e.key === 'Escape') {
+      inp.value = '';
+      inp.blur();
     } else if (inp.id === 'taskIn' && e.key === 'Enter') {
+      e.preventDefault();
+      send({ task: inp.value.replace(/\s+/g, ' ').trim() });
+      inp.blur();
+    } else if (inp.id === 'taskIn' && e.key === 'Escape') {
+      inp.value = diary.task;
       inp.blur();
     }
   });

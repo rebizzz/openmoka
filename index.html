@@ -26,11 +26,12 @@
 
         <div class="task-note" id="taskNote" data-style="classic" data-done="0" role="dialog" aria-label="Current task">
           <button class="tn-edit" id="taskEdit" title="Change task">✎</button>
-          <span class="tn-pin"></span>
+          <span class="tn-sheet s2"></span><span class="tn-sheet s1"></span><span class="tn-pin"></span><span class="tn-count" id="taskCount"></span>
           <span class="tn-k">Working on</span>
           <span class="tn-t"><span id="taskText">+ Add a task</span></span>
           <div class="tn-picks" id="taskPicks"></div>
           <textarea class="tn-in" id="taskInput" rows="3" maxlength="120" spellcheck="false" placeholder="Type a task…"></textarea>
+          <span class="tn-meta"><span id="taskLeft"></span><span id="taskRound"></span></span>
           <div class="tn-ask">
             <button class="tn-yes" id="taskYes" title="Done">✓</button>
             <button class="tn-no" id="taskNo" title="Not yet">✗</button>
@@ -57,12 +58,17 @@
     <div class="ov-cat-wrap">
       <svg id="lyingCat" viewBox="0 0 440 300" role="img" aria-label="Cat napping in basket"></svg>
     </div>
+    <div class="ov-task" id="ovTask" hidden>
+      <p id="ovTaskQ">Did you finish it?</p>
+      <div><button class="yes" id="ovTaskYes">Yes, done</button><button class="no" id="ovTaskNo">Not yet</button></div>
+    </div>
     <ul class="ov-ideas" aria-label="Break ideas">
-      <li><span><b>🧘</b>Stretch shoulders</span></li>
-      <li><span><b>💧</b>Drink some water</span></li>
-      <li><span><b>🪟</b>Look 20 ft away</span></li>
+      <li><span><b>🧘</b>Stretch</span></li>
+      <li><span><b>💧</b>Drink water</span></li>
+      <li><span><b>👀</b>Look far away</span></li>
+      <li><span><b>🚶</b>Walk a little</span></li>
     </ul>
-    <div class="ov-note" id="ovNote">Step away for a moment and rest your eyes.</div>
+    <div class="ov-note" id="ovNote">Press and hold the cat to pat it.</div>
     <div class="ov-actions">
       <button class="ov-btn" id="ovToggle">Pause</button>
       <button class="ov-btn primary" id="ovSkip">Skip break</button>

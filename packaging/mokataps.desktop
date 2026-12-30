@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=MokaTaps
+Comment=Desktop cat Pomodoro companion and focus guard
+Exec=mokataps --panel
+Icon=mokataps
+Type=Application
+Categories=Utility;Clock;
+StartupWMClass=mokataps
+Terminal=false

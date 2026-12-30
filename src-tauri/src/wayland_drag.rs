@@ -1,8 +1,9 @@
 #![allow(unsafe_code)]
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use tauri::WebviewWindow;
 
 use gtk::glib;
@@ -17,18 +18,64 @@ use wayland_protocols::wp::relative_pointer::zv1::client::{
     zwp_relative_pointer_manager_v1::ZwpRelativePointerManagerV1,
     zwp_relative_pointer_v1::{self, ZwpRelativePointerV1},
 };
+use wayland_protocols_wlr::foreign_toplevel::v1::client::{
+    zwlr_foreign_toplevel_handle_v1::{self, ZwlrForeignToplevelHandleV1},
+    zwlr_foreign_toplevel_manager_v1::{self, ZwlrForeignToplevelManagerV1},
+};
 
 use crate::platform_linux;
 use crate::AppState;
 
 static NATIVE_DRAG_ACTIVE: AtomicBool = AtomicBool::new(false);
 static DRAG_GEN: AtomicU64 = AtomicU64::new(0);
+static HAS_TOPLEVEL_MGR: AtomicBool = AtomicBool::new(false);
+
+#[derive(Clone, Default)]
+pub struct ToplevelSnapshot {
+    pub app_id: String,
+    pub title: String,
+    pub activated: bool,
+    pub fullscreen: bool,
+}
+
+static ACTIVE_TOPLEVEL: OnceLock<Mutex<Option<ToplevelSnapshot>>> = OnceLock::new();
+
+fn active_toplevel_slot() -> &'static Mutex<Option<ToplevelSnapshot>> {
+    ACTIVE_TOPLEVEL.get_or_init(|| Mutex::new(None))
+}
+
+/// Returns `(app_id, title, fullscreen)` for the currently focused Wayland toplevel
+/// when the compositor supports `zwlr_foreign_toplevel_manager_v1`.
+pub fn active_toplevel() -> Option<(String, String, bool)> {
+    if !HAS_TOPLEVEL_MGR.load(Ordering::Acquire) {
+        return None;
+    }
+    let guard = active_toplevel_slot().lock().ok()?;
+    guard
+        .as_ref()
+        .map(|s| (s.app_id.clone(), s.title.clone(), s.fullscreen))
+}
 
 #[derive(Default)]
 struct DragQueueState {
     rel_mgr: Option<ZwpRelativePointerManagerV1>,
+    toplevel_mgr: Option<ZwlrForeignToplevelManagerV1>,
+    toplevels: HashMap<u32, ToplevelSnapshot>,
     pending_dx: f64,
     pending_dy: f64,
+}
+
+impl DragQueueState {
+    fn publish_active_toplevel(&self) {
+        let active = self
+            .toplevels
+            .values()
+            .find(|t| t.activated)
+            .cloned();
+        if let Ok(mut slot) = active_toplevel_slot().lock() {
+            *slot = active;
+        }
+    }
 }
 
 impl Dispatch<wl_registry::WlRegistry, ()> for DragQueueState {
@@ -47,8 +94,18 @@ impl Dispatch<wl_registry::WlRegistry, ()> for DragQueueState {
         } = event
         {
             if interface == ZwpRelativePointerManagerV1::interface().name {
-                let mgr = reg.bind::<ZwpRelativePointerManagerV1, _, _>(name, version.min(1), qh, ());
+                let mgr =
+                    reg.bind::<ZwpRelativePointerManagerV1, _, _>(name, version.min(1), qh, ());
                 state.rel_mgr = Some(mgr);
+            } else if interface == ZwlrForeignToplevelManagerV1::interface().name {
+                let mgr = reg.bind::<ZwlrForeignToplevelManagerV1, _, _>(
+                    name,
+                    version.min(3),
+                    qh,
+                    (),
+                );
+                state.toplevel_mgr = Some(mgr);
+                HAS_TOPLEVEL_MGR.store(true, Ordering::Release);
             }
         }
     }
@@ -82,6 +139,69 @@ impl Dispatch<ZwpRelativePointerV1, ()> for DragQueueState {
     }
 }
 
+impl Dispatch<ZwlrForeignToplevelManagerV1, ()> for DragQueueState {
+    fn event(
+        _: &mut Self,
+        _: &ZwlrForeignToplevelManagerV1,
+        event: zwlr_foreign_toplevel_manager_v1::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let zwlr_foreign_toplevel_manager_v1::Event::Toplevel { .. } = event {
+            // Child handle events are tracked in `Dispatch<ZwlrForeignToplevelHandleV1, ()>`.
+        }
+    }
+
+    wayland_client::event_created_child!(DragQueueState, ZwlrForeignToplevelManagerV1, [
+        zwlr_foreign_toplevel_manager_v1::EVT_TOPLEVEL_OPCODE => (ZwlrForeignToplevelHandleV1, ())
+    ]);
+}
+
+impl Dispatch<ZwlrForeignToplevelHandleV1, ()> for DragQueueState {
+    fn event(
+        state: &mut Self,
+        handle: &ZwlrForeignToplevelHandleV1,
+        event: zwlr_foreign_toplevel_handle_v1::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        let key = handle.id().protocol_id();
+        match event {
+            zwlr_foreign_toplevel_handle_v1::Event::Title { title } => {
+                state.toplevels.entry(key).or_default().title = title.to_lowercase();
+            }
+            zwlr_foreign_toplevel_handle_v1::Event::AppId { app_id } => {
+                state.toplevels.entry(key).or_default().app_id = app_id.to_lowercase();
+            }
+            zwlr_foreign_toplevel_handle_v1::Event::State { state: raw } => {
+                let mut activated = false;
+                let mut fullscreen = false;
+                for &chunk in raw.as_chunks::<4>().0 {
+                    let v = u32::from_ne_bytes(chunk);
+                    if v == 2 {
+                        activated = true;
+                    } else if v == 3 {
+                        fullscreen = true;
+                    }
+                }
+                let entry = state.toplevels.entry(key).or_default();
+                entry.activated = activated;
+                entry.fullscreen = fullscreen;
+            }
+            zwlr_foreign_toplevel_handle_v1::Event::Done => {
+                state.publish_active_toplevel();
+            }
+            zwlr_foreign_toplevel_handle_v1::Event::Closed => {
+                state.toplevels.remove(&key);
+                state.publish_active_toplevel();
+            }
+            _ => {}
+        }
+    }
+}
+
 struct WaylandCtx {
     conn: Connection,
     evq: EventQueue<DragQueueState>,
@@ -99,7 +219,8 @@ fn is_gdk_wayland_display(disp: &gdk::Display) -> bool {
     unsafe { glib::gobject_ffi::g_type_check_instance_is_a(ptr as *mut _, ty) != 0 }
 }
 
-/// Bind `zwp_relative_pointer_manager_v1` on GTK's foreign `wl_display` using a private event queue.
+/// Bind `zwp_relative_pointer_manager_v1` and `zwlr_foreign_toplevel_manager_v1` on GTK's
+/// `wl_display` using a private event queue, plus a lightweight GLib timer for window focus/fullscreen.
 pub fn init() {
     WAYLAND_CTX.with(|cell| {
         if cell.borrow().is_some() {
@@ -128,14 +249,29 @@ pub fn init() {
         let mut dq = DragQueueState::default();
         let _reg = conn.display().get_registry(&qh, ());
         let _ = evq.roundtrip(&mut dq);
+        // Second roundtrip drains initial foreign-toplevel Done events.
+        if dq.toplevel_mgr.is_some() {
+            let _ = evq.roundtrip(&mut dq);
+        }
 
-        if dq.rel_mgr.is_some() {
+        if dq.rel_mgr.is_some() || dq.toplevel_mgr.is_some() {
+            let has_tl = dq.toplevel_mgr.is_some();
             *cell.borrow_mut() = Some(WaylandCtx {
                 conn,
                 evq,
                 dq,
                 active_rel_ptr: None,
             });
+            if has_tl {
+                glib::timeout_add_local(std::time::Duration::from_millis(350), || {
+                    WAYLAND_CTX.with(|c| {
+                        if let Some(ctx) = c.borrow_mut().as_mut() {
+                            let _ = ctx.evq.dispatch_pending(&mut ctx.dq);
+                        }
+                    });
+                    glib::ControlFlow::Continue
+                });
+            }
         }
     });
 }
@@ -160,10 +296,7 @@ fn acquire_wl_pointer(conn: &Connection) -> Option<WlPointer> {
     if wl_ptr.is_null() {
         return None;
     }
-    let id = unsafe {
-        ObjectId::from_ptr(WlPointer::interface(), wl_ptr as *mut _)
-            .ok()?
-    };
+    let id = unsafe { ObjectId::from_ptr(WlPointer::interface(), wl_ptr as *mut _).ok()? };
     WlPointer::from_id(conn, id).ok()
 }
 
@@ -241,7 +374,8 @@ pub fn start_drag(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
                 });
 
                 if dx != 0.0 || dy != 0.0 {
-                    let (max_mr, max_mb) = platform_linux::monitor_max_margins(&wc_tick, &state_tick);
+                    let (max_mr, max_mb) =
+                        platform_linux::monitor_max_margins(&wc_tick, &state_tick);
                     let mut mr_f = acc_mr.borrow_mut();
                     let mut mb_f = acc_mb.borrow_mut();
                     *mr_f = (*mr_f - dx).clamp(0.0, max_mr as f64);

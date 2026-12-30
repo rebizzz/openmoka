@@ -43,6 +43,7 @@ pub fn spawn_audio_thread(_app: &AppHandle) -> Sender<AudioCmd> {
         cache.insert("soft".into(), embed_pack!("soft"));
 
         let mut rng: u32 = 0x1234_5678;
+        let mut cached_custom: Option<(String, Vec<u8>)> = None;
         while let Ok(cmd) = rx.recv() {
             match cmd {
                 AudioCmd::PlayKey { preset, custom } => {
@@ -51,7 +52,16 @@ pub fn spawn_audio_thread(_app: &AppHandle) -> Sender<AudioCmd> {
                     }
                     rng = rng.wrapping_mul(1664525).wrapping_add(1013904223);
                     let bytes_opt: Option<Vec<u8>> = if preset == "custom" {
-                        custom.as_ref().and_then(|p| fs::read(p).ok())
+                        custom.as_ref().and_then(|p| {
+                            if cached_custom.as_ref().map(|(cp, _)| cp == p).unwrap_or(false) {
+                                cached_custom.as_ref().map(|(_, b)| b.clone())
+                            } else if let Ok(b) = fs::read(p) {
+                                cached_custom = Some((p.clone(), b.clone()));
+                                Some(b)
+                            } else {
+                                None
+                            }
+                        })
                     } else {
                         cache.get(&preset).and_then(|list| {
                             if list.is_empty() {

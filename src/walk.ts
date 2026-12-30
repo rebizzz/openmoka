@@ -32,6 +32,7 @@
     $('limb').setAttribute('stroke-width', f1(width));
     $('limbHi').setAttribute('d', path);
     $('limbHi').setAttribute('stroke-width', '0');
+    $('limbHi').setAttribute('transform', `translate(${f1(-width * 0.25)} ${f1(-width * 0.25)})`);
 
     const deg = (Math.atan2(tip.y - ctrl.y, tip.x - ctrl.x) * 180) / Math.PI - 90;
     const g = Math.max(0, Math.min(1.1, ext));
@@ -73,7 +74,7 @@
         scale = 1;
         anchor = null;
       }
-      const hold = (gentle ? 1.3 : 0.25) * speed;
+      const hold = (gentle ? 1.4 : 0.25) * speed;
       let hitSent = false;
       renderArm(shoulder, target, 0);
       $('arm').setAttribute('opacity', '1');

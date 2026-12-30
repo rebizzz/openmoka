@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#FF8C52"/>
+      <stop offset="55%" stop-color="#F06438"/>
+      <stop offset="100%" stop-color="#D64527"/>
+    </linearGradient>
+    <linearGradient id="bgHi" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32"/>
+      <stop offset="35%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="coat" cx="46%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#27242E"/>
+      <stop offset="100%" stop-color="#131218"/>
+    </radialGradient>
+    <radialGradient id="iris" cx="50%" cy="62%" r="58%">
+      <stop offset="0%" stop-color="#EAFF94"/>
+      <stop offset="72%" stop-color="#BBE62E"/>
+      <stop offset="100%" stop-color="#87B816"/>
+    </radialGradient>
+    <filter id="drop" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#5C1608" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <!-- App squircle badge -->
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#bg)"/>
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#bgHi)"/>
+  <rect x="26" y="26" width="460" height="460" rx="106" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="4"/>
+
+  <!-- Cat silhouette + shadow -->
+  <g filter="url(#drop)">
+    <!-- Body/shoulders -->
+    <path d="M138 354 C138 286, 174 252, 256 252 C338 252, 374 286, 374 354 C374 402, 336 420, 256 420 C176 420, 138 402, 138 354 Z" fill="url(#coat)"/>
+    <!-- Ears -->
+    <path d="M136 218 L124 102 Q124 82 146 94 L208 148 Z" fill="url(#coat)" stroke="#131218" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M148 196 L141 122 Q142 112 152 118 L190 152 Z" fill="#F09BA8" opacity="0.88"/>
+    <path d="M376 218 L388 102 Q388 82 366 94 L304 148 Z" fill="url(#coat)" stroke="#131218" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M364 196 L371 122 Q370 112 360 118 L322 152 Z" fill="#F09BA8" opacity="0.88"/>
+    <!-- Head -->
+    <path d="M256 128 C332 128, 384 176, 384 240 C384 300, 334 334, 256 334 C178 334, 128 300, 128 240 C128 176, 180 128, 256 128 Z" fill="url(#coat)"/>
+  </g>
+
+  <!-- Eyes -->
+  <g>
+    <ellipse cx="204" cy="236" rx="34" ry="27" transform="rotate(-8 204 236)" fill="url(#iris)"/>
+    <ellipse cx="207" cy="237" rx="14" ry="20" fill="#0D0C12"/>
+    <circle cx="215" cy="225" r="7" fill="#FFFFFF"/>
+    <circle cx="196" cy="245" r="3" fill="#FFFFFF" opacity="0.6"/>
+
+    <ellipse cx="308" cy="236" rx="34" ry="27" transform="rotate(8 308 236)" fill="url(#iris)"/>
+    <ellipse cx="305" cy="237" rx="14" ry="20" fill="#0D0C12"/>
+    <circle cx="313" cy="225" r="7" fill="#FFFFFF"/>
+    <circle cx="294" cy="245" r="3" fill="#FFFFFF" opacity="0.6"/>
+  </g>
+
+  <!-- Nose, mouth, whiskers -->
+  <path d="M246 269 Q256 264 266 269 Q263 279 256 282 Q249 279 246 269 Z" fill="#F294A4"/>
+  <path d="M256 282 v5 M256 287 q-9 8-19 2 M256 287 q9 8 19 2" fill="none" stroke="#EAE4DA" stroke-width="4.5" stroke-linecap="round"/>
+  <g fill="none" stroke="#EAE4DA" stroke-width="4" stroke-linecap="round" opacity="0.88">
+    <path d="M144 252 Q112 246 84 238"/>
+    <path d="M142 268 Q108 269 78 271"/>
+    <path d="M148 282 Q116 290 88 298"/>
+    <path d="M368 252 Q400 246 428 238"/>
+    <path d="M370 268 Q404 269 434 271"/>
+    <path d="M364 282 Q396 290 424 298"/>
+  </g>
+
+  <!-- Miniature keycap bar + paws -->
+  <rect x="134" y="394" width="244" height="44" rx="14" fill="#35323B" stroke="#1E1C22" stroke-width="3"/>
+  <rect x="148" y="403" width="38" height="22" rx="6" fill="#FFCA62"/>
+  <rect x="194" y="403" width="54" height="22" rx="6" fill="#FAF6EE"/>
+  <rect x="256" y="403" width="60" height="22" rx="6" fill="#FAF6EE"/>
+  <rect x="324" y="403" width="40" height="22" rx="6" fill="#F27257"/>
+
+  <!-- Cute tapping paws with pink beans -->
+  <g>
+    <ellipse cx="186" cy="390" rx="28" ry="18" fill="#18161E" stroke="#373440" stroke-width="2"/>
+    <ellipse cx="186" cy="393" rx="11" ry="7" fill="#F29BA9" opacity="0.9"/>
+    <ellipse cx="326" cy="390" rx="28" ry="18" fill="#18161E" stroke="#373440" stroke-width="2"/>
+    <ellipse cx="326" cy="393" rx="11" ry="7" fill="#F29BA9" opacity="0.9"/>
+  </g>
+</svg>

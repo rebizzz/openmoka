@@ -232,6 +232,7 @@ pub struct AppState {
     pub is_through: bool,
     pub accessibility_ok: bool,
     pub pending_panel_focus: Option<String>,
+    pub walk_kit: Option<Value>,
     pub config_path: PathBuf,
 }
 
@@ -284,6 +285,7 @@ impl AppState {
             cat_hidden_by_fullscreen: false,
             is_dragging: false,
             is_through: false,
+            walk_kit: None,
             accessibility_ok: check_input_access(),
             pending_panel_focus: None,
             config_path,
@@ -941,6 +943,11 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Val
                 }
             }
         }
+        "walkKit" => {
+            if let Some(kit) = msg.get("kit") {
+                state.lock().unwrap().walk_kit = Some(kit.clone());
+            }
+        }
         "typing" => {
             let on = msg.get("on").and_then(|v| v.as_bool()).unwrap_or(false);
             if let Some(win) = app.get_webview_window("cat") {
@@ -1098,13 +1105,11 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
         }
         MenuAction::SetSize(sz) => {
             crate::eval_cat(app, &format!("window.PC && PC.set('size', '{}');", sz));
-            let (w, h) = match sz {
-                "small" => (192.0, 189.0),
-                "large" => (300.0, 295.0),
-                _ => (240.0, 236.0),
-            };
+            let (w, h) = cat_window_dims(sz);
             if let Some(win) = app.get_webview_window("cat") {
                 let _ = win.set_size(tauri::LogicalSize::new(w, h));
+                #[cfg(target_os = "linux")]
+                crate::platform_linux::move_cat_corner(&win, state);
             }
         }
         MenuAction::MoveCatCorner => {
@@ -1166,9 +1171,10 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
             push_panel_render(app, state);
         }
         MenuAction::ToggleSetting(k) => {
+            let default_on = !matches!(k, "auto" | "keypop");
             let cur = {
                 let s = state.lock().unwrap();
-                s.setting_bool(k, true)
+                s.setting_bool(k, default_on)
             };
             crate::eval_cat(app, &format!("window.PC && PC.set('{}', {});", k, !cur));
         }
@@ -1306,6 +1312,7 @@ pub fn handle_walk_message(app: &AppHandle, _state: &Arc<Mutex<AppState>>, msg: 
             crate::eval_cat(app, "window.PC && PC.swat('leave');");
         }
         "hit" => {
+            crate::eval_cat(app, "window.PC && PC.swat('hit');");
             crate::guard::close_active_tab();
         }
         "back" => {
@@ -1353,6 +1360,7 @@ mod tests {
             cat_hidden_by_fullscreen: false,
             is_dragging: false,
             is_through: false,
+            walk_kit: None,
             accessibility_ok: true,
             pending_panel_focus: None,
             config_path: PathBuf::from("/tmp/mokataps-test-store.json"),
