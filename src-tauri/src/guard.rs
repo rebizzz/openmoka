@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Manager};
 
-use crate::input::{is_evdev_active, recent_scroll_burst, reset_scroll_burst};
+use crate::input::{recent_scroll_burst, reset_scroll_burst};
 use crate::state::AppState;
 
 static SWATTING: AtomicBool = AtomicBool::new(false);
@@ -333,6 +333,29 @@ pub fn close_active_tab() {
     }
 }
 
+fn should_trigger_guard_tick(
+    style: &str,
+    scroll_burst: u64,
+    warned_elapsed_secs: Option<f32>,
+    dwell_ticks: &mut u32,
+) -> bool {
+    let warn_ready = style == "warn" && warned_elapsed_secs.map(|s| s >= 3.0).unwrap_or(false);
+    if warn_ready {
+        return true;
+    }
+    if scroll_burst >= 4 {
+        return true;
+    }
+    // Always allow active-tab dwell fallback when a distracting site remains focused:
+    // laptop touchpads / idle reading don't emit REL_WHEEL, so relying solely on scroll bursts misses open distracting tabs.
+    if warned_elapsed_secs.is_none() {
+        *dwell_ticks = dwell_ticks.saturating_add(1);
+        let needed = if style == "strict" { 2 } else { 4 };
+        return *dwell_ticks >= needed;
+    }
+    false
+}
+
 fn coat_vars(coat: &str) -> &'static str {
     match coat {
         "tuxedo" => "--c-leg:#141318;--c-paw:#F7F5F0;--c-sheen:rgba(255,255,255,.14)",
@@ -418,26 +441,10 @@ pub fn start_guard_loop(app: AppHandle, state: Arc<Mutex<AppState>>) {
                 continue;
             }
 
-            let warn_ready = style == "warn"
-                && warned_at
-                    .map(|t| t.elapsed().as_secs_f32() >= 3.0)
-                    .unwrap_or(false);
-            let scrolling = recent_scroll_burst() >= 4;
-            if !scrolling && !warn_ready {
-                // When native Wayland prevents /dev/input scroll tracking, fall back to active-tab dwell.
-                let wayland_no_evdev = !is_evdev_active()
-                    && std::env::var("WAYLAND_DISPLAY")
-                        .map(|v| !v.is_empty())
-                        .unwrap_or(false);
-                if !wayland_no_evdev {
-                    dwell_ticks = 0;
-                    continue;
-                }
-                dwell_ticks = dwell_ticks.saturating_add(1);
-                let needed = if style == "strict" { 3 } else { 6 };
-                if dwell_ticks < needed {
-                    continue;
-                }
+            let elapsed = warned_at.map(|t| t.elapsed().as_secs_f32());
+            if !should_trigger_guard_tick(&style, recent_scroll_burst(), elapsed, &mut dwell_ticks)
+            {
+                continue;
             }
 
             if style == "gentle" {
@@ -581,7 +588,7 @@ fn trigger_swat(app: &AppHandle, state: &Arc<Mutex<AppState>>, coat: &str) {
 
 #[cfg(test)]
 mod tests {
-    use super::matches_distraction;
+    use super::{matches_distraction, should_trigger_guard_tick};
 
     #[test]
     fn guard_does_not_false_positive_x_on_firefox() {
@@ -602,5 +609,30 @@ mod tests {
             &sites
         ));
         assert!(!matches_distraction("kitty", "youtube.com - vim", &sites));
+    }
+
+    #[test]
+    fn guard_triggers_on_dwell_without_wheel_burst() {
+        let mut dwell = 0;
+        for _ in 0..3 {
+            assert!(!should_trigger_guard_tick("warn", 0, None, &mut dwell));
+        }
+        assert!(should_trigger_guard_tick("warn", 0, None, &mut dwell));
+        assert!(!should_trigger_guard_tick("warn", 0, Some(1.5), &mut dwell));
+        assert!(should_trigger_guard_tick("warn", 0, Some(3.1), &mut dwell));
+
+        let mut strict_dwell = 0;
+        assert!(!should_trigger_guard_tick(
+            "strict",
+            0,
+            None,
+            &mut strict_dwell
+        ));
+        assert!(should_trigger_guard_tick(
+            "strict",
+            0,
+            None,
+            &mut strict_dwell
+        ));
     }
 }

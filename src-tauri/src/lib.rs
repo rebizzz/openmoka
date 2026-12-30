@@ -200,6 +200,7 @@ pub fn run() {
                 .decorations(false)
                 .always_on_top(true)
                 .skip_taskbar(true)
+                .focused(false)
                 .resizable(false)
                 .shadow(false)
                 .visible(false);
