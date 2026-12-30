@@ -1,0 +1,159 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x86_64 (deb, rpm, AppImage, pkg.tar.zst, tar.zst)
+            os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            bundles: deb,rpm,appimage
+          - name: macOS Apple Silicon (dmg, app.tar.gz)
+            os: macos-latest
+            target: aarch64-apple-darwin
+            bundles: dmg,app
+          - name: macOS Intel (dmg, app.tar.gz)
+            os: macos-latest
+            target: x86_64-apple-darwin
+            bundles: dmg,app
+          - name: Windows x86_64 (msi, nsis exe)
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bundles: msi,nsis
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install Linux system & packaging dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            libgtk-layer-shell-dev \
+            librsvg2-dev \
+            patchelf \
+            libx11-dev \
+            libxtst-dev \
+            libxi-dev \
+            libasound2-dev \
+            libssl-dev \
+            rpm \
+            libarchive-tools \
+            zstd \
+            xdg-utils \
+            libfuse2t64 || true
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - uses: taiki-e/install-action@tauri-cli
+
+      - name: Build frontend with Bun
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+
+      - name: Build Tauri bundles
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          NO_STRIP: 'true'
+        run: cargo tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+
+      - name: Package Linux Arch (.pkg.tar.zst), portable (.tar.zst), and collect bundles
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          VERSION="$(bun -e 'console.log((await Bun.file("package.json").json()).version)')"
+          mkdir -p out-artifacts
+          BUNDLE_DIR="src-tauri/target/${{ matrix.target }}/release/bundle"
+          find "$BUNDLE_DIR" -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \) -exec cp -v {} out-artifacts/ \;
+          # Stage release binary where make-arch-zst.sh expects it
+          cp -f "src-tauri/target/${{ matrix.target }}/release/openmoka" src-tauri/target/release/openmoka || true
+          mkdir -p src-tauri/target/release
+          cp -f "src-tauri/target/${{ matrix.target }}/release/openmoka" src-tauri/target/release/openmoka
+          ./packaging/make-arch-zst.sh "$VERSION" x86_64 out-artifacts
+          ls -lh out-artifacts
+
+      - name: Collect macOS bundles (.dmg, .app.tar.gz)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          VERSION="$(bun -e 'console.log((await Bun.file("package.json").json()).version)')"
+          mkdir -p out-artifacts
+          BUNDLE_DIR="src-tauri/target/${{ matrix.target }}/release/bundle"
+          ARCH_LABEL="${{ matrix.target == 'aarch64-apple-darwin' && 'arm64' || 'x64' }}"
+          for f in "$BUNDLE_DIR"/dmg/*.dmg; do
+            [ -f "$f" ] && cp -v "$f" "out-artifacts/OpenMoka_${VERSION}_${ARCH_LABEL}.dmg"
+          done
+          if [ -d "$BUNDLE_DIR/macos/OpenMoka.app" ]; then
+            tar -C "$BUNDLE_DIR/macos" -czf "out-artifacts/OpenMoka_${VERSION}_${ARCH_LABEL}.app.tar.gz" OpenMoka.app
+          fi
+          ls -lh out-artifacts
+
+      - name: Collect Windows bundles (.msi, .exe)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out-artifacts | Out-Null
+          $bundleDir = "src-tauri/target/${{ matrix.target }}/release/bundle"
+          Get-ChildItem -Path $bundleDir -Recurse -Include *.msi,*.exe | Copy-Item -Destination out-artifacts/ -Verbose
+          Get-ChildItem out-artifacts
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openmoka-${{ matrix.target }}
+          path: out-artifacts/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-artifacts
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS
+        shell: bash
+        run: |
+          cd all-artifacts
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openmoka-release-bundle
+          path: all-artifacts/*
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: all-artifacts/*
