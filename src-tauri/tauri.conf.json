@@ -5,9 +5,9 @@
   "identifier": "org.openmoka.app",
   "mainBinaryName": "openmoka",
   "build": {
-    "beforeDevCommand": "npm run dev",
+    "beforeDevCommand": "bun run dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "npm run build",
+    "beforeBuildCommand": "bun run build",
     "frontendDist": "../dist"
   },
   "app": {
@@ -21,12 +21,47 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "category": "Productivity",
+    "shortDescription": "Desktop focus cat companion and distraction guard",
+    "longDescription": "OpenMoka is a free, AGPL-3.0 open-source desktop focus companion cat with an interactive desk clock, sticky task notes, focus stats, keyboard & ambient sounds, and distraction tab guard.",
+    "license": "AGPL-3.0-only",
+    "licenseFile": "../LICENSE",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
-      "icons/icon.png",
+      "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "linux": {
+      "deb": {
+        "files": {
+          "/usr/share/applications/openmoka.desktop": "../packaging/openmoka.desktop",
+          "/usr/share/icons/hicolor/scalable/apps/openmoka.svg": "icons/openmoka.svg",
+          "/usr/share/icons/hicolor/512x512/apps/openmoka.png": "icons/icon.png"
+        }
+      },
+      "rpm": {
+        "files": {
+          "/usr/share/applications/openmoka.desktop": "../packaging/openmoka.desktop",
+          "/usr/share/icons/hicolor/scalable/apps/openmoka.svg": "icons/openmoka.svg",
+          "/usr/share/icons/hicolor/512x512/apps/openmoka.png": "icons/icon.png"
+        }
+      },
+      "appimage": {
+        "bundleMediaFramework": true
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    },
+    "windows": {
+      "wix": {
+        "language": "en-US"
+      },
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
   }
 }

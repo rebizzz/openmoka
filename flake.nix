@@ -18,7 +18,7 @@
           clippy
           wrapGAppsHook3
           makeWrapper
-          nodejs
+          bun
         ];
         buildInputs = with pkgs; [
           gtk3

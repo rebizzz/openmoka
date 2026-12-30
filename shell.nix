@@ -6,7 +6,7 @@ pkgs.mkShell {
     cargo
     rustfmt
     clippy
-    nodejs
+    bun
   ];
   buildInputs = with pkgs; [
     gtk3

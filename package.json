@@ -5,9 +5,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --port 1420",
-    "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build"
+    "dev": "bun --bun x vite --port 1420",
+    "typecheck": "bun --bun x tsc --noEmit",
+    "build": "bun --bun x tsc --noEmit && bun --bun x vite build"
   },
   "devDependencies": {
     "typescript": "^5.8.0",
