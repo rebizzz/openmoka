@@ -1,121 +1,39 @@
-(() => {
-  interface CoatSpec {
-    name: string;
-    sheen: string;
-    leg: string;
-    irisLight: string;
-    irisDark: string;
-    lid: string;
-    earin: string;
-    coat: string;
-    belly: string;
-    mask: string;
-    paw: string;
-    earout: string;
-    tail: string;
-    iris: string;
-    pupil: string;
-    nose: string;
-    line: string;
-    stripe: string;
-    rim: string;
-    stripeO: number;
-  }
+import {
+  IS_DESKTOP,
+  loadStore,
+  onCatCommand,
+  onCatInput,
+  sendPc,
+  type CatCommand,
+  type CatInput,
+} from '../shared/bridge';
+import {
+  COATS,
+  LINES,
+  type KeyEntry,
+  type LogEntry,
+  type NipParticle,
+  type TodoItem,
+} from './cat-data';
+import { f1, mulberry, ribbon, roughen, roughenOpen, type Pt } from './cat-geometry';
 
-  interface KeyEntry {
-    x: number;
-    y: number;
-    el: SVGGElement;
-    t: ReturnType<typeof setTimeout> | number;
-    m?: string;
-    down?: SVGGElement | null;
-  }
-
-  interface TodoItem {
-    id: string;
-    t: string;
-    done?: number;
-  }
-
-  interface LogEntry {
-    at: number;
-    d: string;
-    h: number;
-    m: number;
-    t: string;
-    ok?: boolean;
-  }
-
-  interface NipParticle {
-    type: 'Leaf' | 'Leaf2' | 'Heart' | 'Spark' | 'Zee';
-    t0: number;
-    x: number;
-    y: number;
-    vx: number;
-    vy: number;
-    rot: number;
-    spin: number;
-    g: number;
-    drag: number;
-    s: number;
-    life: number;
-    sway: number;
-    swayF: number;
-    fade: number;
-    pop?: boolean;
-    twinkle?: boolean;
-    nap?: boolean;
-    el?: SVGUseElement;
-  }
-
-  const COATS: Record<string, CoatSpec> = {
-    black:   { name: 'Black',        sheen: 'rgba(255, 248, 236, .16)', leg: '#141318', irisLight: '#EEFF9D', irisDark: '#4E7E0B', lid: '#070609', earin: '#DC7867', coat: '#141318', belly: '#141318', mask: '#141318', paw: '#141318', earout: '#141318', tail: '#141318', iris: '#C4F43A', pupil: '#0A090D', nose: '#A86E66', line: '#F4EDE0', stripe: '#141318', rim: 'rgba(255, 248, 236, .22)', stripeO: 0 },
-    tuxedo:  { name: 'Tuxedo',       sheen: 'rgba(255, 248, 236, .16)', leg: '#141318', irisLight: '#EEFF9D', irisDark: '#4E7E0B', lid: '#070609', earin: '#E99B94', coat: '#141318', belly: '#F7F2E7', mask: '#F7F2E7', paw: '#F7F2E7', earout: '#141318', tail: '#141318', iris: '#C4F43A', pupil: '#0A090D', nose: '#E88A84', line: '#F4EDE0', stripe: '#141318', rim: 'rgba(255, 248, 236, .22)', stripeO: 0 },
-    ginger:  { name: 'Ginger',       sheen: 'rgba(255, 242, 222, .52)', leg: '#E38338', irisLight: '#E4F7A6', irisDark: '#4E7A1A', lid: '#6E3A14', earin: '#F1A08C', coat: '#E38338', belly: '#FFF2DF', mask: '#FFF2DF', paw: '#E38338', earout: '#E38338', tail: '#E38338', iris: '#A8DB48', pupil: '#2A1A0E', nose: '#E88386', line: '#2C221E', stripe: '#B85C1C', rim: 'rgba(22, 19, 24, .28)', stripeO: 0.85 },
-    tabby:   { name: 'Grey tabby',   sheen: 'rgba(255, 255, 255, .42)', leg: '#8A919C', irisLight: '#FFF4A8', irisDark: '#8C7A12', lid: '#3E424A', earin: '#E9A0A8', coat: '#8A919C', belly: '#EFECE6', mask: '#EFECE6', paw: '#8A919C', earout: '#8A919C', tail: '#8A919C', iris: '#E8D64A', pupil: '#1E1F22', nose: '#E3848E', line: '#262429', stripe: '#525862', rim: 'rgba(22, 19, 24, .28)', stripeO: 0.8 },
-    white:   { name: 'White',        sheen: 'rgba(140, 125, 110, .3)',  leg: '#F7F1E6', irisLight: '#D4EEFF', irisDark: '#2E6FA8', lid: '#8A7E74', earin: '#F09EA8', coat: '#F7F1E6', belly: '#F7F1E6', mask: '#F7F1E6', paw: '#F7F1E6', earout: '#F7F1E6', tail: '#F7F1E6', iris: '#7CC3F2', pupil: '#1C2B3A', nose: '#EA919C', line: '#524942', stripe: '#F7F1E6', rim: 'rgba(22, 19, 24, .28)', stripeO: 0 },
-    siamese: { name: 'Siamese',      sheen: 'rgba(255, 255, 255, .35)', leg: '#4E3A2F', irisLight: '#D2EDFF', irisDark: '#2563A0', lid: '#3A2A21', earin: '#8C6254', coat: '#EFE3D2', belly: '#F8F1E6', mask: '#4E3A2F', paw: '#4E3A2F', earout: '#4E3A2F', tail: '#4E3A2F', iris: '#79C1F5', pupil: '#14202C', nose: '#2E2019', line: '#F4EDE0', stripe: '#EFE3D2', rim: 'rgba(22, 19, 24, .28)', stripeO: 0 },
-    blue:    { name: 'Russian Blue', sheen: 'rgba(255, 255, 255, .32)', leg: '#7B8A9E', irisLight: '#D6FFE2', irisDark: '#1D7A45', lid: '#3B4453', earin: '#C89EA8', coat: '#7B8A9E', belly: '#7B8A9E', mask: '#7B8A9E', paw: '#7B8A9E', earout: '#7B8A9E', tail: '#7B8A9E', iris: '#5FD38C', pupil: '#131920', nose: '#4E5868', line: '#F2F4F7', stripe: '#7B8A9E', rim: 'rgba(22, 19, 24, .28)', stripeO: 0 },
-  };
-  Object.assign(COATS, {
-    calico:        { ...COATS.white, name: 'Calico',          iris: '#BACE72' },
-    tortoiseshell: { ...COATS.black, name: 'Tortoiseshell',   iris: '#D5AF55' },
-    longhair:      { ...COATS.tabby, name: 'Fluffy longhair' },
-  });
-
-  const LINES = {
-    ready: 'Click the clock to start.',
-    focus: ['Typing with you.', "I'm guarding the timer.", 'Eyes on your work, not me.', "You're doing great. Mrrp.", "Click click. We're working."],
-    paused: 'Paused. Click the clock to carry on.',
-    lastMin: 'One more minute… then we nap.',
-    breakSmall: 'Break! Stretch with me.',
-    breakOver: "Break's over. Ready when you are.",
-    pat: 'prrrr…',
-    tap: 'Mrrp?',
-    sleepy: 'zzz…',
-  };
-
-  const $ = (id: string): HTMLElement | null => document.getElementById(id);
+void (async () => {
   const SVGNS = 'http://www.w3.org/2000/svg';
+  const $ = (id: string): HTMLElement | null => document.getElementById(id);
 
   const catEl = $('cat') as unknown as SVGSVGElement;
   const lyingEl = $('lyingCat') as unknown as SVGSVGElement;
   window.MOKA_SPRITES?.mountCatStage(catEl, lyingEl);
 
-  const DESKTOP = !!(window.__PC_DESKTOP && window.webkit?.messageHandlers?.pc);
-  const native = (o: unknown) => {
-    try {
-      window.webkit?.messageHandlers?.pc?.postMessage(o);
-    } catch {}
-  };
+  const DESKTOP = IS_DESKTOP;
   if (DESKTOP) document.documentElement.classList.add('desktop');
 
+  const initialStore = DESKTOP ? await loadStore() : {};
   const store = {
     get<T>(k: string, d: T): T {
       try {
         if (DESKTOP) {
-          const s = window.__PC_STORE || {};
-          return k in s ? (JSON.parse(s[k]) as T) : d;
+          return k in initialStore ? (JSON.parse(initialStore[k]) as T) : d;
         }
         const v = localStorage.getItem(k);
         return v == null ? d : (JSON.parse(v) as T);
@@ -127,8 +45,8 @@
       try {
         const j = JSON.stringify(v);
         if (DESKTOP) {
-          (window.__PC_STORE = window.__PC_STORE || {})[k] = j;
-          native({ type: 'save', key: k, value: j });
+          initialStore[k] = j;
+          sendPc({ type: 'save', key: k, value: j });
           return;
         }
         localStorage.setItem(k, j);
@@ -393,126 +311,6 @@
       }
     });
   })();
-
-  // ---------- hand-drawn look: fur texture, uneven edges, tufts, chalk lines, tapered whiskers ----------
-  const f1 = (v: number) => v.toFixed(1);
-  function mulberry(a: number) {
-    return () => {
-      a |= 0;
-      a = (a + 0x6D2B79F5) | 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  interface Pt {
-    x: number;
-    y: number;
-  }
-  function spline(pts: Pt[], closed: boolean) {
-    const n = pts.length;
-    const get = (i: number) => (closed ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))]);
-    let d = '';
-    for (let i = 0; i < (closed ? n : n - 1); i++) {
-      const p0 = get(i - 1), p1 = get(i), p2 = get(i + 1), p3 = get(i + 2);
-      d += ` C${f1(p1.x + (p2.x - p0.x) / 6)} ${f1(p1.y + (p2.y - p0.y) / 6)} ${f1(p2.x - (p3.x - p1.x) / 6)} ${f1(p2.y - (p3.y - p1.y) / 6)} ${f1(p2.x)} ${f1(p2.y)}`;
-    }
-    return d;
-  }
-  function ribbon(pts: Pt[], w0: number, w1: number, jit?: number[]) {
-    const n = pts.length, L: Pt[] = [], R: Pt[] = [];
-    for (let i = 0; i < n; i++) {
-      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
-      const m = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-      const nx = -(b.y - a.y) / m, ny = (b.x - a.x) / m;
-      const u = i / (n - 1);
-      const w = ((w0 + (w1 - w0) * Math.pow(u, 0.7)) * 0.5) * (1 - 0.12 * Math.sin(Math.PI * u)) + (jit ? jit[2 * i] : 0);
-      const w2 = ((w0 + (w1 - w0) * Math.pow(u, 0.7)) * 0.5) * (1 - 0.12 * Math.sin(Math.PI * u)) + (jit ? jit[2 * i + 1] : 0);
-      L.push({ x: pts[i].x + nx * w, y: pts[i].y + ny * w });
-      R.push({ x: pts[i].x - nx * w2, y: pts[i].y - ny * w2 });
-    }
-    const dir = (a: Pt, b: Pt) => {
-      const m = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-      return { x: (b.x - a.x) / m, y: (b.y - a.y) / m };
-    };
-    const te = dir(pts[n - 2], pts[n - 1]), ts = dir(pts[1], pts[0]);
-    const ce = { x: pts[n - 1].x + te.x * w1 * 0.8, y: pts[n - 1].y + te.y * w1 * 0.8 };
-    const cs = { x: pts[0].x + ts.x * w0 * 0.8, y: pts[0].y + ts.y * w0 * 0.8 };
-    R.reverse();
-    return `M${f1(L[0].x)} ${f1(L[0].y)}` + spline(L, false) + ` Q${f1(ce.x)} ${f1(ce.y)} ${f1(R[0].x)} ${f1(R[0].y)}` + spline(R, false) + ` Q${f1(cs.x)} ${f1(cs.y)} ${f1(L[0].x)} ${f1(L[0].y)} Z`;
-  }
-  const TUFT: Record<string, (p: Pt) => boolean> = {
-    cheeks: (p) => p.y > 98 && (p.x < 114 || p.x > 202),
-    sides: (p) => p.y > 150 && p.y < 262 && (p.x < 108 || p.x > 212),
-    thigh: (p) => p.x > 222 && p.y > 215,
-    chest: (p) => p.y > 185 || (p.y > 125 && p.y < 135),
-    tail: (p) => p.x < 270,
-    napBack: (p) => p.y < 96 && p.x > 200 && p.x < 330,
-    napHaunch: (p) => p.x > 340 && p.y < 180,
-  };
-  function roughen(el: SVGGeometryElement) {
-    let L = 0;
-    try {
-      L = el.getTotalLength();
-    } catch {}
-    if (!L) return;
-    const amp = +(el.dataset.amp || 0.8), rnd = mulberry(+(el.dataset.seed || 1));
-    const n = Math.max(28, Math.round(L / 3.2));
-    const waves = [0, 1, 2].map((i) => ({ f: 3 + i * 4 + Math.floor(rnd() * 3), p: rnd() * 6.283, a: 1 / (i + 1) }));
-    const raw: Pt[] = [];
-    for (let i = 0; i < n; i++) {
-      const q = el.getPointAtLength((L * i) / n);
-      raw.push({ x: q.x, y: q.y });
-    }
-    const c = raw.reduce((acc, q) => ({ x: acc.x + q.x / n, y: acc.y + q.y / n }), { x: 0, y: 0 });
-    const pts = raw.map((q, i) => {
-      const a = raw[(i - 1 + n) % n], b = raw[(i + 1) % n];
-      let tx = b.x - a.x, ty = b.y - a.y;
-      const m = Math.hypot(tx, ty) || 1;
-      tx /= m;
-      ty /= m;
-      let nx = ty, ny = -tx;
-      if (nx * (q.x - c.x) + ny * (q.y - c.y) < 0) {
-        nx = -nx;
-        ny = -ny;
-      }
-      const w = (waves.reduce((acc, v) => acc + v.a * Math.sin((v.f * 6.283 * i) / n + v.p), 0) / 1.83) * amp;
-      return { x: q.x + nx * w, y: q.y + ny * w, nx, ny, tx, ty, ox: q.x, oy: q.y };
-    });
-    if (el.dataset.tufts) {
-      const [name, count] = el.dataset.tufts.split(':');
-      const fn = TUFT[name];
-      if (fn) {
-        let cand = pts.map((_, i) => i).filter((i) => fn({ x: pts[i].ox, y: pts[i].oy }));
-        for (let k = 0; k < +count && cand.length; k++) {
-          const j = cand[Math.floor(rnd() * cand.length)];
-          const p = pts[j], len = 2.6 + rnd() * 2.4, sgn = p.ty >= 0 ? 1 : -1;
-          p.x += p.nx * len + p.tx * sgn * len * 0.8;
-          p.y += p.ny * len + p.ty * sgn * len * 0.8;
-          for (const o of [pts[(j - 1 + n) % n], pts[(j + 1) % n]]) {
-            o.x -= o.nx * 0.6;
-            o.y -= o.ny * 0.6;
-          }
-          cand = cand.filter((i) => Math.abs(i - j) > 3);
-        }
-      }
-    }
-    el.setAttribute('d', `M${f1(pts[0].x)} ${f1(pts[0].y)}` + spline(pts, true) + ' Z');
-  }
-  function roughenOpen(el: SVGGeometryElement, amp: number, seed: number) {
-    let L = 0;
-    try {
-      L = el.getTotalLength();
-    } catch {}
-    if (!L) return;
-    const rnd = mulberry(seed), n = Math.max(4, Math.round(L / 3)), pts: Pt[] = [];
-    for (let i = 0; i <= n; i++) {
-      const q = el.getPointAtLength((L * i) / n), q2 = el.getPointAtLength(Math.min(L, (L * i) / n + 0.5));
-      const tx = q2.x - q.x, ty = q2.y - q.y, m = Math.hypot(tx, ty) || 1, w = (rnd() - 0.5) * 2 * amp;
-      pts.push({ x: q.x - (ty / m) * w, y: q.y + (tx / m) * w });
-    }
-    el.setAttribute('d', `M${f1(pts[0].x)} ${f1(pts[0].y)}` + spline(pts, false));
-  }
 
   (function handDrawn() {
     const cv = document.createElement('canvas');
@@ -981,7 +779,7 @@
       if (!has('twitch')) oneShot('twitch', 300);
       return;
     }
-    if (DESKTOP && settings.sound) native({ type: 'keyboardSound' });
+    if (DESKTOP && settings.sound) sendPc({ type: 'keyboardSound' });
     const label = keyLabel(code);
     const resolved = ALIAS[code] || code;
     const k = keys[resolved] || keys[anyKey(resolved)];
@@ -1619,7 +1417,7 @@
       dragRaf = 0;
       if (!activeLift) return;
       if (pendingDragDx !== 0 || pendingDragDy !== 0) {
-        native({ type: 'dragDelta', dx: pendingDragDx, dy: pendingDragDy });
+        sendPc({ type: 'dragDelta', dx: pendingDragDx, dy: pendingDragDy });
       }
     });
   };
@@ -1666,7 +1464,7 @@
           document.documentElement.classList.add('carrying');
           if (iv) clearInterval(iv);
           purrStop();
-          native({ type: 'drag', on: true });
+          sendPc({ type: 'drag', on: true });
           onLift();
         }
         if (lifted) sendDragDelta(x - x0, y - y0);
@@ -1690,7 +1488,7 @@
       if (lifted) {
         activeLift = false;
         document.documentElement.classList.remove('carrying');
-        native({ type: 'drag', on: false });
+        sendPc({ type: 'drag', on: false });
       }
       purrStop();
       if (patting || lifted) onEnd(held, lifted);
@@ -1738,7 +1536,7 @@
     if (!DESKTOP) return;
     if (kitTimer) clearTimeout(kitTimer);
     kitTimer = setTimeout(() => {
-      if (window.PC?.walkKit) native({ type: 'walkKit', kit: window.PC.walkKit() });
+      if (window.PC?.walkKit) sendPc({ type: 'walkKit', kit: window.PC.walkKit() });
     }, 30);
   }
 
@@ -1755,7 +1553,6 @@
     document.querySelectorAll('.coat').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.coat === settings.coat)));
     syncWalkKitSoon();
   }
-  if (DESKTOP) native({ type: 'coats', items: Object.entries(COATS).map(([id, coat]) => ({ id, name: coat.name })) });
 
   const wardrobeSlots = ['headwear', 'eyewear', 'neckwear'] as const;
   if (['sprout', 'ballcap'].includes(settings.headwear)) settings.headwear = 'tophat';
@@ -1937,8 +1734,6 @@
     store.set('pc-today', today);
     store.set('pc-cycle', S.cycle);
   }
-  function renderPaws() {}
-  function renderToday() {}
   let lastState = '';
   const setText = (el: Element | null, v: string) => {
     if (el && el.textContent !== v) el.textContent = v;
@@ -1961,7 +1756,7 @@
     if (document.title !== title) document.title = title;
     const showOv = S.mode !== 'focus' && S.running && settings.takeover;
     if (showOv && overlay.hidden) {
-      if (DESKTOP) native({ type: 'expand' });
+      if (DESKTOP) sendPc({ type: 'expand' });
       document.documentElement.classList.add('expanded');
       throughSent = false;
       openOverlay();
@@ -1971,15 +1766,15 @@
       overlay.hidden = true;
       document.documentElement.classList.remove('expanded');
       throughSent = false;
-      if (DESKTOP) native({ type: 'compact' });
+      if (DESKTOP) sendPc({ type: 'compact' });
     }
     document.documentElement.classList.toggle('running', S.running);
     if (DESKTOP) {
-      const st = { type: 'state', time: fmt(ms), mode: S.mode, running: S.running, fresh: !S.running && ms === dur(S.mode), settings };
+      const st = { type: 'state' as const, time: fmt(ms), mode: S.mode, running: S.running, fresh: !S.running && ms === dur(S.mode) };
       const j = JSON.stringify(st);
       if (j !== lastState) {
         lastState = j;
-        native(st);
+        sendPc(st);
       }
     }
   }
@@ -2056,9 +1851,22 @@
       noNoClip.play().catch(() => {});
     } catch {}
   }
+  let swatCalmTimer: ReturnType<typeof setTimeout> | null = null;
+  function calmSwatLater(ms: number) {
+    if (swatCalmTimer) clearTimeout(swatCalmTimer);
+    swatCalmTimer = setTimeout(() => {
+      swatCalmTimer = null;
+      setCat('angry', false);
+      if (!has('reach') && !has('reachL')) swatLook = null;
+    }, ms);
+  }
   function catSwat(stage: string) {
     wake();
     if (stage === 'warn') {
+      if (swatCalmTimer) {
+        clearTimeout(swatCalmTimer);
+        swatCalmTimer = null;
+      }
       setCat('angry', true);
       if (settings.sound) meow(true);
       gazeUntil = 0;
@@ -2069,21 +1877,21 @@
     } else if (stage === 'nono') {
       swatLook = { x: 159, y: 96, front: true };
       oneShot('nono', 950);
+      setCat('angry', true);
       if (settings.sound) noNo();
-      setTimeout(() => {
-        setCat('angry', false);
-        swatLook = null;
-      }, 1000);
+      calmSwatLater(3800);
     } else if (stage === 'back') {
       setCat(swatSide, false);
       swatLook = { x: 159, y: 96, front: true };
       oneShot('nono', 950);
+      setCat('angry', true);
       if (settings.sound) noNo();
-      setTimeout(() => {
-        setCat('angry', false);
-        swatLook = null;
-      }, 1000);
+      calmSwatLater(1100);
     } else {
+      if (swatCalmTimer) {
+        clearTimeout(swatCalmTimer);
+        swatCalmTimer = null;
+      }
       setCat('angry', false);
       setCat('reach', false);
       setCat('reachL', false);
@@ -2233,7 +2041,6 @@
     S.remaining = S.length = dur(m);
     tomato.classList.remove('knocked');
     void keepAwake(false);
-    renderPaws();
     render();
   }
   function complete(skipped: boolean) {
@@ -2243,7 +2050,6 @@
         S.cycle++;
         today!.count++;
         today!.minutes += Math.max(1, Math.round(S.length / 60000));
-        renderToday();
         history[dayISO()] = { count: today!.count, minutes: today!.minutes };
         const cutoff = dayISO(new Date(Date.now() - 366 * 864e5));
         for (const k of Object.keys(history)) if (k < cutoff) delete history[k];
@@ -2277,7 +2083,6 @@
       } else say(LINES.breakOver);
     }
     save();
-    renderPaws();
     render();
   }
 
@@ -2553,7 +2358,7 @@
     if (!overlay.hidden && $('ovNote')) $('ovNote')!.textContent = line;
   }
   const editTask = () => {
-    if (DESKTOP) native({ type: 'openPanel', focus: 'task' });
+    if (DESKTOP) sendPc({ type: 'openPanel', focus: 'task' });
     else {
       const t = prompt('What are you working on?', task);
       if (t != null) setTask(t);
@@ -2613,7 +2418,7 @@
     taskNote.classList.toggle('has-picks', open.length > 0);
     taskInput.value = mode === 'todo' ? '' : task;
     taskInput.placeholder = mode === 'todo' ? 'Add a to-do…' : 'Type a task…';
-    native({ type: 'typing', on: true });
+    sendPc({ type: 'typing', on: true });
     fitInput();
     setTimeout(() => {
       taskInput.focus();
@@ -2636,7 +2441,7 @@
       renderTask();
     } else if (keep) setTask(taskInput.value);
     taskInput.blur();
-    native({ type: 'typing', on: false });
+    sendPc({ type: 'typing', on: false });
     closeNote();
   }
   taskInput.addEventListener('keydown', (e) => {
@@ -2850,7 +2655,6 @@
       if (key === 'sound' && !value) purrStop();
     }
     save();
-    renderPaws();
     render();
   }
 
@@ -2869,7 +2673,7 @@
       $('time')?.setPointerCapture(pe.pointerId);
     } catch {}
     document.documentElement.classList.add('carrying', 'grabbing');
-    native({ type: 'drag', on: true });
+    sendPc({ type: 'drag', on: true });
   });
   $('time')?.addEventListener('pointermove', (e) => {
     if (!timeDragging || !DESKTOP) return;
@@ -2880,7 +2684,7 @@
     timeDragRaf = requestAnimationFrame(() => {
       timeDragRaf = 0;
       if (timeDragging && (timeDx !== 0 || timeDy !== 0)) {
-        native({ type: 'dragDelta', dx: timeDx, dy: timeDy });
+        sendPc({ type: 'dragDelta', dx: timeDx, dy: timeDy });
       }
     });
   });
@@ -2888,7 +2692,7 @@
     if (!timeDragging) return;
     timeDragging = false;
     document.documentElement.classList.remove('carrying', 'grabbing');
-    if (DESKTOP) native({ type: 'drag', on: false });
+    if (DESKTOP) sendPc({ type: 'drag', on: false });
   };
   window.addEventListener('pointerup', endTimeDrag);
   window.addEventListener('pointercancel', endTimeDrag);
@@ -2932,14 +2736,16 @@
       pokeLook();
       pointer = svgPoint(x, y);
       const el = inside ? document.elementFromPoint(x, y) : null;
-      cursorOver = onCat(el) && !noteAt(x, y);
-      sendCursor();
       if (nx != null && ny != null) catMouseMove(nx, ny);
       document.documentElement.classList.toggle('hover', !!inside);
-      const through = (!inside || emptyAt(el)) && !editing && !document.documentElement.classList.contains('carrying');
+      const through =
+        overlay.hidden &&
+        (!inside || emptyAt(el)) &&
+        !editing &&
+        !document.documentElement.classList.contains('carrying');
       if (through !== throughSent) {
         throughSent = through;
-        native({ type: 'through', on: through });
+        sendPc({ type: 'through', on: through });
       }
       const onNote = inside && noteAt(x, y);
       taskMini.classList.toggle('hov', !!(onNote && taskMini.contains(onNote)));
@@ -3011,6 +2817,88 @@
     },
   };
 
+  function handleCatCommand(command: CatCommand): void {
+    const pc = window.PC;
+    if (!pc) return;
+    switch (command.type) {
+      case 'toggleTimer':
+        pc.toggle();
+        break;
+      case 'resetTimer':
+        pc.reset();
+        break;
+      case 'skipTimer':
+        pc.skip();
+        break;
+      case 'setMode':
+        pc.mode(command.mode);
+        break;
+      case 'quickAdd':
+        pc.quickAdd();
+        break;
+      case 'done':
+        pc.done();
+        break;
+      case 'set':
+        applySetting(command.key, command.value);
+        break;
+      case 'coat':
+        applyCoat(command.coat);
+        save();
+        render();
+        break;
+      case 'accessory':
+        accessory(command.slot, command.value);
+        break;
+      case 'preset':
+        applySetting('focus', command.focus);
+        applySetting('short', command.short);
+        applySetting('long', command.long);
+        break;
+      case 'setTask':
+        setTask(command.task);
+        break;
+      case 'answerTask':
+        answerTask(command.done);
+        break;
+      case 'todo':
+        todo(command.todo);
+        break;
+      case 'swat':
+        catSwat(command.stage);
+        break;
+      case 'swatAim':
+        pc.swatAim(command.dx, command.dy);
+        break;
+      case 'ambient':
+        break;
+    }
+  }
+
+  function handleCatInput(batch: CatInput[]): void {
+    const pc = window.PC;
+    if (!pc) return;
+    for (const event of batch) {
+      switch (event.type) {
+        case 'key':
+          pc.key(event.code);
+          break;
+        case 'click':
+          pc.click(event.btn);
+          break;
+        case 'scroll':
+          pc.scroll(event.dir);
+          break;
+        case 'look':
+          pc.look(event.x, event.y, event.inside, event.nx, event.ny);
+          break;
+      }
+    }
+  }
+
+  void onCatCommand(handleCatCommand);
+  void onCatInput(handleCatInput);
+
   // Fallback local mouse hover when running without external tracker events
   let lastLocalPointerSent = 0;
   window.addEventListener(
@@ -3025,7 +2913,7 @@
         const tNow = performance.now();
         if (tNow - lastLocalPointerSent >= 45) {
           lastLocalPointerSent = tNow;
-          native({ type: 'pointerLocal', x: e.clientX, y: e.clientY, over: true });
+          sendPc({ type: 'pointerLocal', x: e.clientX, y: e.clientY, over: true });
         }
       }
     },
@@ -3034,9 +2922,7 @@
   if (DESKTOP) {
     document.documentElement.addEventListener('pointerleave', () => {
       document.documentElement.classList.remove('hover');
-      cursorOver = false;
-      sendCursor();
-      native({ type: 'pointerLocal', over: false });
+      sendPc({ type: 'pointerLocal', over: false });
     });
   }
   if (!DESKTOP) {
@@ -3089,26 +2975,13 @@
     if (!document.hidden && S.running) void keepAwake(true);
   });
 
-  // ---------- cursor state ----------
-  let cursorOver = false, cursorSent = '';
-  function sendCursor() {
-    if (!DESKTOP) return;
-    const pressed = document.documentElement.classList.contains('grabbing');
-    const key = `${cursorOver}|${pressed}`;
-    if (key !== cursorSent) {
-      cursorSent = key;
-      native({ type: 'cursor', over: cursorOver || pressed, pressed });
-    }
-  }
   const press = (e: PointerEvent) => {
     if (onCat(e.target as Element | null)) {
       document.documentElement.classList.add('grabbing');
-      sendCursor();
     }
   };
   const release = () => {
     document.documentElement.classList.remove('grabbing', 'carrying');
-    sendCursor();
   };
   window.addEventListener('pointerdown', press, true);
   window.addEventListener('pointerup', release, true);
@@ -3119,8 +2992,6 @@
   applySize();
   desk.apply();
   applyNoteLook();
-  renderPaws();
-  renderToday();
   renderTask();
   if (S.remaining !== dur('focus')) S.remaining = S.length = dur('focus');
   render();

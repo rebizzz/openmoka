@@ -11,7 +11,7 @@
       let
         pkgs = import nixpkgs { inherit system; };
         common = import ./nix/common.nix { inherit pkgs; };
-        version = "1.6.2";
+        version = "1.7.0";
 
         # Fixed-output derivation for reproducible offline frontend bundle builds.
         nodeModules = pkgs.stdenv.mkDerivation {
@@ -37,7 +37,7 @@
           '';
           outputHashMode = "recursive";
           outputHashAlgo = "sha256";
-          outputHash = "sha256-UsJzus/iBmiKCoZdV4IDgGp06PxuUwrRsYnP9KgkDxw=";
+          outputHash = "sha256-mU+Nzux6rMX986y6ocGH0Pajzw9HfFoohxmXhPUXVhk=";
         };
       in {
         devShells.default = pkgs.mkShell {

@@ -2598,7 +2598,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "openmoka"
-version = "1.6.2"
+version = "1.7.0"
 dependencies = [
  "core-foundation",
  "core-graphics 0.24.0",
@@ -2620,7 +2620,7 @@ dependencies = [
  "wayland-client",
  "wayland-protocols",
  "wayland-protocols-wlr",
- "windows 0.61.3",
+ "windows 0.62.2",
  "x11rb 0.14.0",
 ]
 

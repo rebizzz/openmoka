@@ -107,17 +107,34 @@ pub fn win_vk_to_js(vk: u32) -> Option<&'static str> {
     })
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KeyDownKind {
+    Ignored,
+    First,
+    Repeat,
+}
+
+fn is_modifier_vk(vk: u32) -> bool {
+    matches!(vk, 0x10 | 0x11 | 0x12 | 0x14 | 0x5B | 0x5C | 0xA0..=0xA5)
+}
+
 #[derive(Default)]
 pub struct WinKeyFilter {
     pressed: HashSet<u32>,
 }
 
 impl WinKeyFilter {
-    pub fn on_down(&mut self, vk: u32, injected: bool) -> bool {
+    pub fn on_down(&mut self, vk: u32, injected: bool) -> KeyDownKind {
         if injected {
-            return false;
+            return KeyDownKind::Ignored;
         }
-        self.pressed.insert(vk)
+        if self.pressed.insert(vk) {
+            KeyDownKind::First
+        } else if is_modifier_vk(vk) {
+            KeyDownKind::Ignored
+        } else {
+            KeyDownKind::Repeat
+        }
     }
 
     pub fn on_up(&mut self, vk: u32) {
@@ -128,8 +145,19 @@ impl WinKeyFilter {
         self.pressed.contains(&0x11) || self.pressed.contains(&0xA2) || self.pressed.contains(&0xA3)
     }
 
-    pub fn is_alt(&self) -> bool {
-        self.pressed.contains(&0x12) || self.pressed.contains(&0xA4) || self.pressed.contains(&0xA5)
+    pub fn is_right_alt(&self) -> bool {
+        self.pressed.contains(&0xA5)
+    }
+
+    pub fn is_left_alt(&self) -> bool {
+        self.pressed.contains(&0xA4)
+            || (self.pressed.contains(&0x12) && !self.pressed.contains(&0xA5))
+    }
+
+    /// Windows reports AltGr as Ctrl + Right Alt. Only a genuine Ctrl+Left Alt combo
+    /// should trigger single-key shortcuts, so Polish/Czech/etc. AltGr typing still mirrors.
+    pub fn is_shortcut_combo(&self) -> bool {
+        self.is_ctrl() && self.is_left_alt() && !self.is_right_alt()
     }
 }
 
@@ -184,7 +212,7 @@ pub fn win_cursor_to_look(
 
 #[cfg(target_os = "windows")]
 pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
-    let (tx, rx) = mpsc::sync_channel::<WinInputEvent>(256);
+    let (tx, rx) = mpsc::channel::<WinInputEvent>();
     windows_ffi::set_sender(tx);
 
     let app_ev = app.clone();
@@ -194,10 +222,11 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
         while let Ok(ev) = rx.recv() {
             match ev {
                 WinInputEvent::KeyDown { vk, injected } => {
-                    if !filter.on_down(vk, injected) {
+                    let kind = filter.on_down(vk, injected);
+                    if kind == KeyDownKind::Ignored {
                         continue;
                     }
-                    if filter.is_ctrl() && filter.is_alt() {
+                    if kind == KeyDownKind::First && filter.is_shortcut_combo() {
                         let ch = match vk {
                             0x50 => Some('P'),
                             0x4E => Some('N'),
@@ -214,12 +243,12 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                         }
                     }
                     if let Some(code) = win_vk_to_js(vk) {
-                        emit_key(&app_ev, code);
+                        emit_key(code);
                     }
                 }
                 WinInputEvent::KeyUp { vk } => filter.on_up(vk),
-                WinInputEvent::Click(btn) => emit_click(&app_ev, btn),
-                WinInputEvent::Scroll(dir) => emit_scroll(&app_ev, dir),
+                WinInputEvent::Click(btn) => emit_click(btn),
+                WinInputEvent::Scroll(dir) => emit_scroll(dir),
             }
         }
     });
@@ -259,11 +288,7 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                         .collect();
                     let cat_rect = crate::platform::windows::cat_screen_rect(&cat_win);
                     let (lx, ly, inside, nx, ny) = win_cursor_to_look(pt_x, pt_y, &mons, cat_rect);
-                    let js = format!(
-                        "window.PC && PC.look({:.1}, {:.1}, {}, {:.3}, {:.3});",
-                        lx, ly, inside, nx, ny
-                    );
-                    let _ = cat_win.eval(&js);
+                    super::emit_look(lx, ly, inside, nx, ny);
                 }
             }
         }
@@ -275,18 +300,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn win_key_filter_blocks_injected_and_autorepeat() {
+    fn win_key_filter_blocks_injected_allows_repeat_and_altgr_typing() {
         let mut f = WinKeyFilter::default();
-        assert!(!f.on_down(0x57, true));
-        assert!(f.on_down(0x41, false));
-        assert!(!f.on_down(0x41, false));
+        assert_eq!(f.on_down(0x57, true), KeyDownKind::Ignored);
+        assert_eq!(f.on_down(0x41, false), KeyDownKind::First);
+        assert_eq!(f.on_down(0x41, false), KeyDownKind::Repeat);
         f.on_up(0x41);
-        assert!(f.on_down(0x41, false));
-        assert!(f.on_down(0x11, false));
-        assert!(f.on_down(0x12, false));
-        assert!(f.is_ctrl() && f.is_alt());
+        assert_eq!(f.on_down(0x41, false), KeyDownKind::First);
+        // Genuine left Ctrl + left Alt triggers shortcuts.
+        assert_eq!(f.on_down(0x11, false), KeyDownKind::First);
+        assert_eq!(f.on_down(0x12, false), KeyDownKind::First);
+        assert!(f.is_shortcut_combo());
+        assert_eq!(f.on_down(0x12, false), KeyDownKind::Ignored);
         f.on_up(0x11);
         assert!(!f.is_ctrl());
+        // AltGr arrives as Ctrl + Right Alt and must keep mirroring typed keys.
+        f.on_up(0x12);
+        assert_eq!(f.on_down(0xA2, false), KeyDownKind::First);
+        assert_eq!(f.on_down(0xA5, false), KeyDownKind::First);
+        assert!(f.is_ctrl() && f.is_right_alt() && !f.is_left_alt());
+        assert!(!f.is_shortcut_combo());
         assert_eq!(win_vk_to_js(0x26), Some("ArrowUp"));
         assert_eq!(win_vk_to_js(0xFF), None);
     }

@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Manager};
 
 #[cfg(target_os = "macos")]
-use super::{emit_click, emit_key, emit_scroll, trigger_shortcut};
+use super::{emit_click, emit_key, emit_look, emit_scroll, trigger_shortcut};
 #[cfg(target_os = "macos")]
 use crate::state::AppState;
 
@@ -183,25 +183,23 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                     move |_proxy, etype, ev| {
                         match etype {
                             CGEventType::KeyDown => {
-                                if ev.get_integer_value_field(EventField::KEYBOARD_EVENT_AUTOREPEAT)
-                                    != 0
-                                {
-                                    return None;
-                                }
+                                let repeat = ev
+                                    .get_integer_value_field(EventField::KEYBOARD_EVENT_AUTOREPEAT)
+                                    != 0;
                                 let kc = ev
                                     .get_integer_value_field(EventField::KEYBOARD_EVENT_KEYCODE)
                                     as u16;
                                 let flags = ev.get_flags();
                                 let ctrl = flags.contains(CGEventFlags::CGEventFlagControl);
                                 let alt = flags.contains(CGEventFlags::CGEventFlagAlternate);
-                                if ctrl && alt {
+                                if !repeat && ctrl && alt {
                                     if let Some(ch) = mac_shortcut_char(kc) {
                                         trigger_shortcut(&app_cb, &state_cb, ch);
                                         return None;
                                     }
                                 }
                                 if let Some(code) = mac_keycode_to_js(kc) {
-                                    emit_key(&app_cb, code);
+                                    emit_key(code);
                                 }
                             }
                             CGEventType::FlagsChanged => {
@@ -209,18 +207,18 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                                     .get_integer_value_field(EventField::KEYBOARD_EVENT_KEYCODE)
                                     as u16;
                                 if let Some(code) = mac_keycode_to_js(kc) {
-                                    emit_key(&app_cb, code);
+                                    emit_key(code);
                                 }
                             }
-                            CGEventType::LeftMouseDown => emit_click(&app_cb, 0),
-                            CGEventType::RightMouseDown => emit_click(&app_cb, 2),
-                            CGEventType::OtherMouseDown => emit_click(&app_cb, 1),
+                            CGEventType::LeftMouseDown => emit_click(0),
+                            CGEventType::RightMouseDown => emit_click(2),
+                            CGEventType::OtherMouseDown => emit_click(1),
                             CGEventType::ScrollWheel => {
                                 let delta = ev.get_integer_value_field(
                                     EventField::SCROLL_WHEEL_EVENT_DELTA_AXIS_1,
                                 );
                                 if delta != 0 {
-                                    emit_scroll(&app_cb, if delta > 0 { -1 } else { 1 });
+                                    emit_scroll(if delta > 0 { -1 } else { 1 });
                                 }
                             }
                             CGEventType::TapDisabledByTimeout
@@ -294,11 +292,7 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                         .collect();
                     let cat_rect = crate::platform::macos::cat_screen_rect(&cat_win);
                     let (lx, ly, inside, nx, ny) = mac_cursor_to_look(pt.x, pt.y, &mons, cat_rect);
-                    let js = format!(
-                        "window.PC && PC.look({:.1}, {:.1}, {}, {:.3}, {:.3});",
-                        lx, ly, inside, nx, ny
-                    );
-                    let _ = cat_win.eval(&js);
+                    emit_look(lx, ly, inside, nx, ny);
                 }
             }
         })

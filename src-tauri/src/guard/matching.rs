@@ -43,17 +43,7 @@ fn is_browser_identity(app_l: &str, title_l: &str) -> bool {
         return true;
     }
     if app_l.is_empty() || app_l == title_l {
-        if BROWSER_TITLE_SUFFIXES.iter().any(|s| title_l.ends_with(s)) {
-            return true;
-        }
-        return title_l
-            .split(|c: char| !c.is_ascii_alphanumeric())
-            .any(|tok| {
-                matches!(
-                    tok,
-                    "firefox" | "brave" | "chrome" | "chromium" | "vivaldi" | "safari"
-                )
-            });
+        return BROWSER_TITLE_SUFFIXES.iter().any(|s| title_l.ends_with(s));
     }
     false
 }
@@ -147,5 +137,37 @@ mod tests {
             &sites
         ));
         assert!(!matches_distraction("kitty", "youtube.com - vim", &sites));
+        // Short browser-token words embedded in a title must never identify a browser.
+        assert!(!matches_distraction(
+            "search",
+            "Search results - YouTube",
+            &sites
+        ));
+        assert!(!matches_distraction(
+            "knowledge",
+            "Knowledge base - YouTube",
+            &sites
+        ));
+        assert!(!matches_distraction(
+            "research on youtube api.py",
+            "research on youtube api.py",
+            &sites
+        ));
+        // Process/class identities on Windows and Linux are matched by token.
+        assert!(matches_distraction(
+            "chrome.exe chrome_widgetwin_1",
+            "Cats - YouTube - Google Chrome",
+            &sites
+        ));
+        assert!(matches_distraction(
+            "msedge.exe chromiumwidgetwin_1",
+            "Reddit - Microsoft Edge",
+            &sites
+        ));
+        assert!(matches_distraction(
+            "mozilla firefox",
+            "Home - YouTube",
+            &sites
+        ));
     }
 }

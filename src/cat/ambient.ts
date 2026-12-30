@@ -1,5 +1,6 @@
 // Procedural fire / white / brown noise generator + seamless loop nature player.
 // Designed to run both inside AudioWorkletGlobalScope and on the main page.
+import { IS_DESKTOP, onCatCommand } from '../shared/bridge';
 
 const createAmbientSynthClass = () => {
   let seed = (Date.now() ^ 0x5bd1e995) >>> 0 || 1;
@@ -284,11 +285,14 @@ if (typeof window !== 'undefined') {
 
     loadTrack(id: string): Promise<AudioBuffer> {
       if (this.buffers[id]) return this.buffers[id];
-      const base = window.__AMB_BASE || 'sounds/ambient/';
+      const base = 'sounds/ambient/';
       this.buffers[id] = this.fetchBytes(`${base}${id}.mp3`)
-        .then((ab) => new Promise<AudioBuffer>((ok, fail) => this.ctx!.decodeAudioData(ab, ok, fail)))
-        .then((decoded) => this.makeLoopBuffer(decoded))
-        .catch((err) => {
+        .then(
+          (ab: ArrayBuffer) =>
+            new Promise<AudioBuffer>((ok, fail) => this.ctx!.decodeAudioData(ab, ok, fail))
+        )
+        .then((decoded: AudioBuffer) => this.makeLoopBuffer(decoded))
+        .catch((err: unknown) => {
           delete this.buffers[id];
           throw err;
         });
@@ -315,7 +319,7 @@ if (typeof window !== 'undefined') {
           tr.g.gain.value = 0;
           tr.g.connect(this.out!);
           this.loadTrack(id)
-            .then((buf) => {
+            .then((buf: AudioBuffer) => {
               if (this.tracks[id] !== tr) return;
               const s = (tr.src = ctx.createBufferSource());
               s.buffer = buf;
@@ -379,4 +383,12 @@ if (typeof window !== 'undefined') {
       }
     },
   } as any;
+
+  if (IS_DESKTOP) {
+    void onCatCommand((command) => {
+      if (command.type === 'ambient') {
+        window.__amb?.set(command.levels, command.play);
+      }
+    });
+  }
 }

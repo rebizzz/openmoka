@@ -6,7 +6,7 @@ PKG_VER="$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$RO
 CARGO_VER="$(sed -n 's/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$ROOT/src-tauri/Cargo.toml" | head -n1)"
 TAURI_VER="$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$ROOT/src-tauri/tauri.conf.json" | head -n1)"
 FLAKE_VER="$(sed -n 's/^[[:space:]]*version[[:space:]]*=[[:space:]]*"\([^"]*\)";.*/\1/p' "$ROOT/flake.nix" | head -n1)"
-PKGBLD_VER="$(sed -n 's/^pkgver=\([^[:space:]]*\).*/\1/p' "$ROOT/packaging/PKGBUILD" | head -n1)"
+PKGBLD_VER="$(sed -n 's/^pkgver=\([^[:space:]]*\).*/\1/p' "$ROOT/aur/openmoka/PKGBUILD" | head -n1)"
 
 echo "Versions: package.json=$PKG_VER Cargo.toml=$CARGO_VER tauri.conf.json=$TAURI_VER flake.nix=$FLAKE_VER PKGBUILD=$PKGBLD_VER"
 

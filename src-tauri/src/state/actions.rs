@@ -7,16 +7,20 @@ use super::panel_model::MenuAction;
 use super::visibility::{
     apply_cat_size, apply_cat_visibility, push_panel_render, sync_ambient_to_cat,
 };
+use crate::ipc::events::{CatCommand, PanelCommand, emit_cat, emit_panel};
 use crate::platform;
 
 pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: MenuAction) {
     match act {
-        MenuAction::ToggleTimer => crate::app::eval_cat(app, "window.PC && PC.toggle();"),
-        MenuAction::ResetTimer => crate::app::eval_cat(app, "window.PC && PC.reset();"),
-        MenuAction::SkipTimer => crate::app::eval_cat(app, "window.PC && PC.skip();"),
-        MenuAction::SetMode(m) => {
-            crate::app::eval_cat(app, &format!("window.PC && PC.mode('{}');", m));
-        }
+        MenuAction::ToggleTimer => emit_cat(app, CatCommand::ToggleTimer),
+        MenuAction::ResetTimer => emit_cat(app, CatCommand::ResetTimer),
+        MenuAction::SkipTimer => emit_cat(app, CatCommand::SkipTimer),
+        MenuAction::SetMode(m) => emit_cat(
+            app,
+            CatCommand::SetMode {
+                mode: m.to_string(),
+            },
+        ),
         MenuAction::ToggleShowCat => {
             let show = {
                 let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
@@ -46,7 +50,13 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
                 }
             }
             apply_cat_size(app, state, sz);
-            crate::app::eval_cat(app, &format!("window.PC && PC.set('size', '{}');", sz));
+            emit_cat(
+                app,
+                CatCommand::Set {
+                    key: "size".into(),
+                    value: Value::String(sz.to_string()),
+                },
+            );
             push_panel_render(app, state);
         }
         MenuAction::MoveCatCorner => {
@@ -60,33 +70,48 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
                 platform::move_cat_corner(&win, state);
             }
         }
-        MenuAction::SetCoat(c) => {
-            crate::app::eval_cat(app, &format!("window.PC && PC.coat('{}');", c));
-        }
-        MenuAction::SetAccessory(slot, val) => {
-            crate::app::eval_cat(
-                app,
-                &format!("window.PC && PC.accessory('{}', '{}');", slot, val),
-            );
-        }
-        MenuAction::ClearAccessories => {
-            crate::app::eval_cat(app, "window.PC && PC.accessory('clear');");
-        }
-        MenuAction::SetDesk(k, v) => {
-            crate::app::eval_cat(app, &format!("window.PC && PC.set('{}', '{}');", k, v));
-        }
-        MenuAction::SetLength(k, v) => {
-            crate::app::eval_cat(app, &format!("window.PC && PC.set('{}', {});", k, v));
-        }
-        MenuAction::ApplyPreset(f, s, l) => {
-            crate::app::eval_cat(
-                app,
-                &format!(
-                    "window.PC && (PC.set('focus', {}), PC.set('short', {}), PC.set('long', {}));",
-                    f, s, l
-                ),
-            );
-        }
+        MenuAction::SetCoat(c) => emit_cat(
+            app,
+            CatCommand::Coat {
+                coat: c.to_string(),
+            },
+        ),
+        MenuAction::SetAccessory(slot, val) => emit_cat(
+            app,
+            CatCommand::Accessory {
+                slot: slot.to_string(),
+                value: val.to_string(),
+            },
+        ),
+        MenuAction::ClearAccessories => emit_cat(
+            app,
+            CatCommand::Accessory {
+                slot: "clear".into(),
+                value: String::new(),
+            },
+        ),
+        MenuAction::SetDesk(k, v) => emit_cat(
+            app,
+            CatCommand::Set {
+                key: k.to_string(),
+                value: Value::String(v.to_string()),
+            },
+        ),
+        MenuAction::SetLength(k, v) => emit_cat(
+            app,
+            CatCommand::Set {
+                key: k.to_string(),
+                value: Value::from(v),
+            },
+        ),
+        MenuAction::ApplyPreset(f, s, l) => emit_cat(
+            app,
+            CatCommand::Preset {
+                focus: f,
+                short: s,
+                long: l,
+            },
+        ),
         MenuAction::SavePreset => {
             {
                 let mut st = state.lock().unwrap_or_else(|e| e.into_inner());
@@ -113,7 +138,13 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
                 let s = state.lock().unwrap_or_else(|e| e.into_inner());
                 s.setting_bool(k, default_on)
             };
-            crate::app::eval_cat(app, &format!("window.PC && PC.set('{}', {});", k, !cur));
+            emit_cat(
+                app,
+                CatCommand::Set {
+                    key: k.to_string(),
+                    value: Value::Bool(!cur),
+                },
+            );
         }
         MenuAction::SetKbSound(id) => {
             {
@@ -209,10 +240,7 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
             push_panel_render(app, state);
         }
         MenuAction::OpenEditSites => {
-            crate::app::eval_panel(
-                app,
-                "window.PANEL && PANEL.openSitesEditor && PANEL.openSitesEditor();",
-            );
+            emit_panel(app, PanelCommand::OpenSitesEditor);
         }
         MenuAction::SetDailyGoal(n) => {
             {
@@ -240,15 +268,12 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
             }
             push_panel_render(app, state);
         }
-        MenuAction::OpenPermissionHelp(kind) => {
-            crate::app::eval_panel(
-                app,
-                &format!(
-                    "window.PANEL && PANEL.showPermHelp && PANEL.showPermHelp({});",
-                    serde_json::to_string(kind).unwrap_or_else(|_| "\"input\"".into())
-                ),
-            );
-        }
+        MenuAction::OpenPermissionHelp(kind) => emit_panel(
+            app,
+            PanelCommand::ShowPermHelp {
+                kind: kind.to_string(),
+            },
+        ),
         MenuAction::Quit => {
             app.exit(0);
         }

@@ -1,24 +1,24 @@
 // Shared SVG definitions and cat/basket scene builders for OpenMoka.
 (() => {
   const DEFS_CORE = `
-    <path id="eyeShapeL" d="M116 100 C116 85 124 78 134 78 C145 78 152 86 152 100 C152 108 144 112 134 112 C124 112 116 108 116 100 Z"/>
-    <path id="eyeShapeR" d="M166 100 C166 85 174 78 184 78 C195 78 202 86 202 100 C202 108 194 112 184 112 C174 112 166 108 166 100 Z"/>
+    <ellipse id="eyeShapeL" cx="134" cy="96" rx="16.5" ry="12.8" transform="rotate(-9 134 96)"/>
+    <ellipse id="eyeShapeR" cx="184" cy="96" rx="16.5" ry="12.8" transform="rotate(9 184 96)"/>
     <clipPath id="clipEyeL"><use href="#eyeShapeL"/></clipPath>
     <clipPath id="clipEyeR"><use href="#eyeShapeR"/></clipPath>
     <clipPath id="shadesClip" clipPathUnits="userSpaceOnUse"><path d="M60 85.5L153 87.5H165L260 85.5V200H60Z"/></clipPath>
     <filter id="soft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
     <filter id="neckwearSilhouette" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter>
     <radialGradient id="gSoftShadow"><stop offset="0" stop-color="#000"/><stop offset=".55" stop-color="#000" stop-opacity=".7"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
-    <linearGradient id="gKb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A423D"/><stop offset=".28" stop-color="#302A26"/><stop offset="1" stop-color="#201C1A"/></linearGradient>
-    <linearGradient id="gKbEdge" x2="0" y2="1"><stop offset=".84" stop-color="#26211E"/><stop offset=".94" stop-color="#191614"/><stop offset="1" stop-color="#110E0D"/></linearGradient>
-    <linearGradient id="gKey" x2=".3" y2="1"><stop stop-color="#FFF9EE"/><stop offset="1" stop-color="#EDE2CD"/></linearGradient>
-    <linearGradient id="gAccentKey" x2=".3" y2="1"><stop stop-color="#F27D42"/><stop offset="1" stop-color="#D95929"/></linearGradient>
-    <radialGradient id="gMouse" cx="34%" cy="29%" r="77%"><stop offset="0" stop-color="#FFFDF7"/><stop offset=".53" stop-color="#F2EADF"/><stop offset=".83" stop-color="#DCD1C0"/><stop offset="1" stop-color="#BEB2A0"/></radialGradient>
-    <radialGradient id="gIris" cx="50%" cy="68%" r="62%"><stop offset="0" style="stop-color:var(--c-iris-light)"/><stop offset=".75" style="stop-color:var(--c-iris)"/></radialGradient>
-    <linearGradient id="gLid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".58"/><stop offset=".45" stop-color="#000" stop-opacity="0"/></linearGradient>
+    <linearGradient id="gKb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#555159"/><stop offset=".28" stop-color="#38353C"/><stop offset="1" stop-color="#27252A"/></linearGradient>
+    <linearGradient id="gKbEdge" x2="0" y2="1"><stop offset=".84" stop-color="#302D33"/><stop offset=".94" stop-color="#211F24"/><stop offset="1" stop-color="#121115"/></linearGradient>
+    <linearGradient id="gKey" x2=".3" y2="1"><stop stop-color="#FFFEF8"/><stop offset="1" stop-color="#E9E3D8"/></linearGradient>
+    <linearGradient id="gAccentKey" x2=".3" y2="1"><stop stop-color="#FFCD67"/><stop offset="1" stop-color="#EBA131"/></linearGradient>
+    <radialGradient id="gMouse" cx="34%" cy="29%" r="77%"><stop offset="0" stop-color="#FFFFFA"/><stop offset=".53" stop-color="#F2EEE6"/><stop offset=".83" stop-color="#D9D1C3"/><stop offset="1" stop-color="#B9AFA1"/></radialGradient>
+    <radialGradient id="gIris" cx="50%" cy="72%" r="60%"><stop offset="0" style="stop-color:var(--c-iris-light)"/><stop offset=".75" style="stop-color:var(--c-iris)"/></radialGradient>
+    <linearGradient id="gLid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".62"/><stop offset=".48" stop-color="#000" stop-opacity="0"/></linearGradient>
     <radialGradient id="gShadeDark"><stop offset="0" stop-color="#000" stop-opacity=".42"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
     <radialGradient id="gShadeLight"><stop offset="0" stop-color="#FFF" stop-opacity=".11"/><stop offset="1" stop-color="#FFF" stop-opacity="0"/></radialGradient>
-    <linearGradient id="gClockCream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF4E6"/><stop offset="1" stop-color="#E6D9C3"/></linearGradient>
+    <linearGradient id="gClockCream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF6EC"/><stop offset="1" stop-color="#E7DDCB"/></linearGradient>
 
     <g id="beret" transform="rotate(-9 151 46)"><path d="M117 47Q108 38 120 31Q133 21 154 24Q178 23 184 36Q188 43 178 46L174 51Q148 46 123 53Z" fill="#bf574a" stroke="#733f36" stroke-width="1.8"/><path d="M149 25q-3-8 2-10" fill="none" stroke="#733f36" stroke-width="4" stroke-linecap="round"/></g>
     <g id="flower" transform="translate(199 54)"><g fill="#ffdfa0" stroke="#a46c40" stroke-width="1"><ellipse cy="-7" rx="5" ry="8"/><ellipse cy="-7" rx="5" ry="8" transform="rotate(72)"/><ellipse cy="-7" rx="5" ry="8" transform="rotate(144)"/><ellipse cy="-7" rx="5" ry="8" transform="rotate(216)"/><ellipse cy="-7" rx="5" ry="8" transform="rotate(288)"/></g><circle r="4.5" fill="#b96936"/></g>
@@ -66,24 +66,24 @@
             <rect x="80" y="100" width="160" height="110" fill="white"/>
             <use href="#desk-face" filter="url(#neckwearSilhouette)"/>
           </mask>
-          <path id="tailLine" d="M212 262 C 254 268, 272 246, 268 216 C 265 188, 282 180, 297 188"/>
+          <path id="tailLine" d="M212 262 C 248 270, 262 248, 262 228 C 262 210, 274 200, 288 208"/>
         </defs>
         <ellipse cx="160" cy="300" rx="120" ry="15" fill="url(#gSoftShadow)" opacity=".22"/>
         <ellipse cx="34" cy="292" rx="34" ry="12" fill="url(#gSoftShadow)" opacity=".2"/>
         <g id="catG">
-          <g id="tail"><path id="tailShape" class="fur tex" stroke="#161318" stroke-width="2.2" stroke-linejoin="round" style="fill:var(--c-tail)"/></g>
+          <g id="tail"><path id="tailShape" class="fur tex" style="fill:var(--c-tail)"/></g>
           <g id="bodyG" class="pattable">
-            <path id="desk-body" class="fur tex rough" data-amp=".6" data-tufts="sides:6" data-seed="3" stroke="#161318" stroke-width="2.4" stroke-linejoin="round" style="fill:var(--c-coat)"
-              d="M160 119 C 194 119, 212 164, 221 205 C 229 245, 222 278, 160 278 C 98 278, 91 245, 99 205 C 108 164, 126 119, 160 119 Z"/>
+            <path id="desk-body" class="fur tex rough" data-amp="1" data-tufts="sides:9" data-seed="3" style="fill:var(--c-coat)"
+              d="M160 120 C 196 120, 212 166, 220 206 C 228 246, 222 278, 160 278 C 98 278, 92 246, 100 206 C 108 166, 124 120, 160 120 Z"/>
             <clipPath id="desk-body-clip"><use href="#desk-body"/></clipPath>
             <g class="coat-patches" clip-path="url(#desk-body-clip)">
               <path fill="var(--patch-warm)" d="M83 169Q120 153 129 176T117 219Q95 240 88 218Z"/>
               <path fill="var(--patch-dark)" d="M176 223Q174 199 203 194T232 213V280H184Q166 251 176 223Z"/>
             </g>
             <ellipse cx="146" cy="176" rx="22" ry="42" fill="url(#gShadeLight)"/>
-            <path class="fur tex rough" data-amp=".5" data-tufts="thigh:2" data-seed="5" stroke="#161318" stroke-width="2" stroke-linejoin="round" style="fill:var(--c-coat)"
+            <path class="fur tex rough" data-amp=".7" data-tufts="thigh:3" data-seed="5" style="fill:var(--c-coat)"
               d="M204 202 C 221 202, 234 219, 234 240 C 234 261, 221 278, 204 278 C 187 278, 174 261, 174 240 C 174 219, 187 202, 204 202 Z"/>
-            <path class="rough tex" data-amp=".55" data-tufts="chest:5" data-seed="7" style="fill:var(--c-belly)"
+            <path class="rough tex" data-amp=".8" data-tufts="chest:6" data-seed="7" style="fill:var(--c-belly)"
               d="M146 150 C 152 140, 170 140, 176 150 C 180 176, 172 196, 161 206 C 150 196, 142 176, 146 150 Z"/>
             <g fill="none" style="stroke:var(--c-stripe);opacity:var(--c-stripe-o)" stroke-width="5" stroke-linecap="round">
               <path class="rough-open" d="M104 196 q12 2 18 -6"/><path class="rough-open" d="M102 218 q12 2 18 -6"/><path class="rough-open" d="M226 214 q-12 2 -18 -6"/>
@@ -94,18 +94,16 @@
           </g>
           <g id="head" class="pattable">
             <g id="earL">
-              <path class="warm-fur fur tex rough" data-amp=".35" data-seed="11" stroke="#161318" stroke-width="2.4" stroke-linejoin="round" style="fill:var(--c-earout)" d="M106 84 L 109 19 Q 113 13 123 20 L 151 53 Z"/>
-              <path class="rough" data-amp=".25" data-seed="12" style="fill:var(--c-earin)" opacity=".82" d="M114 71 L 116 30 Q 118 25 123 29 L 143 53 Z"/>
-              <path d="M116 54 L125 57 M117 61 L126 63" stroke="#161318" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
+              <path class="warm-fur fur tex rough" data-amp=".5" data-seed="11" style="fill:var(--c-earout)" d="M108 84 L 112 30 Q 115 20 123 25 L 150 54 Z"/>
+              <path class="rough" data-amp=".4" data-seed="12" style="fill:var(--c-earin)" opacity=".55" d="M115 70 L 117 36 Q 119 31 123 34 L 141 54 Z"/>
             </g>
             <g id="earR">
-              <path class="fur tex rough" data-amp=".35" data-seed="13" stroke="#161318" stroke-width="2.4" stroke-linejoin="round" style="fill:var(--c-earout)" d="M210 84 L 207 19 Q 203 13 193 20 L 165 53 Z"/>
-              <path class="rough" data-amp=".25" data-seed="14" style="fill:var(--c-earin)" opacity=".82" d="M202 71 L 200 30 Q 198 25 193 29 L 173 53 Z"/>
-              <path d="M200 54 L191 57 M199 61 L190 63" stroke="#161318" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
+              <path class="fur tex rough" data-amp=".5" data-seed="13" style="fill:var(--c-earout)" d="M208 84 L 204 30 Q 201 20 193 25 L 166 54 Z"/>
+              <path class="rough" data-amp=".4" data-seed="14" style="fill:var(--c-earin)" opacity=".55" d="M201 70 L 199 36 Q 197 31 193 34 L 175 54 Z"/>
             </g>
-            <path class="long-fur" fill="var(--c-coat)" stroke="#161318" stroke-width="2.2" stroke-linejoin="round" d="M111 78 Q99 104 86 106 L99 110 87 118 104 119 96 128 117 125 Q155 162 199 128 L218 131 211 121 227 123 218 112 230 109 Q216 102 203 80Z"/>
-            <path id="desk-face" class="fur tex rough" data-amp=".55" data-tufts="cheeks:5" data-seed="17" stroke="#161318" stroke-width="2.4" stroke-linejoin="round" style="fill:var(--c-coat)"
-              d="M158 45 C 195 45, 214 66, 213 94 L 217 103 L 207 109 C 201 128, 182 138, 158 138 C 134 138, 115 128, 109 109 L 99 103 L 103 94 C 102 66, 121 45, 158 45 Z"/>
+            <path class="long-fur" fill="var(--c-coat)" d="M111 78 Q99 104 86 106 L99 110 87 118 104 119 96 128 117 125 Q155 162 199 128 L218 131 211 121 227 123 218 112 230 109 Q216 102 203 80Z"/>
+            <path id="desk-face" class="fur tex rough" data-amp="1.1" data-tufts="cheeks:8" data-seed="17" style="fill:var(--c-coat)"
+              d="M158 46 C 194 46, 213 70, 213 96 C 213 122, 191 138, 158 138 C 125 138, 103 122, 103 96 C 103 70, 122 46, 158 46 Z"/>
             <clipPath id="desk-face-clip"><use href="#desk-face"/></clipPath>
             <g class="coat-patches" clip-path="url(#desk-face-clip)">
               <path fill="var(--patch-warm)" d="M95 40H152Q164 66 143 76T116 114L95 121Z"/>
@@ -115,7 +113,7 @@
             <g fill="none" style="stroke:var(--c-stripe);opacity:var(--c-stripe-o)" stroke-width="4" stroke-linecap="round">
               <path class="rough-open" d="M158 52 v10"/><path class="rough-open" d="M147 54 l3 9"/><path class="rough-open" d="M169 54 l-3 9"/>
             </g>
-            <path class="rough tex" data-amp=".5" data-tufts="chest:3" data-seed="19" style="fill:var(--c-mask)"
+            <path class="rough tex" data-amp=".7" data-tufts="chest:3" data-seed="19" style="fill:var(--c-mask)"
               d="M140 118 C 140 108, 150 104, 159 106 C 168 104, 178 108, 178 118 C 178 128, 168 132, 159 131 C 150 132, 140 128, 140 118 Z"/>
             <g class="eyes-open">
               <g class="eye">
@@ -123,10 +121,9 @@
                 <g clip-path="url(#clipEyeL)">
                   <g class="fibers" fill="none" style="stroke:var(--c-iris-dark)" stroke-width=".6" opacity=".32" data-cx="134" data-cy="96"></g>
                   <use href="#eyeShapeL" fill="url(#gLid)"/>
-                  <g class="look"><ellipse class="pupil" cx="134" cy="96" rx="5" ry="7.5" style="fill:var(--c-pupil)"/><circle cx="137.5" cy="91" r="2.6" fill="#FFF" opacity=".95"/><circle cx="131" cy="101" r="1.2" fill="#FFF" opacity=".55"/></g>
-                  <path class="lid" d="M112 78 H156 V92 L112 84 Z" style="fill:var(--c-lid)"/>
+                  <g class="look"><ellipse class="pupil" cx="134" cy="97" rx="6.8" ry="8.4" style="fill:var(--c-pupil)"/><circle cx="138" cy="92" r="2.7" fill="#FFF" opacity=".95"/><circle cx="130" cy="101" r="1.1" fill="#FFF" opacity=".55"/></g>
+                  <path class="lid" d="M112 70 H156 V96 L112 86 Z" style="fill:var(--c-lid)"/>
                 </g>
-                <use href="#eyeShapeL" fill="none" stroke="#161318" stroke-width="1.5"/>
                 <use href="#eyeShapeL" fill="none" style="stroke:var(--c-rim)" stroke-width=".8"/>
               </g>
               <g class="eye">
@@ -134,29 +131,20 @@
                 <g clip-path="url(#clipEyeR)">
                   <g class="fibers" fill="none" style="stroke:var(--c-iris-dark)" stroke-width=".6" opacity=".32" data-cx="184" data-cy="96"></g>
                   <use href="#eyeShapeR" fill="url(#gLid)"/>
-                  <g class="look"><ellipse class="pupil" cx="184" cy="96" rx="5" ry="7.5" style="fill:var(--c-pupil)"/><circle cx="187.5" cy="91" r="2.6" fill="#FFF" opacity=".95"/><circle cx="181" cy="101" r="1.2" fill="#FFF" opacity=".55"/></g>
-                  <path class="lid" d="M162 78 H206 V90 L162 82 Z" style="fill:var(--c-lid)"/>
+                  <g class="look"><ellipse class="pupil" cx="184" cy="97" rx="6.8" ry="8.4" style="fill:var(--c-pupil)"/><circle cx="188" cy="92" r="2.7" fill="#FFF" opacity=".95"/><circle cx="180" cy="101" r="1.1" fill="#FFF" opacity=".55"/></g>
+                  <path class="lid" d="M162 70 H206 V86 L162 96 Z" style="fill:var(--c-lid)"/>
                 </g>
-                <use href="#eyeShapeR" fill="none" stroke="#161318" stroke-width="1.5"/>
                 <use href="#eyeShapeR" fill="none" style="stroke:var(--c-rim)" stroke-width=".8"/>
               </g>
-              <g class="brow-frown" fill="none" stroke-linecap="round">
-                <path d="M116 76 Q135 79 152 88" style="stroke:var(--c-line)" stroke-width="2.5"/>
-                <path d="M202 76 Q183 79 166 88" style="stroke:var(--c-line)" stroke-width="2.5"/>
-              </g>
             </g>
-            <g class="eyes-squint" fill="none" style="stroke:var(--c-iris)" stroke-width="3.2" stroke-linecap="round">
-              <path class="rough-open" d="M118 99 Q134 86 150 99"/><path class="rough-open" d="M168 99 Q184 86 200 99"/>
+            <g class="eyes-squint" fill="none" style="stroke:var(--c-iris)" stroke-width="3" stroke-linecap="round">
+              <path class="rough-open" d="M119 100 Q134 88 149 100"/><path class="rough-open" d="M169 100 Q184 88 199 100"/>
             </g>
             <g class="eyes-sleep" fill="none" style="stroke:var(--c-line)" stroke-linecap="round">
               <path class="chalk" d="M120 96 Q134 105 148 96"/><path class="chalk" d="M170 96 Q184 105 198 96"/>
             </g>
-            <g class="blush" fill="#E98A9A" opacity=".2">
-              <ellipse cx="119" cy="116" rx="9" ry="4.2"/>
-              <ellipse cx="199" cy="116" rx="9" ry="4.2"/>
-            </g>
-            <path d="M155.2 112.5 Q159 110.5 162.8 112.5 Q 161.4 116.5 159 117.4 Q 156.6 116.5 155.2 112.5 Z" stroke="#161318" stroke-width=".9" style="fill:var(--c-nose)"/>
-            <path class="mouth" d="M159 117.5 v1.8 M159 119.3 q-3.4 2.8 -6.6 1 M159 119.3 q3.4 2.8 6.6 1" fill="none" style="stroke:var(--c-line)" stroke-width="1.35" stroke-linecap="round" opacity=".55"/>
+            <path d="M155.5 113 Q159 111 162.5 113 Q 161.3 116.6 159 117.4 Q 156.7 116.6 155.5 113 Z" style="fill:var(--c-nose)"/>
+            <path class="mouth" d="M159 117.5 v1.6 M159 119.1 q-3 2.6 -6 .9 M159 119.1 q3 2.6 6 .9" fill="none" style="stroke:var(--c-line)" stroke-width="1" stroke-linecap="round" opacity=".28"/>
             <ellipse class="mouth-open" cx="159" cy="123" rx="5" ry="6.5" fill="#B4475A"/>
             <g class="ahh-face">
               <clipPath id="clipAhh"><path d="M146.5 119.2 Q159 121.5 171.5 119.2 Q174.5 130 166.5 137.6 Q159 141.6 151.5 137.6 Q143.5 130 146.5 119.2 Z"/></clipPath>
@@ -183,29 +171,29 @@
         </g>
 
         <g id="keyboard">
-          <path id="kbEdge" fill="url(#gKbEdge)" stroke="#161318" stroke-width="1.4" stroke-linejoin="round"/>
-          <path id="kbBase" fill="url(#gKb)" stroke="#161318" stroke-width="1.6" stroke-linejoin="round"/>
+          <path id="kbEdge" fill="url(#gKbEdge)"/>
+          <path id="kbBase" fill="url(#gKb)" stroke="#555059" stroke-width=".6"/>
           <g id="keys"></g>
         </g>
 
         <g id="pad" transform="translate(34 280)">
-          <ellipse cx="0" cy="7" rx="26" ry="9" fill="#A93F27" stroke="#161318" stroke-width="1.2"/>
-          <ellipse cx="0" cy="4" rx="26" ry="9" fill="#DF5F3E" stroke="#161318" stroke-width="1.2"/>
-          <ellipse cx="-10" cy="1" rx="8" ry="2.2" fill="#FFF7EB" opacity=".28"/>
-          <path d="M-21 4 C-17 1 -11 1 -5 4 M-16 2 C-17 -1 -14 -3 -11 -1 M-12 2.5 C-11 -1 -7 -2 -5 0.5 M-14 3.8 C-14 6 -10 7 -8 5" fill="none" stroke="#F4EDE0" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+          <ellipse cx="0" cy="7" rx="26" ry="9" fill="#B83E2C"/>
+          <ellipse cx="0" cy="4" rx="26" ry="9" fill="#E2553F"/>
+          <ellipse cx="-10" cy="1" rx="8" ry="2.4" fill="#FFFFFF" opacity=".22"/>
+          <path d="M-24 0 C-22 -5 -17 -6 -14 -3 C-17 0 -21 1 -24 0Z" fill="#3F8C4D"/>
         </g>
 
         <g id="mouse" transform="translate(34 280)">
           <ellipse cx="1.5" cy="8" rx="10.6" ry="5.1" fill="#55291D" opacity=".22"/>
           <g transform="rotate(8)">
-            <path d="M0 -11 C6 -11 9.5 -6 10 .8 C11 9 7.5 13.3 .5 13.3 C-6 13.3 -10.5 9.6 -10 2 C-9.5 -5 -6 -11 0 -11Z" fill="#9C9185" stroke="#161318" stroke-width="1.1"/>
-            <path d="M0 -12.8 C6 -12.8 9 -7.6 9.7 -1 C10.8 6.6 7.3 10.9 .5 11.1 C-6.3 11.3 -10.5 7.2 -9.9 0 C-9.5 -7.5 -6 -12.8 0 -12.8Z" fill="url(#gMouse)" stroke="#161318" stroke-width="1.2"/>
+            <path d="M0 -11 C6 -11 9.5 -6 10 .8 C11 9 7.5 13.3 .5 13.3 C-6 13.3 -10.5 9.6 -10 2 C-9.5 -5 -6 -11 0 -11Z" fill="#9C9185"/>
+            <path d="M0 -12.8 C6 -12.8 9 -7.6 9.7 -1 C10.8 6.6 7.3 10.9 .5 11.1 C-6.3 11.3 -10.5 7.2 -9.9 0 C-9.5 -7.5 -6 -12.8 0 -12.8Z" fill="url(#gMouse)"/>
             <g transform="translate(0 -1.6) rotate(180)">
-              <path id="mouseL" d="M0 -12.5 C-6 -12.5 -9.3 -7.2 -9.7 -.4 Q-5 1.8 0 .5Z" fill="#E86432" opacity="0"/>
-              <path id="mouseR" d="M0 -12.5 C6 -12.5 9 -7.3 9.6 -.8 Q5 1.4 0 .5Z" fill="#E86432" opacity="0"/>
-              <path d="M0 -12.4 V.5 M-9.6 -.4 Q0 2.4 9.5 -.8" fill="none" stroke="#161318" stroke-width=".85"/>
-              <rect x="-2" y="-9.8" width="4" height="7.7" rx="2" fill="#D5C8B6" stroke="#161318" stroke-width=".6"/>
-              <rect id="wheel" x="-1.25" y="-8.5" width="2.5" height="4.8" rx="1.25" fill="#7D7368"/>
+              <path id="mouseL" d="M0 -12.5 C-6 -12.5 -9.3 -7.2 -9.7 -.4 Q-5 1.8 0 .5Z" fill="#F2A33A" opacity="0"/>
+              <path id="mouseR" d="M0 -12.5 C6 -12.5 9 -7.3 9.6 -.8 Q5 1.4 0 .5Z" fill="#F2A33A" opacity="0"/>
+              <path d="M0 -12.4 V.5 M-9.6 -.4 Q0 2.4 9.5 -.8" fill="none" stroke="#B6ADA1" stroke-width=".6"/>
+              <rect x="-2" y="-9.8" width="4" height="7.7" rx="2" fill="#C8BFB2"/>
+              <rect id="wheel" x="-1.25" y="-8.5" width="2.5" height="4.8" rx="1.25" fill="#8F887D"/>
             </g>
           </g>
         </g>
@@ -214,36 +202,31 @@
           <ellipse cx="28" cy="290" rx="30" ry="10.6" fill="url(#gSoftShadow)" opacity=".22"/>
           <g id="tomatoBody">
             <g transform="translate(0 249)">
-              <rect id="tomatoSkin" x="1" y="4" width="54" height="34" rx="7" fill="url(#gClockCream)" stroke="#161318" stroke-width="1.6"/>
-              <path d="M6 6.8 H50" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>
-              <rect x="6" y="13" width="44" height="15" rx="3" fill="#1D221D" stroke="#161318" stroke-width="1.1"/>
-              <text id="clockText" x="28" y="24.5" text-anchor="middle" font-family="ui-rounded, Nunito, system-ui, sans-serif" font-weight="800" font-size="12.5" fill="#F4EDE0" style="font-variant-numeric:tabular-nums">25:00</text>
-              <rect x="6" y="31" width="44" height="3" rx="1.5" fill="#D6C8B4" stroke="#161318" stroke-width=".4"/>
-              <rect id="clockBar" x="6" y="31" width="44" height="3" rx="1.5" fill="#E86432"/>
-              <g class="tomato-cap">
-                <path class="tomato-cap-path" d="M1 12 Q1 4 8 4 H48 Q55 4 55 12 V14 H1 Z" fill="#E86432" stroke="#161318" stroke-width="1.2" stroke-linejoin="round"/>
-              </g>
-              <circle cx="47" cy="6.5" r="2.4" fill="#E86432" stroke="#161318" stroke-width=".9"/>
-              <rect class="tomato-foot" x="8" y="36" width="8" height="3" rx="1.2" fill="#8E5C38" stroke="#161318" stroke-width=".7"/>
-              <rect class="tomato-foot" x="40" y="36" width="8" height="3" rx="1.2" fill="#8E5C38" stroke="#161318" stroke-width=".7"/>
+              <rect id="tomatoSkin" x="1" y="4" width="54" height="34" rx="7" fill="url(#gClockCream)" stroke="#BFB3A0" stroke-width=".8"/>
+              <path d="M6 6.4 H50" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>
+              <rect x="6" y="9" width="44" height="18" rx="3" fill="#B9C4A4" stroke="#8E9A7C" stroke-width=".8"/>
+              <text id="clockText" x="28" y="23" text-anchor="middle" font-family="ui-rounded, Nunito, system-ui, sans-serif" font-weight="800" font-size="12.5" fill="#2F3A2A" style="font-variant-numeric:tabular-nums">25:00</text>
+              <rect x="6" y="31" width="44" height="3" rx="1.5" fill="#DCD2C0"/>
+              <rect id="clockBar" x="6" y="31" width="44" height="3" rx="1.5" fill="#E2553E"/>
+              <circle cx="46" cy="2.6" r="2" fill="#E2553E"/>
             </g>
           </g>
         </g>
 
         <g pointer-events="none">
-          <path id="armL" stroke="#161318" stroke-width="1.8" stroke-linejoin="round" style="fill:var(--c-leg)"/><path id="armLt" fill="url(#furTex)"/><path id="armLo" fill="none" style="stroke:var(--c-sheen)" stroke-width="2" stroke-linecap="round"/>
+          <path id="armL" style="fill:var(--c-leg)"/><path id="armLt" fill="url(#furTex)"/><path id="armLo" fill="none" style="stroke:var(--c-sheen)" stroke-width="2" stroke-linecap="round"/>
           <g id="pawL">
-            <path stroke="#161318" stroke-width="1.8" stroke-linejoin="round" style="fill:var(--c-paw)" d="M-12 1 C -12 -6, -6 -8.5, 0 -8.5 C 6 -8.5, 12 -6, 12 1 C 12 5.5, 8.5 7.5, 5 6.4 C 3 8.4, -3 8.4, -5 6.4 C -8.5 7.5, -12 5.5, -12 1 Z"/>
+            <path style="fill:var(--c-paw)" d="M-12 1 C -12 -6, -6 -8.5, 0 -8.5 C 6 -8.5, 12 -6, 12 1 C 12 5.5, 8.5 7.5, 5 6.4 C 3 8.4, -3 8.4, -5 6.4 C -8.5 7.5, -12 5.5, -12 1 Z"/>
             <path fill="url(#furTex)" d="M-12 1 C -12 -6, -6 -8.5, 0 -8.5 C 6 -8.5, 12 -6, 12 1 C 12 5.5, 8.5 7.5, 5 6.4 C 3 8.4, -3 8.4, -5 6.4 C -8.5 7.5, -12 5.5, -12 1 Z"/>
-            <path d="M-5 3.5 v2.4 M 5 3.5 v2.4" fill="none" style="stroke:var(--c-sheen)" stroke-width="1.2" stroke-linecap="round"/>
+            <path d="M-5 3.5 v2.4 M 5 3.5 v2.4" fill="none" style="stroke:var(--c-sheen)" stroke-width="1.1" stroke-linecap="round"/>
           </g>
         </g>
         <g pointer-events="none">
-          <path id="armR" stroke="#161318" stroke-width="1.8" stroke-linejoin="round" style="fill:var(--c-leg)"/><path id="armRt" fill="url(#furTex)"/><path id="armRo" fill="none" style="stroke:var(--c-sheen)" stroke-width="2" stroke-linecap="round"/>
+          <path id="armR" style="fill:var(--c-leg)"/><path id="armRt" fill="url(#furTex)"/><path id="armRo" fill="none" style="stroke:var(--c-sheen)" stroke-width="2" stroke-linecap="round"/>
           <g id="pawR">
-            <path class="warm-fur" stroke="#161318" stroke-width="1.8" stroke-linejoin="round" style="fill:var(--c-paw)" d="M-12 1 C -12 -6, -6 -8.5, 0 -8.5 C 6 -8.5, 12 -6, 12 1 C 12 5.5, 8.5 7.5, 5 6.4 C 3 8.4, -3 8.4, -5 6.4 C -8.5 7.5, -12 5.5, -12 1 Z"/>
+            <path class="warm-fur" style="fill:var(--c-paw)" d="M-12 1 C -12 -6, -6 -8.5, 0 -8.5 C 6 -8.5, 12 -6, 12 1 C 12 5.5, 8.5 7.5, 5 6.4 C 3 8.4, -3 8.4, -5 6.4 C -8.5 7.5, -12 5.5, -12 1 Z"/>
             <path fill="url(#furTex)" d="M-12 1 C -12 -6, -6 -8.5, 0 -8.5 C 6 -8.5, 12 -6, 12 1 C 12 5.5, 8.5 7.5, 5 6.4 C 3 8.4, -3 8.4, -5 6.4 C -8.5 7.5, -12 5.5, -12 1 Z"/>
-            <path d="M-5 3.5 v2.4 M 5 3.5 v2.4" fill="none" style="stroke:var(--c-sheen)" stroke-width="1.2" stroke-linecap="round"/>
+            <path d="M-5 3.5 v2.4 M 5 3.5 v2.4" fill="none" style="stroke:var(--c-sheen)" stroke-width="1.1" stroke-linecap="round"/>
           </g>
         </g>
 
@@ -320,17 +303,17 @@
           <g transform="translate(146 172) scale(1.15) translate(-159 -96)">
             <g class="nap-ears">
               <g transform="rotate(-9 128 60)">
-                <path class="warm-fur fur tex rough" data-amp=".35" data-seed="41" stroke="#161318" stroke-width="2.4" stroke-linejoin="round" style="fill:var(--c-earout)" d="M106 84 L 109 19 Q 113 13 123 20 L 151 53 Z"/>
-                <path class="rough" data-amp=".25" data-seed="42" style="fill:var(--c-earin)" opacity=".82" d="M114 71 L 116 30 Q 118 25 123 29 L 143 53 Z"/>
+                <path class="warm-fur fur tex rough" data-amp=".5" data-seed="41" style="fill:var(--c-earout)" d="M108 84 L 112 30 Q 115 20 123 25 L 150 54 Z"/>
+                <path class="rough" data-amp=".4" data-seed="42" style="fill:var(--c-earin)" opacity=".55" d="M115 70 L 117 36 Q 119 31 123 34 L 141 54 Z"/>
               </g>
               <g transform="rotate(11 188 60)">
-                <path class="fur tex rough" data-amp=".35" data-seed="43" stroke="#161318" stroke-width="2.4" stroke-linejoin="round" style="fill:var(--c-earout)" d="M210 84 L 207 19 Q 203 13 193 20 L 165 53 Z"/>
-                <path class="rough" data-amp=".25" data-seed="44" style="fill:var(--c-earin)" opacity=".82" d="M202 71 L 200 30 Q 198 25 193 29 L 173 53 Z"/>
+                <path class="fur tex rough" data-amp=".5" data-seed="43" style="fill:var(--c-earout)" d="M208 84 L 204 30 Q 201 20 193 25 L 166 54 Z"/>
+                <path class="rough" data-amp=".4" data-seed="44" style="fill:var(--c-earin)" opacity=".55" d="M201 70 L 199 36 Q 197 31 193 34 L 175 54 Z"/>
               </g>
             </g>
-            <path class="long-fur" fill="var(--c-coat)" stroke="#161318" stroke-width="2.2" stroke-linejoin="round" d="M111 78 Q99 104 86 106 L99 110 87 118 104 119 96 128 117 125 Q155 162 199 128 L218 131 211 121 227 123 218 112 230 109 Q216 102 203 80Z"/>
-            <path id="nap-face" class="fur tex rough" data-amp=".55" data-tufts="cheeks:5" data-seed="47" stroke="#161318" stroke-width="2.4" stroke-linejoin="round" style="fill:var(--c-coat)"
-              d="M158 45 C 195 45, 214 66, 213 94 L 217 103 L 207 109 C 201 128, 182 138, 158 138 C 134 138, 115 128, 109 109 L 99 103 L 103 94 C 102 66, 121 45, 158 45 Z"/>
+            <path class="long-fur" fill="var(--c-coat)" d="M111 78 Q99 104 86 106 L99 110 87 118 104 119 96 128 117 125 Q155 162 199 128 L218 131 211 121 227 123 218 112 230 109 Q216 102 203 80Z"/>
+            <path id="nap-face" class="fur tex rough" data-amp="1.1" data-tufts="cheeks:8" data-seed="47" style="fill:var(--c-coat)"
+              d="M158 46 C 194 46, 213 70, 213 96 C 213 122, 191 138, 158 138 C 125 138, 103 122, 103 96 C 103 70, 122 46, 158 46 Z"/>
             <clipPath id="nap-face-clip"><use href="#nap-face"/></clipPath>
             <g class="coat-patches" clip-path="url(#nap-face-clip)">
               <path fill="var(--patch-warm)" d="M95 40H152Q164 66 143 76T116 114L95 121Z"/>

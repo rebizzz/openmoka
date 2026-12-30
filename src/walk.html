@@ -20,21 +20,21 @@
       overflow: visible;
     }
   </style>
-  <script type="module" src="/src/bridge.ts"></script>
 </head>
 <body>
   <svg id="stage">
     <g id="arm" opacity="0">
-      <path id="limb" fill="none" stroke-linecap="round" stroke="#161318" style="stroke: var(--c-leg, #141318)"/>
-      <path id="limbHi" fill="none" stroke-linecap="round" style="stroke: var(--c-sheen, rgba(255,248,236,.16))"/>
+      <path id="limbOutline" fill="none" stroke="#161318" stroke-linecap="round"/>
+      <path id="limb" fill="none" stroke="#141318" stroke-linecap="round"/>
+      <path id="limbHi" fill="none" stroke="rgba(255,255,255,.14)" stroke-linecap="round"/>
       <g id="paw">
-        <path stroke="#161318" stroke-width="1.8" stroke-linejoin="round" style="fill: var(--c-paw, #141318)"
+        <path id="pawPath" fill="#141318" stroke="#161318" stroke-width="1.8" stroke-linejoin="round"
               d="M-12 1 C -12 -6, -6 -8.5, 0 -8.5 C 6 -8.5, 12 -6, 12 1 C 12 5.5, 8.5 7.5, 5 6.4 C 3 8.4, -3 8.4, -5 6.4 C -8.5 7.5, -12 5.5, -12 1 Z"/>
-        <path d="M-5 3.5 v2.4 M 5 3.5 v2.4" fill="none"
-              style="stroke: var(--c-sheen, rgba(255,248,236,.25))" stroke-width="1.2" stroke-linecap="round"/>
+        <path id="pawToe" d="M-5 3.5 v2.4 M 5 3.5 v2.4" fill="none"
+              stroke="rgba(255,255,255,.25)" stroke-width="1.1" stroke-linecap="round"/>
       </g>
     </g>
   </svg>
-  <script type="module" src="/src/walk.ts"></script>
+  <script type="module" src="./walk/walk.ts"></script>
 </body>
 </html>

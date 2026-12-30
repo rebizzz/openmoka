@@ -3,7 +3,7 @@
 //! Isolated Win32 FFI low-level keyboard/mouse hooks and cursor polling.
 
 use std::sync::OnceLock;
-use std::sync::mpsc::SyncSender;
+use std::sync::mpsc::Sender;
 use windows::Win32::Foundation::{LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, DispatchMessageW, GetCursorPos, GetMessageW, HHOOK, KBDLLHOOKSTRUCT,
@@ -14,7 +14,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 use super::windows::WinInputEvent;
 
-static WIN_TX: OnceLock<SyncSender<WinInputEvent>> = OnceLock::new();
+static WIN_TX: OnceLock<Sender<WinInputEvent>> = OnceLock::new();
 
 struct OwnedHook(HHOOK);
 
@@ -29,7 +29,7 @@ impl Drop for OwnedHook {
     }
 }
 
-pub fn set_sender(tx: SyncSender<WinInputEvent>) {
+pub fn set_sender(tx: Sender<WinInputEvent>) {
     let _ = WIN_TX.set(tx);
 }
 
@@ -66,34 +66,38 @@ pub fn get_cursor_pos() -> Option<(i32, i32)> {
 }
 
 unsafe extern "system" fn kb_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    if code >= 0 {
-        let msg = wparam.0 as u32;
-        let kb = *(lparam.0 as *const KBDLLHOOKSTRUCT);
-        let injected = (kb.flags.0 & LLKHF_INJECTED.0) != 0;
-        if let Some(tx) = WIN_TX.get() {
-            match msg {
-                WM_KEYDOWN | WM_SYSKEYDOWN => {
-                    let _ = tx.try_send(WinInputEvent::KeyDown {
-                        vk: kb.vkCode,
-                        injected,
-                    });
+    // SAFETY: The OS guarantees `lparam` points to a valid `KBDLLHOOKSTRUCT` for hook calls.
+    unsafe {
+        if code >= 0 {
+            let msg = wparam.0 as u32;
+            let kb = *(lparam.0 as *const KBDLLHOOKSTRUCT);
+            let injected = (kb.flags.0 & LLKHF_INJECTED.0) != 0;
+            if let Some(tx) = WIN_TX.get() {
+                match msg {
+                    WM_KEYDOWN | WM_SYSKEYDOWN => {
+                        let _ = tx.send(WinInputEvent::KeyDown {
+                            vk: kb.vkCode,
+                            injected,
+                        });
+                    }
+                    WM_KEYUP | WM_SYSKEYUP => {
+                        let _ = tx.send(WinInputEvent::KeyUp { vk: kb.vkCode });
+                    }
+                    _ => {}
                 }
-                WM_KEYUP | WM_SYSKEYUP => {
-                    let _ = tx.try_send(WinInputEvent::KeyUp { vk: kb.vkCode });
-                }
-                _ => {}
             }
         }
+        CallNextHookEx(None, code, wparam, lparam)
     }
-    CallNextHookEx(None, code, wparam, lparam)
 }
 
 unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    if code >= 0 {
-        let ms = *(lparam.0 as *const MSLLHOOKSTRUCT);
-        let injected = (ms.flags & LLMHF_INJECTED) != 0;
-        if !injected {
-            if let Some(tx) = WIN_TX.get() {
+    // SAFETY: The OS guarantees `lparam` points to a valid `MSLLHOOKSTRUCT` for hook calls.
+    unsafe {
+        if code >= 0 {
+            let ms = *(lparam.0 as *const MSLLHOOKSTRUCT);
+            let injected = (ms.flags & LLMHF_INJECTED) != 0;
+            if !injected && let Some(tx) = WIN_TX.get() {
                 let ev = match wparam.0 as u32 {
                     WM_LBUTTONDOWN => Some(WinInputEvent::Click(0)),
                     WM_MBUTTONDOWN => Some(WinInputEvent::Click(1)),
@@ -105,10 +109,10 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
                     _ => None,
                 };
                 if let Some(e) = ev {
-                    let _ = tx.try_send(e);
+                    let _ = tx.send(e);
                 }
             }
         }
+        CallNextHookEx(None, code, wparam, lparam)
     }
-    CallNextHookEx(None, code, wparam, lparam)
 }

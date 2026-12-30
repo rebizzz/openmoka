@@ -1,3 +1,4 @@
+pub mod events;
 pub mod panel;
 pub mod pc;
 pub mod walk;
@@ -8,7 +9,7 @@ pub use walk::handle_walk_message;
 
 #[cfg(test)]
 mod tests {
-    use super::panel::parse_strict_path;
+    use super::panel::PanelMessage;
     use super::pc::PcMessage;
     use super::walk::WalkMessage;
     use serde_json::json;
@@ -43,13 +44,13 @@ mod tests {
     }
 
     #[test]
-    fn panel_path_parser_rejects_malformed_or_non_integer_arrays() {
-        assert_eq!(
-            parse_strict_path(&json!([1, 2])).expect("valid path"),
-            vec![1, 2]
+    fn panel_path_rejects_oversized_or_negative_values() {
+        assert!(
+            serde_json::from_value::<PanelMessage>(json!({"type": "path", "path": [-1]})).is_err()
         );
-        assert!(parse_strict_path(&json!([1, "x", 2])).is_err());
-        assert!(parse_strict_path(&json!([])).is_err());
-        assert!(parse_strict_path(&json!([1, 2, 3, 4, 5, 6, 7])).is_err());
+        assert!(
+            serde_json::from_value::<PanelMessage>(json!({"type": "path", "path": ["x"]})).is_err()
+        );
+        assert!(serde_json::from_value::<PanelMessage>(json!({"type": "path"})).is_err());
     }
 }

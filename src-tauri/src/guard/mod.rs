@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use tauri::AppHandle;
 
 use crate::input::{recent_scroll_burst, reset_scroll_burst};
+use crate::ipc::events::{CatCommand, emit_cat};
 use crate::platform;
 use crate::state::{AppState, apply_cat_visibility};
 
@@ -151,7 +152,12 @@ pub fn start_guard_loop(app: AppHandle, state: Arc<Mutex<AppState>>) {
                 GuardAction::None => {}
                 GuardAction::WarnNono => {
                     reset_scroll_burst();
-                    crate::app::eval_cat(&app, "window.PC && PC.swat('nono');");
+                    emit_cat(
+                        &app,
+                        CatCommand::Swat {
+                            stage: "nono".into(),
+                        },
+                    );
                 }
                 GuardAction::Swat => {
                     reset_scroll_burst();

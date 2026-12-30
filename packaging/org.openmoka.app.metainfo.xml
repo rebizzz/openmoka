@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.openmoka.app</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+  <name>OpenMoka</name>
+  <summary>Desktop focus cat companion and distraction guard</summary>
+  <description>
+    <p>
+      OpenMoka is a free, local, open-source focus companion for your desktop. A hand-drawn
+      cat sits beside your work with a pomodoro clock, sticky task notes, focus statistics,
+      keyboard and ambient sounds, and a Focus Guard that closes distracting tabs while
+      you focus.
+    </p>
+    <ul>
+      <li>Interactive focus timer with short and long breaks</li>
+      <li>Sticky task notes and to-do list</li>
+      <li>Focus history, streaks, and daily goals</li>
+      <li>Keyboard taps and layered ambient sound mixes</li>
+      <li>Focus Guard for distracting websites</li>
+      <li>No telemetry, no accounts, no network calls</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">openmoka.desktop</launchable>
+  <url type="homepage">https://github.com/rebizzz/openmoka</url>
+  <url type="bugtracker">https://github.com/rebizzz/openmoka/issues</url>
+  <url type="vcs-browser">https://github.com/rebizzz/openmoka</url>
+  <developer id="org.openmoka">
+    <name>OpenMoka Contributors</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+  <categories>
+    <category>Utility</category>
+    <category>Clock</category>
+    <category>Office</category>
+  </categories>
+  <keywords>
+    <keyword>focus</keyword>
+    <keyword>pomodoro</keyword>
+    <keyword>timer</keyword>
+    <keyword>productivity</keyword>
+    <keyword>cat</keyword>
+  </keywords>
+  <releases>
+    <release version="1.7.0" date="2026-12-30"/>
+    <release version="1.6.2" date="2026-12-30"/>
+  </releases>
+</component>

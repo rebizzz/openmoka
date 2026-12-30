@@ -16,6 +16,3 @@ re-encoded as 128 kbps MP3; the app blends each loop's end into its start as it 
   grass.mp3    "Countryside"                     https://bigsoundbank.com/countryside-s0097.html (0:30, 75 s)
   paddy.mp3    "Pond in a Field"                 https://bigsoundbank.com/pond-in-a-field-s0691.html (0:44, 90 s)
   stream.mp3   "Small Stream #4"                 https://bigsoundbank.com/small-stream-4-s1354.html (0:07, 90 s)
-
-../nono.mp3 — distraction swat alert chime. Procedurally synthesized by OpenMoka contributors using sine/harmonic
-wave synthesis and dedicated to the public domain under CC0 1.0 Universal.

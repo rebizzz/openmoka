@@ -3,6 +3,7 @@ use serde_json::Value;
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Manager};
 
+use crate::ipc::events::{CatCommand, emit_cat};
 use crate::state::AppState;
 
 #[derive(Debug, Deserialize)]
@@ -23,16 +24,36 @@ pub fn handle_walk_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, raw: V
         }
     };
     match parsed {
-        WalkMessage::Left => crate::app::eval_cat(app, "window.PC && PC.swat('leave');"),
+        WalkMessage::Left => emit_cat(
+            app,
+            CatCommand::Swat {
+                stage: "leave".into(),
+            },
+        ),
         WalkMessage::Hit => {
-            crate::app::eval_cat(app, "window.PC && PC.swat('hit');");
+            emit_cat(
+                app,
+                CatCommand::Swat {
+                    stage: "hit".into(),
+                },
+            );
             if let Err(err) = crate::guard::close_active_tab_verified(state) {
                 eprintln!("[guard] tab close skipped/failed: {err}");
             }
         }
-        WalkMessage::Back => crate::app::eval_cat(app, "window.PC && PC.swat('back');"),
+        WalkMessage::Back => emit_cat(
+            app,
+            CatCommand::Swat {
+                stage: "back".into(),
+            },
+        ),
         WalkMessage::Done => {
-            crate::app::eval_cat(app, "window.PC && PC.swat('done');");
+            emit_cat(
+                app,
+                CatCommand::Swat {
+                    stage: "done".into(),
+                },
+            );
             crate::guard::finish_swat();
             if let Some(win) = app.get_webview_window("walk") {
                 let _ = win.hide();

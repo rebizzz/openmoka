@@ -1,19 +1,23 @@
 use std::fs;
 use std::io::{self, Write};
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static TMP_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
 pub fn save_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let dir = path
         .parent()
         .ok_or_else(|| io::Error::other("path missing parent dir"))?;
     fs::create_dir_all(dir)?;
+    let seq = TMP_SEQUENCE.fetch_add(1, Ordering::Relaxed);
     let tmp = dir.join(format!(
         ".tmp.{}.{}.{}",
         path.file_name()
             .and_then(|n| n.to_str())
             .unwrap_or("openmoka"),
         std::process::id(),
-        std::thread::current().name().unwrap_or("w")
+        seq
     ));
     {
         let mut f = fs::File::create(&tmp)?;

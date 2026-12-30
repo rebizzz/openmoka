@@ -233,11 +233,7 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                     x11_moved && lx >= 0.0 && ly >= 0.0 && lx <= ww as f64 && ly <= wh as f64;
                 let nx = ((px - sx) / sw.max(1.0)).clamp(0.0, 1.0);
                 let ny = ((py - sy) / sh.max(1.0)).clamp(0.0, 1.0);
-                let js = format!(
-                    "window.PC && PC.look({:.1}, {:.1}, {}, {:.3}, {:.3});",
-                    lx, ly, inside, nx, ny
-                );
-                let _ = cat_win.eval(&js);
+                super::emit_look(lx, ly, inside, nx, ny);
             }
         }
     });
@@ -286,7 +282,8 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
         };
 
         let mut ctrl_down = false;
-        let mut alt_down = false;
+        let mut left_alt_down = false;
+        let mut right_alt_down = false;
         while let Some(Ok(reply)) = stream.next() {
             if is_evdev_keyboard_active() {
                 continue;
@@ -306,17 +303,20 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                     if let Some((code, shortcut)) = mapped {
                         if code == "ControlLeft" || code == "ControlRight" {
                             ctrl_down = true;
-                        } else if code == "AltLeft" || code == "AltRight" {
-                            alt_down = true;
+                        } else if code == "AltLeft" {
+                            left_alt_down = true;
+                        } else if code == "AltRight" {
+                            right_alt_down = true;
                         } else {
                             if ctrl_down
-                                && alt_down
+                                && left_alt_down
+                                && !right_alt_down
                                 && let Some(ch) = shortcut
                             {
                                 trigger_shortcut(&app, &state, ch);
                                 continue;
                             }
-                            emit_key(&app, code);
+                            emit_key(code);
                         }
                     }
                 }
@@ -328,17 +328,19 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                     if let Some((code, _)) = mapped {
                         if code == "ControlLeft" || code == "ControlRight" {
                             ctrl_down = false;
-                        } else if code == "AltLeft" || code == "AltRight" {
-                            alt_down = false;
+                        } else if code == "AltLeft" {
+                            left_alt_down = false;
+                        } else if code == "AltRight" {
+                            right_alt_down = false;
                         }
                     }
                 }
                 4 => match detail {
-                    1 => emit_click(&app, 0),
-                    2 => emit_click(&app, 1),
-                    3 => emit_click(&app, 2),
-                    4 => emit_scroll(&app, -1),
-                    5 => emit_scroll(&app, 1),
+                    1 => emit_click(0),
+                    2 => emit_click(1),
+                    3 => emit_click(2),
+                    4 => emit_scroll(-1),
+                    5 => emit_scroll(1),
                     _ => {}
                 },
                 _ => {}

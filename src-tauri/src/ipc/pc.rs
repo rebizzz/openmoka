@@ -4,8 +4,6 @@ use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Manager};
 
 use crate::audio::AudioCmd;
-#[cfg(not(target_os = "linux"))]
-use crate::state::cat_window_dims;
 use crate::state::{
     AppState, LiveCatState, apply_cat_size, is_valid_store_entry, push_panel_render,
     sync_ambient_to_cat,
@@ -214,26 +212,12 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, raw: Val
         }
         PcMessage::Expand => {
             if let Some(win) = app.get_webview_window("cat") {
-                #[cfg(target_os = "linux")]
-                crate::platform::linux::expand_cat(&win);
-                #[cfg(not(target_os = "linux"))]
-                let _ = win.set_fullscreen(true);
+                crate::platform::expand_cat_overlay(&win, state);
             }
         }
         PcMessage::Compact => {
             if let Some(win) = app.get_webview_window("cat") {
-                #[cfg(target_os = "linux")]
-                crate::platform::linux::compact_cat(&win, state);
-                #[cfg(not(target_os = "linux"))]
-                {
-                    let size_name = state
-                        .lock()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .setting_str("size", "medium");
-                    let (w, h) = cat_window_dims(&size_name);
-                    let _ = win.set_fullscreen(false);
-                    let _ = win.set_size(tauri::LogicalSize::new(w, h));
-                }
+                crate::platform::compact_cat_overlay(&win, state);
             }
         }
         PcMessage::WalkKit { kit } => {

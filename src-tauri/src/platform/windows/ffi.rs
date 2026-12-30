@@ -1,9 +1,9 @@
 #![allow(unsafe_code)]
 
 //! Isolated Win32 FFI bindings for Windows placement, registry autostart, URL launch,
-//! foreground window inspection, and per-monitor fullscreen checks.
+//! foreground window inspection, fullscreen checks, and non-activating overlays.
 
-use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, HWND, NO_ERROR, RECT};
+use windows::Win32::Foundation::{CloseHandle, ERROR_FILE_NOT_FOUND, HWND, NO_ERROR, RECT};
 use windows::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
 };
@@ -11,12 +11,21 @@ use windows::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, KEY_WRITE, REG_OPTION_NON_VOLATILE, REG_SZ, RegCloseKey,
     RegCreateKeyExW, RegDeleteValueW, RegSetValueExW,
 };
-use windows::Win32::UI::Shell::ShellExecuteW;
-use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_STYLE, GetClassNameW, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect,
-    GetWindowTextW, IsZoomed, SW_SHOWNORMAL, WS_CAPTION, WS_THICKFRAME,
+use windows::Win32::System::Threading::{
+    GetCurrentProcessId, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    QueryFullProcessImageNameW,
 };
-use windows::core::PCWSTR;
+use windows::Win32::UI::Shell::{
+    QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
+    ShellExecuteW,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect,
+    GetWindowTextW, GetWindowThreadProcessId, HWND_TOPMOST, SW_SHOWNOACTIVATE, SW_SHOWNORMAL,
+    SWP_NOACTIVATE, SWP_SHOWWINDOW, SetWindowLongPtrW, SetWindowPos, ShowWindow, WS_DLGFRAME,
+    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_WINDOWEDGE, WS_THICKFRAME,
+};
+use windows::core::{PCWSTR, PWSTR};
 
 struct OwnedHkey(HKEY);
 
@@ -42,7 +51,7 @@ pub fn set_autostart_registry(cmd: Option<&str>) -> Result<(), String> {
         let err = RegCreateKeyExW(
             HKEY_CURRENT_USER,
             PCWSTR(subkey.as_ptr()),
-            0,
+            Some(0),
             PCWSTR::null(),
             REG_OPTION_NON_VOLATILE,
             KEY_WRITE,
@@ -57,7 +66,13 @@ pub fn set_autostart_registry(cmd: Option<&str>) -> Result<(), String> {
         if let Some(cmd) = cmd {
             let wide: Vec<u16> = cmd.encode_utf16().chain(std::iter::once(0)).collect();
             let bytes = std::slice::from_raw_parts(wide.as_ptr() as *const u8, wide.len() * 2);
-            let err = RegSetValueExW(hkey.0, PCWSTR(valname.as_ptr()), 0, REG_SZ, Some(bytes));
+            let err = RegSetValueExW(
+                hkey.0,
+                PCWSTR(valname.as_ptr()),
+                Some(0),
+                REG_SZ,
+                Some(bytes),
+            );
             if err != NO_ERROR {
                 return Err(format!("RegSetValueExW failed with code {}", err.0));
             }
@@ -77,7 +92,7 @@ pub fn open_external_url(url: &str) -> Result<(), String> {
     // SAFETY: Null-terminated UTF-16 verb and URL passed to `ShellExecuteW`.
     let res = unsafe {
         ShellExecuteW(
-            HWND::default(),
+            None,
             PCWSTR(wide_op.as_ptr()),
             PCWSTR(wide_url.as_ptr()),
             PCWSTR::null(),
@@ -91,33 +106,87 @@ pub fn open_external_url(url: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub fn active_window_title() -> Option<(String, String)> {
-    // SAFETY: Valid local stack UTF-16 buffer passed to `GetWindowTextW`.
+fn wide_string(buf: &[u16]) -> String {
+    let end = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    String::from_utf16_lossy(&buf[..end])
+}
+
+fn process_basename(pid: u32) -> String {
+    if pid == 0 {
+        return String::new();
+    }
+    // SAFETY: `OpenProcess` returns an owned handle that is closed before returning.
+    unsafe {
+        let Ok(handle) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else {
+            return String::new();
+        };
+        let mut buf = [0u16; 1024];
+        let mut len = buf.len() as u32;
+        let res = QueryFullProcessImageNameW(
+            handle,
+            PROCESS_NAME_WIN32,
+            PWSTR(buf.as_mut_ptr()),
+            &mut len,
+        );
+        let _ = CloseHandle(handle);
+        if res.is_err() || len == 0 {
+            return String::new();
+        }
+        let path = wide_string(&buf[..len as usize]);
+        path.rsplit(['\\', '/'])
+            .next()
+            .unwrap_or(&path)
+            .to_lowercase()
+    }
+}
+
+/// Returns `(app_identity, window_title)` for the foreground window.
+///
+/// `app_identity` combines the executable basename, window class, and process id so guard
+/// matching never has to guess the app from a localized window title.
+pub fn active_window_info() -> Option<(String, String)> {
+    // SAFETY: All buffers are local and Win32 calls validate their own window handles.
     unsafe {
         let hwnd = GetForegroundWindow();
         if hwnd.0.is_null() {
             return None;
         }
-        let mut buf = [0u16; 512];
-        let len = GetWindowTextW(hwnd, &mut buf);
-        if len > 0 {
-            let title = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
-            return Some((title.clone(), title));
+        let mut title_buf = [0u16; 512];
+        let title_len = GetWindowTextW(hwnd, &mut title_buf);
+        let title = if title_len > 0 {
+            wide_string(&title_buf[..title_len as usize]).to_lowercase()
+        } else {
+            String::new()
+        };
+        let mut class_buf = [0u16; 128];
+        let class_len = GetClassNameW(hwnd, &mut class_buf);
+        let class = if class_len > 0 {
+            wide_string(&class_buf[..class_len as usize]).to_lowercase()
+        } else {
+            String::new()
+        };
+        let mut pid = 0u32;
+        let _ = GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        let exe = process_basename(pid);
+        if title.is_empty() && exe.is_empty() && class.is_empty() {
+            return None;
         }
+        Some((format!("{exe} {class}"), title))
     }
-    None
 }
 
 pub struct ForegroundSample {
     pub class_name: String,
     pub win_rect: (i32, i32, i32, i32),
     pub mon_rect: (i32, i32, i32, i32),
-    pub has_caption_or_frame: bool,
-    pub zoomed: bool,
+    pub has_frame: bool,
+    pub has_ext_frame: bool,
+    pub is_self: bool,
+    pub shell_fullscreen: bool,
 }
 
 pub fn foreground_fullscreen_sample() -> Option<ForegroundSample> {
-    // SAFETY: Queries foreground window rect, monitor bounds, class name, and style.
+    // SAFETY: Queries foreground window rect, monitor bounds, class name, style, and pid.
     unsafe {
         let hwnd = GetForegroundWindow();
         if hwnd.0.is_null() {
@@ -126,13 +195,22 @@ pub fn foreground_fullscreen_sample() -> Option<ForegroundSample> {
         let mut cls = [0u16; 128];
         let clen = GetClassNameW(hwnd, &mut cls);
         let class_name = if clen > 0 {
-            String::from_utf16_lossy(&cls[..clen as usize])
+            wide_string(&cls[..clen as usize])
         } else {
             String::new()
         };
+
         let style = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
-        let has_caption_or_frame = (style & (WS_CAPTION.0 | WS_THICKFRAME.0)) != 0;
-        let zoomed = IsZoomed(hwnd).as_bool();
+        let ex_style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
+        let has_frame = (style & (WS_DLGFRAME.0 | WS_THICKFRAME.0)) != 0;
+        let has_ext_frame = (ex_style & (WS_EX_WINDOWEDGE.0 | WS_EX_TOOLWINDOW.0)) != 0;
+
+        let mut pid = 0u32;
+        let _ = GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        let is_self = pid != 0 && pid == GetCurrentProcessId();
+        let shell_fullscreen = SHQueryUserNotificationState()
+            .map(|state| state == QUNS_RUNNING_D3D_FULL_SCREEN || state == QUNS_PRESENTATION_MODE)
+            .unwrap_or(false);
 
         let mut rect = RECT::default();
         if GetWindowRect(hwnd, &mut rect).is_err() {
@@ -158,8 +236,86 @@ pub fn foreground_fullscreen_sample() -> Option<ForegroundSample> {
                 mi.rcMonitor.right,
                 mi.rcMonitor.bottom,
             ),
-            has_caption_or_frame,
-            zoomed,
+            has_frame,
+            has_ext_frame,
+            is_self,
+            shell_fullscreen,
         })
+    }
+}
+
+/// Makes a transparent overlay click-through and non-activating so showing it never steals
+/// foreground focus from the user's browser or app.
+pub fn make_nonactivating_overlay(hwnd: HWND) {
+    // SAFETY: `hwnd` is a live top-level window owned by this process.
+    unsafe {
+        let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
+        let next = ex | WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0;
+        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, next as isize);
+    }
+}
+
+pub fn show_without_activating(hwnd: HWND) {
+    // SAFETY: `hwnd` is a live top-level window owned by this process.
+    unsafe {
+        let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+        let _ = SetWindowPos(
+            hwnd,
+            Some(HWND_TOPMOST),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOACTIVATE
+                | windows::Win32::UI::WindowsAndMessaging::SWP_NOMOVE
+                | windows::Win32::UI::WindowsAndMessaging::SWP_NOSIZE
+                | SWP_SHOWWINDOW,
+        );
+    }
+}
+
+pub fn expand_overlay_to_monitor(hwnd: HWND) -> Result<(), String> {
+    // SAFETY: `hwnd` is a live top-level window; monitor info comes from the same window.
+    unsafe {
+        let mut rect = RECT::default();
+        GetWindowRect(hwnd, &mut rect).map_err(|e| format!("GetWindowRect failed: {e}"))?;
+        let hmon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        if hmon.is_invalid() {
+            return Err("no monitor for cat window".into());
+        }
+        let mut mi = MONITORINFO {
+            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        if !GetMonitorInfoW(hmon, &mut mi).as_bool() {
+            return Err("GetMonitorInfoW failed".into());
+        }
+        let m = mi.rcMonitor;
+        let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+        SetWindowPos(
+            hwnd,
+            Some(HWND_TOPMOST),
+            m.left,
+            m.top,
+            m.right - m.left,
+            m.bottom - m.top,
+            SWP_SHOWWINDOW | SWP_NOACTIVATE,
+        )
+        .map_err(|e| format!("SetWindowPos expand failed: {e}"))
+    }
+}
+
+pub fn restore_window_rect(hwnd: HWND, x: i32, y: i32, w: i32, h: i32) {
+    // SAFETY: `hwnd` is a live top-level window owned by this process.
+    unsafe {
+        let _ = SetWindowPos(
+            hwnd,
+            Some(HWND_TOPMOST),
+            x,
+            y,
+            w,
+            h,
+            SWP_NOACTIVATE | SWP_SHOWWINDOW,
+        );
     }
 }

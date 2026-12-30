@@ -324,7 +324,8 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                         std::thread::spawn(move || {
                             let dev_guard = guard;
                             let mut ctrl_down = false;
-                            let mut alt_down = false;
+                            let mut left_alt_down = false;
+                            let mut right_alt_down = false;
                             let mut hi_res_wheel: i32 = 0;
                             let mut cur_slot: i32 = 0;
                             let mut doubletap = false;
@@ -348,10 +349,11 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                                                     {
                                                         ctrl_down = val > 0;
                                                     }
-                                                    if k == KeyCode::KEY_LEFTALT
-                                                        || k == KeyCode::KEY_RIGHTALT
-                                                    {
-                                                        alt_down = val > 0;
+                                                    if k == KeyCode::KEY_LEFTALT {
+                                                        left_alt_down = val > 0;
+                                                    }
+                                                    if k == KeyCode::KEY_RIGHTALT {
+                                                        right_alt_down = val > 0;
                                                     }
                                                     if is_touchpad {
                                                         match k {
@@ -381,26 +383,27 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                                                     }
                                                     if val == 1 {
                                                         if k == KeyCode::BTN_LEFT {
-                                                            emit_click(&app_c, 0);
+                                                            emit_click(0);
                                                         } else if k == KeyCode::BTN_RIGHT {
-                                                            emit_click(&app_c, 2);
+                                                            emit_click(2);
                                                         } else if k == KeyCode::BTN_MIDDLE {
-                                                            emit_click(&app_c, 1);
-                                                        } else if let Some(code) =
-                                                            evdev_key_to_js(k)
-                                                        {
-                                                            if ctrl_down
-                                                                && alt_down
-                                                                && let Some(ch) =
-                                                                    evdev_shortcut_char(k)
-                                                            {
-                                                                trigger_shortcut(
-                                                                    &app_c, &state_c, ch,
-                                                                );
-                                                                continue;
-                                                            }
-                                                            emit_key(&app_c, code);
+                                                            emit_click(1);
                                                         }
+                                                    }
+                                                    // Value 1 is a fresh press; value 2 is kernel key repeat.
+                                                    if (val == 1 || val == 2)
+                                                        && let Some(code) = evdev_key_to_js(k)
+                                                    {
+                                                        if val == 1
+                                                            && ctrl_down
+                                                            && left_alt_down
+                                                            && !right_alt_down
+                                                            && let Some(ch) = evdev_shortcut_char(k)
+                                                        {
+                                                            trigger_shortcut(&app_c, &state_c, ch);
+                                                            continue;
+                                                        }
+                                                        emit_key(code);
                                                     }
                                                 }
                                                 EventSummary::RelativeAxis(_, axis, value) => {
@@ -430,7 +433,7 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                                                         RelativeAxisCode::REL_WHEEL => {
                                                             let dir =
                                                                 if value > 0 { -1 } else { 1 };
-                                                            emit_scroll(&app_c, dir);
+                                                            emit_scroll(dir);
                                                         }
                                                         RelativeAxisCode::REL_WHEEL_HI_RES
                                                             if !has_lo_res_wheel =>
@@ -443,7 +446,7 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                                                                     1
                                                                 };
                                                                 hi_res_wheel %= 120;
-                                                                emit_scroll(&app_c, dir);
+                                                                emit_scroll(dir);
                                                             }
                                                         }
                                                         _ => {}
@@ -511,9 +514,7 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                                                                                     -1
                                                                                 };
                                                                             tp_scroll_acc = 0.0;
-                                                                            emit_scroll(
-                                                                                &app_c, dir,
-                                                                            );
+                                                                            emit_scroll(dir);
                                                                         }
                                                                     } else {
                                                                         pointer_tracker()

@@ -1,34 +1,14 @@
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
+use crate::ipc::events::{PanelCommand, emit_panel};
 use crate::state::{AppState, cat_window_dims, flush_store_on_exit, push_panel_render};
 use crate::{audio, commands, guard, input, platform, tray};
 
 pub struct SharedState(pub Arc<Mutex<AppState>>);
 
-pub fn eval_cat(app: &AppHandle, js: &str) {
-    if let Some(win) = app.get_webview_window("cat")
-        && let Err(err) = win.eval(js)
-    {
-        eprintln!("[eval/cat] failed: {err}");
-    }
-}
-
-pub fn eval_panel(app: &AppHandle, js: &str) {
-    if let Some(win) = app.get_webview_window("panel")
-        && let Err(err) = win.eval(js)
-    {
-        eprintln!("[eval/panel] failed: {err}");
-    }
-}
-
-pub fn eval_walk(app: &AppHandle, js: &str) {
-    if let Some(win) = app.get_webview_window("walk")
-        && let Err(err) = win.eval(js)
-    {
-        eprintln!("[eval/walk] failed: {err}");
-    }
-}
+#[cfg(target_os = "windows")]
+const WIN_WEBVIEW_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding";
 
 pub fn open_panel(app: &AppHandle, state: &Arc<Mutex<AppState>>, focus: Option<&str>) {
     state
@@ -47,15 +27,10 @@ pub fn open_panel(app: &AppHandle, state: &Arc<Mutex<AppState>>, focus: Option<&
             }
         }
         push_panel_render(app, state);
-        if let Some(f) = focus {
-            let js = match f {
-                "task" => "window.PANEL && PANEL.focusTask && PANEL.focusTask();",
-                "todo" => "window.PANEL && PANEL.focusTodo && PANEL.focusTodo();",
-                _ => "",
-            };
-            if !js.is_empty() {
-                eval_panel(app, js);
-            }
+        match focus {
+            Some("task") => emit_panel(app, PanelCommand::FocusTask),
+            Some("todo") => emit_panel(app, PanelCommand::FocusTodo),
+            _ => {}
         }
         return;
     }
@@ -83,6 +58,8 @@ pub fn open_panel(app: &AppHandle, state: &Arc<Mutex<AppState>>, focus: Option<&
         .min_inner_size(740.0, 520.0)
         .resizable(true)
         .decorations(true);
+    #[cfg(target_os = "windows")]
+    let builder = builder.additional_browser_args(WIN_WEBVIEW_ARGS);
 
     match builder.build() {
         Ok(win) => {
@@ -114,6 +91,7 @@ pub fn run() {
         }))
         .manage(shared)
         .invoke_handler(tauri::generate_handler![
+            commands::bootstrap,
             commands::pc_message,
             commands::panel_message,
             commands::walk_message,
@@ -130,54 +108,52 @@ pub fn run() {
                 s.audio_tx = Some(audio_tx);
             }
 
-            let store_json = {
-                let s = app_state.lock().unwrap_or_else(|e| e.into_inner());
-                serde_json::to_string(&s.store).unwrap_or_else(|_| "{}".to_string())
-            };
-            let init_js = format!(
-                "window.__PC_DESKTOP = true; window.__PC_STORE = {}; window.__AMB_BASE = 'sounds/ambient/';",
-                store_json
-            );
-
             let (w, h) = {
                 let s = app_state.lock().unwrap_or_else(|e| e.into_inner());
                 cat_window_dims(&s.setting_str("size", "medium"))
             };
 
-            let show_cat = app_state.lock().unwrap_or_else(|e| e.into_inner()).desktop.show_cat;
-            let cat_win = WebviewWindowBuilder::new(&handle, "cat", WebviewUrl::App("index.html".into()))
-                .title("OpenMoka")
-                .inner_size(w, h)
-                .transparent(true)
-                .decorations(false)
-                .always_on_top(true)
-                .skip_taskbar(true)
-                .resizable(false)
-                .shadow(false)
-                .visible(false)
-                .initialization_script(&init_js)
-                .build()?;
+            let show_cat = app_state
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .desktop
+                .show_cat;
+            let cat_builder =
+                WebviewWindowBuilder::new(&handle, "cat", WebviewUrl::App("index.html".into()))
+                    .title("OpenMoka")
+                    .inner_size(w, h)
+                    .transparent(true)
+                    .decorations(false)
+                    .always_on_top(true)
+                    .skip_taskbar(true)
+                    .resizable(false)
+                    .shadow(false)
+                    .visible(false);
+            #[cfg(target_os = "windows")]
+            let cat_builder = cat_builder.additional_browser_args(WIN_WEBVIEW_ARGS);
+            let cat_win = cat_builder.build()?;
 
             platform::setup_cat_window(&cat_win, &app_state);
             if show_cat {
                 let _ = cat_win.show();
             }
 
-            let walk_builder = WebviewWindowBuilder::new(&handle, "walk", WebviewUrl::App("walk.html".into()))
-                .title("OpenMoka Reach")
-                .transparent(true)
-                .decorations(false)
-                .always_on_top(true)
-                .skip_taskbar(true)
-                .focused(false)
-                .resizable(false)
-                .shadow(false)
-                .visible(false);
+            let walk_builder =
+                WebviewWindowBuilder::new(&handle, "walk", WebviewUrl::App("walk.html".into()))
+                    .title("OpenMoka Reach")
+                    .transparent(true)
+                    .decorations(false)
+                    .always_on_top(true)
+                    .skip_taskbar(true)
+                    .focused(false)
+                    .focusable(false)
+                    .resizable(false)
+                    .shadow(false)
+                    .visible(false);
+            #[cfg(target_os = "windows")]
+            let walk_builder = walk_builder.additional_browser_args(WIN_WEBVIEW_ARGS);
             match walk_builder.build() {
-                Ok(_walk_win) => {
-                    #[cfg(target_os = "linux")]
-                    platform::linux::setup_walk_window(&_walk_win);
-                }
+                Ok(walk_win) => platform::setup_walk_window(&walk_win),
                 Err(err) => {
                     eprintln!("[walk] failed creating walk overlay window: {err}");
                 }
@@ -187,7 +163,8 @@ pub fn run() {
             input::start_monitors(handle.clone(), app_state.clone());
             guard::start_guard_loop(handle.clone(), app_state.clone());
 
-            if std::env::args().any(|a| a == "--panel") || std::env::var("MOKA_OPEN_PANEL").is_ok() {
+            if std::env::args().any(|a| a == "--panel") || std::env::var("MOKA_OPEN_PANEL").is_ok()
+            {
                 open_panel(&handle, &app_state, None);
             }
 

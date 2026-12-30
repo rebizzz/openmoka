@@ -5,6 +5,7 @@ use tauri::{AppHandle, Manager};
 use super::AppState;
 #[cfg(not(target_os = "linux"))]
 use super::config::cat_window_dims;
+use crate::ipc::events::{CatCommand, PanelCommand, emit_cat, emit_panel};
 
 pub fn sync_ambient_to_cat(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
     let (levels_json, play) = {
@@ -20,14 +21,17 @@ pub fn sync_ambient_to_cat(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
         };
         (Value::Object(map).to_string(), play)
     };
-    let js = format!(
-        "window.__amb && window.__amb.set({}, {});",
-        levels_json, play
-    );
-    crate::app::eval_cat(app, &js);
+    let levels: Value = serde_json::from_str(&levels_json).unwrap_or_else(|_| json!({}));
+    emit_cat(app, CatCommand::Ambient { levels, play });
 }
 
 pub fn push_panel_render(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
+    let Some(win) = app.get_webview_window("panel") else {
+        return;
+    };
+    if !win.is_visible().unwrap_or(true) {
+        return;
+    }
     let (model, stats, about, diary) = {
         let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
         (
@@ -37,11 +41,15 @@ pub fn push_panel_render(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
             s.build_diary(),
         )
     };
-    let js = format!(
-        "window.PANEL && PANEL.render({}, {}, {}, {});",
-        model, stats, about, diary
+    emit_panel(
+        app,
+        PanelCommand::Render {
+            model,
+            stats,
+            about,
+            diary,
+        },
     );
-    crate::app::eval_panel(app, &js);
 }
 
 pub fn apply_cat_size(app: &AppHandle, state: &Arc<Mutex<AppState>>, sz: &str) {

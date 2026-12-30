@@ -3,6 +3,7 @@ use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 
+use crate::ipc::events::{CatCommand, WalkCommand, WalkPoint, emit_cat, emit_walk};
 use crate::platform;
 use crate::state::AppState;
 
@@ -168,23 +169,43 @@ pub fn trigger_swat(app: &AppHandle, state: &Arc<Mutex<AppState>>, coat: &str) {
                         })
                     }
                 };
-                let kit_json = serde_json::to_string(&kit_val).unwrap_or_else(|_| "{}".into());
-
-                crate::app::eval_cat(&app_c, &format!("window.PC && PC.swatAim({}, {});", dx, dy));
-                crate::app::eval_cat(&app_c, "window.PC && PC.swat('warn');");
-                std::thread::sleep(Duration::from_millis(24));
-
-                let walk_js = format!(
-                    "window.WALK && WALK.go({{ from: {{ x: {}, y: {} }}, target: {{ x: {}, y: {} }}, kit: {}, gentle: false, win: {{ x: {}, y: {} }} }});",
-                    from_x, from_y, target_x, target_y, kit_json, wx, wy
+                emit_cat(
+                    &app_c,
+                    CatCommand::SwatAim {
+                        dx: dx as f64,
+                        dy: dy as f64,
+                    },
                 );
-                if let Err(err) = walk_win.eval(&walk_js) {
-                    eprintln!("[guard] walk eval failed: {err}");
-                }
-                std::thread::sleep(Duration::from_millis(16));
-                let _ = walk_win.show();
+                emit_cat(
+                    &app_c,
+                    CatCommand::Swat {
+                        stage: "warn".into(),
+                    },
+                );
+                platform::show_walk_overlay(&walk_win);
                 #[cfg(not(target_os = "linux"))]
                 let _ = walk_win.set_ignore_cursor_events(true);
+                std::thread::sleep(Duration::from_millis(32));
+
+                emit_walk(
+                    &app_c,
+                    WalkCommand::Go {
+                        from: WalkPoint {
+                            x: from_x as f64,
+                            y: from_y as f64,
+                        },
+                        target: WalkPoint {
+                            x: target_x as f64,
+                            y: target_y as f64,
+                        },
+                        kit: kit_val,
+                        gentle: false,
+                        win: WalkPoint {
+                            x: wx as f64,
+                            y: wy as f64,
+                        },
+                    },
+                );
             }
 
             let (lock, cvar) = swat_signal();
@@ -193,7 +214,7 @@ pub fn trigger_swat(app: &AppHandle, state: &Arc<Mutex<AppState>>, coat: &str) {
             while !*guard {
                 let rem = deadline.saturating_duration_since(Instant::now());
                 if rem.is_zero() {
-                    crate::app::eval_walk(&app_c, "window.WALK && WALK.cancel && WALK.cancel();");
+                    emit_walk(&app_c, WalkCommand::Cancel);
                     if let Some(w) = app_c.get_webview_window("walk") {
                         let _ = w.hide();
                     }
@@ -204,7 +225,7 @@ pub fn trigger_swat(app: &AppHandle, state: &Arc<Mutex<AppState>>, coat: &str) {
                     .unwrap_or_else(|e| e.into_inner());
                 guard = next_g;
                 if timeout_res.timed_out() && !*guard {
-                    crate::app::eval_walk(&app_c, "window.WALK && WALK.cancel && WALK.cancel();");
+                    emit_walk(&app_c, WalkCommand::Cancel);
                     if let Some(w) = app_c.get_webview_window("walk") {
                         let _ = w.hide();
                     }

@@ -12,6 +12,12 @@ bun run build
 bun x tauri dev -- --panel
 ```
 
+For quick browser cat preview without Tauri, run `bun run dev` and open `http://localhost:1420/`. The panel and walk overlay need the Tauri runtime for live data (`bun x tauri dev`).
+
+```bash
+bun run dev
+```
+
 For production bundles (`.deb`, `.rpm`, `.AppImage`, `.dmg`, `.msi`, `.exe`):
 
 ```bash
@@ -38,5 +44,7 @@ nix-shell --run '
 ## Conventions
 
 - All code is licensed under **AGPL-3.0-only** and runs completely offline/locally.
+- TypeScript is `strict` with `noUnusedLocals`/`noUnusedParameters`; use typed IPC/events in `src/shared/bridge.ts` (`@tauri-apps/api`) rather than string eval or `__TAURI_INTERNALS__`.
 - Guard OS-specific code cleanly with `#[cfg(target_os = "...")]` so Linux, macOS, and Windows stay warning-free.
+- Prefer fresh, simple modules over legacy bloat; breaking internal APIs is fine when checks stay green.
 - Keep commits small and focused.

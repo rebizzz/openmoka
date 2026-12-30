@@ -300,7 +300,7 @@ pub fn active_browser_title() -> Option<(String, String)> {
 
     #[cfg(target_os = "windows")]
     {
-        crate::platform::windows::active_window_title()
+        crate::platform::windows::active_window_info()
     }
 
     #[cfg(target_os = "macos")]

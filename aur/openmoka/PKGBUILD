@@ -1,6 +1,6 @@
 # Maintainer: OpenMoka Contributors
 pkgname=openmoka
-pkgver=1.6.2
+pkgver=1.7.0
 pkgrel=1
 pkgdesc="Open-source desktop focus cat companion and distraction guard"
 arch=('x86_64' 'aarch64')
@@ -29,7 +29,7 @@ optdepends=(
 )
 makedepends=('bun' 'cargo' 'rust' 'pkgconf')
 source=("${pkgname}-${pkgver}.tar.gz::https://github.com/rebizzz/openmoka/archive/refs/tags/v${pkgver}.tar.gz")
-# Replace with exact release tarball SHA256 when publishing to AUR.
+# Run updpkgsums after tagging and pushing v1.7.0 so this matches the GitHub tarball.
 sha256sums=('SKIP')
 
 prepare() {
@@ -50,6 +50,7 @@ package() {
   cd "${srcdir}/${pkgname}-${pkgver}"
   install -Dm755 src-tauri/target/release/openmoka "${pkgdir}/usr/bin/openmoka"
   install -Dm644 packaging/openmoka.desktop "${pkgdir}/usr/share/applications/openmoka.desktop"
+  install -Dm644 packaging/org.openmoka.app.metainfo.xml "${pkgdir}/usr/share/metainfo/org.openmoka.app.metainfo.xml"
   install -Dm644 src-tauri/icons/openmoka.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/openmoka.svg"
   install -Dm644 src-tauri/icons/128x128.png "${pkgdir}/usr/share/icons/hicolor/128x128/apps/openmoka.png"
   install -Dm644 src-tauri/icons/128x128@2x.png "${pkgdir}/usr/share/icons/hicolor/256x256/apps/openmoka.png"

@@ -1,0 +1,104 @@
+name: Publish to AUR
+
+on:
+  release:
+    types: [published]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aur-publish
+  cancel-in-progress: false
+
+jobs:
+  publish-release:
+    name: Publish openmoka (release)
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${{ github.event.release.tag_name }}"
+          version="${tag#v}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify release tag matches manifests
+        shell: bash
+        run: bash scripts/check-versions.sh "v${{ steps.version.outputs.version }}"
+
+      - name: Update PKGBUILD version and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.version }}"
+          pkgbuild="aur/openmoka/PKGBUILD"
+          sed -i "s/^pkgver=.*/pkgver=${version}/" "$pkgbuild"
+          sed -i 's/^pkgrel=.*/pkgrel=1/' "$pkgbuild"
+          url="https://github.com/${{ github.repository }}/archive/refs/tags/v${version}.tar.gz"
+          sum="$(curl -fsSL "$url" | sha256sum | awk '{print $1}')"
+          sed -i "s/^sha256sums=.*/sha256sums=('${sum}')/" "$pkgbuild"
+          grep -E '^(pkgver|pkgrel|sha256sums)=' "$pkgbuild"
+
+      - name: Deploy openmoka to AUR
+        uses: KSXGitHub/github-actions-deploy-aur@v4.2.0
+        with:
+          pkgname: openmoka
+          asset_dir: ./aur/openmoka
+          commit_username: rebizzz
+          commit_email: ${{ secrets.AUR_EMAIL }}
+          ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          commit_message: "Update to ${{ steps.version.outputs.version }}"
+          ssh_keyscan_types: ed25519,rsa
+
+  publish-git:
+    name: Publish openmoka-git (VCS)
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute VCS package version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if desc="$(git describe --long --tags --abbrev=7 2>/dev/null)"; then
+            version="$(printf '%s' "$desc" | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g')"
+          else
+            version="r$(git rev-list --count HEAD).$(git rev-parse --short=7 HEAD)"
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "VCS package version: ${version}"
+
+      - name: Update VCS PKGBUILD version
+        shell: bash
+        run: |
+          set -euo pipefail
+          pkgbuild="aur/openmoka-git/PKGBUILD"
+          sed -i "s/^pkgver=.*/pkgver=${{ steps.version.outputs.version }}/" "$pkgbuild"
+          sed -i 's/^pkgrel=.*/pkgrel=1/' "$pkgbuild"
+          grep -E '^(pkgname|pkgver|pkgrel)=' "$pkgbuild"
+
+      - name: Deploy openmoka-git to AUR
+        uses: KSXGitHub/github-actions-deploy-aur@v4.2.0
+        with:
+          pkgname: openmoka-git
+          asset_dir: ./aur/openmoka-git
+          commit_username: rebizzz
+          commit_email: ${{ secrets.AUR_EMAIL }}
+          ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          commit_message: "Update git snapshot to ${{ steps.version.outputs.version }}"
+          ssh_keyscan_types: ed25519,rsa

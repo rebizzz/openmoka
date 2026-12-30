@@ -9,3 +9,7 @@ result-*
 .DS_Store
 *.log
 PROPOSED_CHANGES.md
+
+# Local-only helpers and personal notes
+/run.sh
+/issues.txt

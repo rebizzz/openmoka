@@ -25,6 +25,7 @@ PKG_ROOT="$WORK/pkg"
 mkdir -p \
   "$PKG_ROOT/usr/bin" \
   "$PKG_ROOT/usr/share/applications" \
+  "$PKG_ROOT/usr/share/metainfo" \
   "$PKG_ROOT/usr/share/icons/hicolor/scalable/apps" \
   "$PKG_ROOT/usr/share/icons/hicolor/128x128/apps" \
   "$PKG_ROOT/usr/share/icons/hicolor/256x256/apps" \
@@ -33,6 +34,7 @@ mkdir -p \
 
 install -Dm755 "$BIN" "$PKG_ROOT/usr/bin/openmoka"
 install -Dm644 "$ROOT/packaging/openmoka.desktop" "$PKG_ROOT/usr/share/applications/openmoka.desktop"
+install -Dm644 "$ROOT/packaging/org.openmoka.app.metainfo.xml" "$PKG_ROOT/usr/share/metainfo/org.openmoka.app.metainfo.xml"
 install -Dm644 "$ROOT/src-tauri/icons/openmoka.svg" "$PKG_ROOT/usr/share/icons/hicolor/scalable/apps/openmoka.svg"
 install -Dm644 "$ROOT/src-tauri/icons/128x128.png" "$PKG_ROOT/usr/share/icons/hicolor/128x128/apps/openmoka.png"
 install -Dm644 "$ROOT/src-tauri/icons/128x128@2x.png" "$PKG_ROOT/usr/share/icons/hicolor/256x256/apps/openmoka.png"
@@ -86,6 +88,7 @@ PORT_ROOT="$WORK/openmoka-${VERSION}-linux-${ARCH}"
 mkdir -p "$PORT_ROOT"
 install -Dm755 "$BIN" "$PORT_ROOT/openmoka"
 install -Dm644 "$ROOT/packaging/openmoka.desktop" "$PORT_ROOT/openmoka.desktop"
+install -Dm644 "$ROOT/packaging/org.openmoka.app.metainfo.xml" "$PORT_ROOT/org.openmoka.app.metainfo.xml"
 install -Dm644 "$ROOT/src-tauri/icons/openmoka.svg" "$PORT_ROOT/openmoka.svg"
 install -Dm644 "$ROOT/src-tauri/icons/icon.png" "$PORT_ROOT/openmoka.png"
 install -Dm644 "$ROOT/LICENSE" "$PORT_ROOT/LICENSE"

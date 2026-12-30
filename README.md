@@ -63,22 +63,26 @@ Pre-built binaries for Linux, macOS, and Windows are published on the [Releases]
 
 - **Debian / Ubuntu:** download `.deb` and install with `sudo apt install ./openmoka_*.deb`
 - **Fedora / openSUSE / RHEL:** download `.rpm` and install with `sudo dnf install ./openmoka-*.rpm`
-- **Arch Linux:** download `.pkg.tar.zst` and install with `sudo pacman -U openmoka-*.pkg.tar.zst`, or build from source using [`packaging/PKGBUILD`](packaging/PKGBUILD):
+- **Arch Linux:** download `.pkg.tar.zst` and install with `sudo pacman -U openmoka-*.pkg.tar.zst`, or build from source using [`aur/openmoka/PKGBUILD`](aur/openmoka/PKGBUILD):
   ```bash
-  makepkg -si -p packaging/PKGBUILD
+  makepkg -si -p aur/openmoka/PKGBUILD
   ```
 - **Portable Linux:** `.AppImage` or `.tar.zst` archive
-- **macOS:** `.dmg` or `.app.tar.gz` (`arm64` Apple Silicon & `x64` Intel)
-- **Windows:** `.msi` or `.exe` installer
+- **macOS:** branded `.dmg` or `.app.tar.gz` (`arm64` Apple Silicon & `x64` Intel)
+- **Windows:** branded `.msi` or NSIS `.exe` installer with Start-menu entry and a standard `uninstall.exe` (also listed in Settings → Apps)
 
 ## Platform Support Matrix
 
 | Feature | Linux (wlroots / X11) | Linux (GNOME / KDE Wayland) | Windows | macOS |
 |---|---|---|---|---|
 | **Desktop cat overlay & corner anchor** | Full (`gtk-layer-shell` / X11) | Partial on GNOME (`wlr-layer-shell` unsupported); KDE varies | Full | Full |
-| **Global typing, mouse & cursor gaze** | Full via `evdev` (`input` group) or X11 `XRecord` | Native Wayland requires `input` group (`evdev`) | Full | Planned (`CGEventTap` + Accessibility) |
-| **Active browser guard & fullscreen hide** | Full (`wlr-foreign-toplevel`, `hyprctl`, `swaymsg`, `niri`, X11) | Requires compositor adapter (`kdotool` on KDE); limited on GNOME | Full | Title check + `Cmd+W` (fullscreen planned) |
-| **Tab closing (`Ctrl+W` / `Cmd+W`)** | `wtype`, `ydotool`, `hyprctl`, `xdotool`, XTest | `ydotool` / compositor-dependent | Full | Requires Accessibility permission |
+| **Global typing, mouse & cursor gaze** | Full via `evdev` (`input` group) or X11 `XRecord` | Native Wayland requires `input` group (`evdev`) | Full (low-level hooks, WebView2 kept awake) | Full (`CGEventTap` + Accessibility) |
+| **Active browser guard & fullscreen hide** | Full (`wlr-foreign-toplevel`, `hyprctl`, `swaymsg`, `niri`, X11) | Requires compositor adapter (`kdotool` on KDE); limited on GNOME | Full (foreground process + class identity, Chromium-style fullscreen check) | Full (AppleScript title check + native fullscreen detection) |
+| **Tab closing (`Ctrl+W` / `Cmd+W`)** | `wtype`, `ydotool`, `hyprctl`, `xdotool`, XTest | `ydotool` / compositor-dependent | Full (verified active browser re-check, non-activating paw overlay) | `Cmd+W` (requires Accessibility permission) |
+
+> **Keyboard repeat & AltGr:** OpenMoka mirrors held-key repeat animations on Windows/macOS/Linux while global hotkeys trigger once per press. Windows AltGr (Ctrl+Right Alt) typing is mirrored normally and never triggers shortcuts; shortcuts use genuine Ctrl+Left Alt.
+>
+> **Wayland `input` group warning:** Native Wayland global keystroke mirroring needs read access to `/dev/input/event*`, which can observe sensitive input including passwords. It is opt-in and never required on X11 or Windows/macOS. See [`SECURITY.md`](SECURITY.md).
 | **Open at login (autostart)** | `$XDG_CONFIG_HOME/autostart/openmoka.desktop` | Same | `HKCU\...\Run` | LaunchAgent plist |
 
 ## Linux Wayland & X11 Notes
@@ -96,7 +100,7 @@ OpenMoka uses standard protocols where available rather than tying itself to one
 
 ## Building from Source
 
-You need **Bun**, **Rust** (stable), and platform GUI libraries. Because `src-tauri` embeds `../dist`, always run `bun run build` before invoking Cargo or `tauri build`.
+You need **Bun**, **Rust** (stable), and platform GUI libraries. Because `src-tauri` embeds `../dist`, always run `bun run build` before invoking Cargo or `tauri build`. The production frontend is compiled with Bun's bundler (`scripts/build.ts`); `bun run dev` starts a local Bun dev server on `http://localhost:1420/`.
 
 ### System Prerequisites (Linux)
 

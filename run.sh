@@ -12,9 +12,6 @@ elif [ -n "$(find \
   "$DIR/src-tauri/src" \
   "$DIR/package.json" \
   "$DIR/bun.lock" \
-  "$DIR/index.html" \
-  "$DIR/panel.html" \
-  "$DIR/walk.html" \
   "$DIR/src-tauri/Cargo.toml" \
   "$DIR/src-tauri/Cargo.lock" \
   "$DIR/src-tauri/tauri.conf.json" \

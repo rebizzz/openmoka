@@ -105,8 +105,12 @@ pub fn close_active_tab() -> Result<(), String> {
         enigo
             .key(mod_key, Direction::Press)
             .map_err(|e| format!("Enigo modifier press failed: {e}"))?;
+        #[cfg(target_os = "windows")]
+        let tab_key = Key::W;
+        #[cfg(target_os = "macos")]
+        let tab_key = Key::Unicode('w');
         enigo
-            .key(Key::Unicode('w'), Direction::Click)
+            .key(tab_key, Direction::Click)
             .map_err(|e| format!("Enigo w click failed: {e}"))?;
         enigo
             .key(mod_key, Direction::Release)

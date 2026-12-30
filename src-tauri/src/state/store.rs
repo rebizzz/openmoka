@@ -182,4 +182,49 @@ mod tests {
         let huge = "a".repeat(MAX_STORE_VALUE_BYTES + 1);
         assert!(!is_valid_store_entry("pc-log", &huge));
     }
+
+    #[test]
+    fn load_store_map_inserts_defaults_and_parses_desktop_config() {
+        let dir =
+            std::env::temp_dir().join(format!("openmoka-store-load-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("create test dir");
+        let path = dir.join("store.json");
+
+        // Missing file still yields valid default settings.
+        let (store, desktop) = load_store_map(&path);
+        assert!(store.contains_key("pc-settings"));
+        assert_eq!(desktop.daily_goal, 4);
+        assert_eq!(desktop.guard_style, "warn");
+
+        let desktop_cfg = DesktopConfig {
+            daily_goal: 8,
+            guard_style: "strict".into(),
+            guard_sites: vec!["youtube.com".into()],
+            ..DesktopConfig::default()
+        };
+        let payload = json!({
+            "pc-settings": "{\"focus\":50}",
+            "pc-task": "\"Ship it\"",
+            "pc-desktop": serde_json::to_string(&desktop_cfg).expect("serialize desktop"),
+        });
+        fs::write(
+            &path,
+            serde_json::to_vec(&payload).expect("serialize store"),
+        )
+        .expect("write store");
+        let (store, desktop) = load_store_map(&path);
+        assert_eq!(
+            store.get("pc-task").map(String::as_str),
+            Some("\"Ship it\"")
+        );
+        assert_eq!(
+            store.get("pc-settings").map(String::as_str),
+            Some("{\"focus\":50}")
+        );
+        assert_eq!(desktop.daily_goal, 8);
+        assert_eq!(desktop.guard_style, "strict");
+        assert_eq!(desktop.guard_sites, vec!["youtube.com".to_string()]);
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

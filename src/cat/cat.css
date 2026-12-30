@@ -1,38 +1,37 @@
 :root {
-  --bg: #FAF6EE;
-  --surface: #FFFBF4;
-  --fg: #1C1816;
-  --muted: #6A615B;
-  --line: #CFC4B4;
-  --accent: #E86432;
+  --bg: #EDF1EA;
+  --surface: #F9FBF7;
+  --fg: #22302A;
+  --muted: #64746A;
+  --line: #D3DCD1;
+  --accent: #DF513B;
   --accent-fg: #FFFFFF;
   --leaf: #3F8C4D;
-  --bubble: #FFFDF8;
-  --overlay: rgba(246, 239, 227, 0.95);
-  --shadow: 0 2px 0 rgba(22, 19, 24, .12), 0 6px 18px rgba(22, 19, 24, .09);
+  --bubble: #FFFFFF;
+  --overlay: rgba(233, 239, 230, 0.94);
+  --shadow: 0 1px 2px rgba(34, 48, 42, .08), 0 6px 18px rgba(34, 48, 42, .07);
   --font-display: "Fredoka", "Nunito", ui-rounded, system-ui, sans-serif;
   --font-body: "Nunito", ui-rounded, system-ui, -apple-system, sans-serif;
 
-  --c-ink: #161318;
   --c-coat: #141318;
   --c-belly: #141318;
   --c-mask: #141318;
   --c-paw: #141318;
   --c-earout: #141318;
-  --c-earin: #DC7867;
+  --c-earin: #3A2A30;
   --c-tail: #141318;
   --c-leg: #141318;
-  --c-lid: #070609;
-  --c-rim: rgba(255, 248, 236, .22);
-  --c-iris: #C4F43A;
-  --c-iris-light: #EEFF9D;
-  --c-iris-dark: #4E7E0B;
-  --c-pupil: #0A090D;
-  --c-nose: #DC7867;
-  --c-line: #F4EDE0;
+  --c-lid: #050407;
+  --c-rim: rgba(255, 255, 255, .2);
+  --c-iris: #C6EE3A;
+  --c-iris-light: #F1FFA8;
+  --c-iris-dark: #5E8A0C;
+  --c-pupil: #0B0A0D;
+  --c-nose: #2A2830;
+  --c-line: #F2EFE9;
   --c-stripe: #141318;
   --c-stripe-o: 0;
-  --c-sheen: rgba(255, 248, 236, .16);
+  --c-sheen: rgba(255, 255, 255, .14);
   --patch-warm: transparent;
   --patch-dark: transparent;
 }
@@ -126,16 +125,15 @@ html, body {
 :is([data-coat="tabby"], [data-coat="blue"], [data-coat="longhair"]) { --shades-frame: #2b333b; }
 
 /* Cat expression states */
-.eyes-squint, .eyes-sleep, .mouth-open, .ahh-face, .long-fur, .coat-patches, #zzz, .one-eye, .brow-frown { display: none; }
+.eyes-squint, .eyes-sleep, .mouth-open, .ahh-face, .long-fur, .coat-patches, #zzz, .one-eye { display: none; }
 .pat .eyes-open, .yawn .eyes-open, .sleep .eyes-open { display: none; }
 .pat .eyes-squint, .yawn .eyes-squint { display: inline; }
 .sleep .eyes-sleep, .sleep #zzz { display: inline; }
 .yawn .mouth { display: none; }
 .yawn .mouth-open { display: inline; }
 .yawn #bodyG { animation: stretch 2.2s ease-in-out; }
-.angry .brow-frown { display: inline; }
 .ahh .ahh-face { display: inline; }
-.ahh .mouth, .ahh .mouth-open, .ahh .lid, .ahh .brow-frown, .ahh .eyes-squint, .ahh .eyes-sleep { display: none !important; }
+.ahh .mouth, .ahh .mouth-open, .ahh .lid, .ahh .eyes-squint, .ahh .eyes-sleep { display: none !important; }
 .ahh .eyes-open { display: inline !important; }
 .ahh .pupil { transform-box: fill-box; transform-origin: center; transform: scale(.6, .7); }
 .ahh .ahh-mouth { transform-box: fill-box; transform-origin: 50% 0; animation: ahhJaw .16s ease-in-out infinite alternate; }
@@ -182,15 +180,15 @@ html, body {
 
 /* Keyboard 3D caps */
 .key .cap { transition: transform 75ms ease-out; }
-.key .top { fill: url(#gKey); stroke: #161318; stroke-width: .45; }
-.key.accent .top { fill: url(#gAccentKey); stroke: #161318; stroke-width: .45; }
-.key .wall { fill: #C2B59F; stroke: #161318; stroke-width: .4; }
-.key.accent .wall { fill: #9D3B18; stroke: #161318; stroke-width: .4; }
-.key text { font: 700 3.3px system-ui, sans-serif; fill: #5E5348; text-anchor: middle; }
+.key .top { fill: url(#gKey); }
+.key.accent .top { fill: url(#gAccentKey); }
+.key .wall { fill: #B4AA9B; }
+.key.accent .wall { fill: #AD701C; }
+.key text { font: 600 3.3px system-ui, sans-serif; fill: #756D62; text-anchor: middle; }
 .key.down .cap { transform: translateY(1.35px); }
-.key.down .top { fill: #F27D42; }
+.key.down .top { fill: #F2A33A; }
 .key.accent.down .top { fill: #FFE2A6; }
-.key.down .wall { fill: #AD441C; }
+.key.down .wall { fill: #C98326; }
 .key.accent.down .wall { fill: #D9A64E; }
 
 /* Catnip animation hooks */

@@ -5,6 +5,7 @@ mod wayland_ffi;
 pub mod window_query;
 
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 use tauri::{LogicalPosition, LogicalSize, WebviewWindow};
 
 use gtk::prelude::*;
@@ -247,6 +248,20 @@ pub fn move_cat_corner(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
 
 pub fn resize_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
     move_cat_corner(win, state);
+}
+
+pub fn show_walk_overlay(win: &WebviewWindow) {
+    // `show()` only queues a window message. Wait until Tauri has processed it, then let
+    // the compositor map and paint the layer-shell surface before the timeline starts.
+    let _ = win.show();
+    let deadline = Instant::now() + Duration::from_millis(600);
+    while Instant::now() < deadline {
+        if win.is_visible().unwrap_or(false) {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    std::thread::sleep(Duration::from_millis(40));
 }
 
 pub fn setup_walk_window(win: &WebviewWindow) {
