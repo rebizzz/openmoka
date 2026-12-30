@@ -2769,6 +2769,8 @@
   const toggles: Record<string, string> = { setTakeover: 'takeover', setSound: 'sound', setAuto: 'auto', setKeyPop: 'keypop' };
   const SIZES: Record<string, number> = { small: 0.8, medium: 1, large: 1.25 };
   const applySize = () => {
+    kCache = 0;
+    P.L.pawT = P.L.armTr = P.R.pawT = P.R.armTr = '';
     document.documentElement.style.setProperty('--catScale', String(SIZES[settings.size] || 1));
     syncWalkKitSoon();
   };
@@ -2926,7 +2928,7 @@
       sendCursor();
       if (nx != null && ny != null) catMouseMove(nx, ny);
       document.documentElement.classList.toggle('hover', !!inside);
-      const through = !!inside && emptyAt(el) && !editing && !document.documentElement.classList.contains('carrying');
+      const through = (!inside || emptyAt(el)) && !editing && !document.documentElement.classList.contains('carrying');
       if (through !== throughSent) {
         throughSent = through;
         native({ type: 'through', on: through });
@@ -3002,6 +3004,7 @@
   };
 
   // Fallback local mouse hover when running without external tracker events
+  let lastLocalPointerSent = 0;
   window.addEventListener(
     'pointermove',
     (e) => {
@@ -3011,10 +3014,23 @@
         wake();
       } else {
         window.PC?.look(e.clientX, e.clientY, true, e.clientX / Math.max(1, innerWidth), e.clientY / Math.max(1, innerHeight));
+        const tNow = performance.now();
+        if (tNow - lastLocalPointerSent >= 45) {
+          lastLocalPointerSent = tNow;
+          native({ type: 'pointerLocal', x: e.clientX, y: e.clientY, over: true });
+        }
       }
     },
     { passive: true }
   );
+  if (DESKTOP) {
+    document.documentElement.addEventListener('pointerleave', () => {
+      document.documentElement.classList.remove('hover');
+      cursorOver = false;
+      sendCursor();
+      native({ type: 'pointerLocal', over: false });
+    });
+  }
   if (!DESKTOP) {
     window.addEventListener('pointerdown', (e) => {
       if (!(e.target as Element).closest('.catLayer .pattable')) catClick(e.button === 2 ? 1 : 0);

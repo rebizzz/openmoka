@@ -90,17 +90,6 @@ fn emit_scroll(app: &AppHandle, dir: i32) {
     crate::eval_cat(app, &js);
 }
 
-pub fn is_evdev_active() -> bool {
-    #[cfg(target_os = "linux")]
-    {
-        linux::EVDEV_ACTIVE.load(Ordering::Relaxed)
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        true
-    }
-}
-
 pub fn start_monitors(app: AppHandle, state: Arc<Mutex<AppState>>) {
     #[cfg(target_os = "linux")]
     linux::start(app, state);
@@ -111,21 +100,130 @@ pub fn start_monitors(app: AppHandle, state: Arc<Mutex<AppState>>) {
 }
 
 #[cfg(target_os = "linux")]
+pub fn update_local_pointer(
+    app: &AppHandle,
+    state: &Arc<Mutex<AppState>>,
+    lx: f64,
+    ly: f64,
+    over: bool,
+) {
+    linux::update_local_pointer(app, state, lx, ly, over);
+}
+
+#[cfg(target_os = "linux")]
 mod linux {
     use super::*;
-    use evdev::{EventType, InputEventKind, Key};
+    use evdev::{AbsoluteAxisType, EventType, InputEventKind, Key, RelativeAxisType};
     use std::collections::HashSet;
     use std::fs;
     use std::sync::atomic::AtomicBool;
+    use std::sync::OnceLock;
     use x11rb::connection::Connection;
     use x11rb::protocol::record::{self, ConnectionExt as RecordExt};
     use x11rb::protocol::xproto::ConnectionExt as XprotoExt;
 
     pub static EVDEV_ACTIVE: AtomicBool = AtomicBool::new(false);
 
+    struct PointerTracker {
+        x: f64,
+        y: f64,
+        sx: f64,
+        sy: f64,
+        sw: f64,
+        sh: f64,
+        initialized: bool,
+        dirty: bool,
+        hovered_cat: bool,
+        last_local_ms: u64,
+    }
+
+    impl PointerTracker {
+        fn new() -> Self {
+            Self {
+                x: 640.0,
+                y: 360.0,
+                sx: 0.0,
+                sy: 0.0,
+                sw: 1920.0,
+                sh: 1080.0,
+                initialized: false,
+                dirty: false,
+                hovered_cat: false,
+                last_local_ms: 0,
+            }
+        }
+
+        fn set_bounds(&mut self, sx: f64, sy: f64, sw: f64, sh: f64) {
+            let valid_sw = sw.max(1.0);
+            let valid_sh = sh.max(1.0);
+            self.sx = sx;
+            self.sy = sy;
+            self.sw = valid_sw;
+            self.sh = valid_sh;
+            if !self.initialized {
+                self.x = sx + valid_sw * 0.5;
+                self.y = sy + valid_sh * 0.5;
+                self.initialized = true;
+                self.dirty = true;
+            }
+        }
+
+        fn apply_delta(&mut self, dx: f64, dy: f64) {
+            if !self.initialized {
+                self.x = self.sx + self.sw * 0.5;
+                self.y = self.sy + self.sh * 0.5;
+                self.initialized = true;
+            }
+            self.x = (self.x + dx).clamp(self.sx, self.sx + self.sw);
+            self.y = (self.y + dy).clamp(self.sy, self.sy + self.sh);
+            self.dirty = true;
+            if self.hovered_cat && now_ms().saturating_sub(self.last_local_ms) > 150 {
+                self.hovered_cat = false;
+            }
+        }
+
+        fn apply_delta_scaled(&mut self, norm_dx: f64, norm_dy: f64) {
+            let dx = norm_dx * self.sw;
+            let dy = norm_dy * self.sh;
+            self.apply_delta(dx, dy);
+        }
+    }
+
+    static POINTER: OnceLock<Mutex<PointerTracker>> = OnceLock::new();
+
+    fn pointer_tracker() -> &'static Mutex<PointerTracker> {
+        POINTER.get_or_init(|| Mutex::new(PointerTracker::new()))
+    }
+
+    pub fn update_local_pointer(
+        app: &AppHandle,
+        state: &Arc<Mutex<AppState>>,
+        lx: f64,
+        ly: f64,
+        over: bool,
+    ) {
+        let now = now_ms();
+        if !over {
+            let mut p = pointer_tracker().lock().unwrap_or_else(|e| e.into_inner());
+            p.hovered_cat = false;
+            p.last_local_ms = now;
+            return;
+        }
+        if let Some(cat_win) = app.get_webview_window("cat") {
+            let (wx, wy, _, _) = crate::platform_linux::cat_screen_rect(&cat_win, state);
+            let mut p = pointer_tracker().lock().unwrap_or_else(|e| e.into_inner());
+            p.x = (wx as f64 + lx).clamp(p.sx, p.sx + p.sw);
+            p.y = (wy as f64 + ly).clamp(p.sy, p.sy + p.sh);
+            p.initialized = true;
+            p.hovered_cat = true;
+            p.last_local_ms = now;
+            p.dirty = false;
+        }
+    }
+
     pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
         start_evdev(app.clone(), state.clone());
-        start_x11_pointer_and_record(app, state);
+        start_pointer_and_x11_record(app, state);
     }
 
     fn evdev_key_to_js(key: Key) -> Option<&'static str> {
@@ -234,9 +332,43 @@ mod linux {
                         if let Ok(mut dev) = evdev::Device::open(&path) {
                             let has_keys = dev.supported_events().contains(EventType::KEY);
                             let has_rel = dev.supported_events().contains(EventType::RELATIVE);
-                            if !has_keys && !has_rel {
+                            let has_abs = dev.supported_events().contains(EventType::ABSOLUTE);
+                            let is_touchpad = has_abs
+                                && dev
+                                    .supported_absolute_axes()
+                                    .map(|axes| {
+                                        axes.contains(AbsoluteAxisType::ABS_MT_POSITION_X)
+                                            && axes.contains(AbsoluteAxisType::ABS_MT_POSITION_Y)
+                                    })
+                                    .unwrap_or(false)
+                                && dev
+                                    .supported_keys()
+                                    .map(|keys| {
+                                        keys.contains(Key::BTN_TOUCH)
+                                            || keys.contains(Key::BTN_TOOL_FINGER)
+                                    })
+                                    .unwrap_or(false);
+                            if !has_keys && !has_rel && !is_touchpad {
                                 continue;
                             }
+                            let (tp_span_x, tp_span_y) = if is_touchpad {
+                                dev.get_abs_state()
+                                    .ok()
+                                    .map(|st| {
+                                        let ix = AbsoluteAxisType::ABS_MT_POSITION_X.0 as usize;
+                                        let iy = AbsoluteAxisType::ABS_MT_POSITION_Y.0 as usize;
+                                        let sx = (st[ix].maximum - st[ix].minimum).max(1) as f64;
+                                        let sy = (st[iy].maximum - st[iy].minimum).max(1) as f64;
+                                        (sx, sy)
+                                    })
+                                    .unwrap_or((1200.0, 800.0))
+                            } else {
+                                (1200.0, 800.0)
+                            };
+                            let has_lo_res_wheel = dev
+                                .supported_relative_axes()
+                                .map(|a| a.contains(RelativeAxisType::REL_WHEEL))
+                                .unwrap_or(false);
                             opened.insert(name.clone());
                             EVDEV_ACTIVE.store(true, Ordering::Relaxed);
                             let app_c = app.clone();
@@ -244,6 +376,18 @@ mod linux {
                             let ctrl_c = ctrl.clone();
                             let alt_c = alt.clone();
                             std::thread::spawn(move || {
+                                let mut hi_res_wheel: i32 = 0;
+                                let mut cur_slot: i32 = 0;
+                                let mut doubletap = false;
+                                let mut tripletap = false;
+                                let mut touch_down = false;
+                                let mut has_x = false;
+                                let mut has_y = false;
+                                let mut prev_x: i32 = 0;
+                                let mut prev_y: i32 = 0;
+                                let mut tp_scroll_acc: f64 = 0.0;
+                                let tp_scroll_step = (tp_span_y * 0.045).max(24.0);
+
                                 while let Ok(events) = dev.fetch_events() {
                                     for ev in events {
                                         match ev.kind() {
@@ -255,6 +399,32 @@ mod linux {
                                                 }
                                                 if k == Key::KEY_LEFTALT || k == Key::KEY_RIGHTALT {
                                                     alt_c.store(val > 0, Ordering::Relaxed);
+                                                }
+                                                if is_touchpad {
+                                                    match k {
+                                                        Key::BTN_TOOL_DOUBLETAP => {
+                                                            doubletap = val > 0;
+                                                            if !doubletap {
+                                                                tp_scroll_acc = 0.0;
+                                                            }
+                                                            has_x = false;
+                                                            has_y = false;
+                                                        }
+                                                        Key::BTN_TOOL_TRIPLETAP => {
+                                                            tripletap = val > 0;
+                                                            has_x = false;
+                                                            has_y = false;
+                                                        }
+                                                        Key::BTN_TOUCH => {
+                                                            touch_down = val > 0;
+                                                            if !touch_down {
+                                                                has_x = false;
+                                                                has_y = false;
+                                                                tp_scroll_acc = 0.0;
+                                                            }
+                                                        }
+                                                        _ => {}
+                                                    }
                                                 }
                                                 if val == 1 {
                                                     if k == Key::BTN_LEFT {
@@ -287,11 +457,121 @@ mod linux {
                                                     }
                                                 }
                                             }
-                                            InputEventKind::RelAxis(
-                                                evdev::RelativeAxisType::REL_WHEEL,
-                                            ) => {
-                                                let dir = if ev.value() > 0 { -1 } else { 1 };
-                                                emit_scroll(&app_c, dir);
+                                            InputEventKind::RelAxis(axis) => match axis {
+                                                RelativeAxisType::REL_X => {
+                                                    let dx = ev.value() as f64;
+                                                    if dx != 0.0 {
+                                                        pointer_tracker()
+                                                            .lock()
+                                                            .unwrap_or_else(|e| e.into_inner())
+                                                            .apply_delta(dx, 0.0);
+                                                    }
+                                                }
+                                                RelativeAxisType::REL_Y => {
+                                                    let dy = ev.value() as f64;
+                                                    if dy != 0.0 {
+                                                        pointer_tracker()
+                                                            .lock()
+                                                            .unwrap_or_else(|e| e.into_inner())
+                                                            .apply_delta(0.0, dy);
+                                                    }
+                                                }
+                                                RelativeAxisType::REL_WHEEL => {
+                                                    let dir = if ev.value() > 0 { -1 } else { 1 };
+                                                    emit_scroll(&app_c, dir);
+                                                }
+                                                RelativeAxisType::REL_WHEEL_HI_RES
+                                                    if !has_lo_res_wheel =>
+                                                {
+                                                    hi_res_wheel += ev.value();
+                                                    if hi_res_wheel.abs() >= 120 {
+                                                        let dir =
+                                                            if hi_res_wheel > 0 { -1 } else { 1 };
+                                                        hi_res_wheel %= 120;
+                                                        emit_scroll(&app_c, dir);
+                                                    }
+                                                }
+                                                _ => {}
+                                            },
+                                            InputEventKind::AbsAxis(axis) if is_touchpad => {
+                                                match axis {
+                                                    AbsoluteAxisType::ABS_MT_SLOT => {
+                                                        cur_slot = ev.value();
+                                                    }
+                                                    AbsoluteAxisType::ABS_MT_TRACKING_ID
+                                                        if cur_slot == 0 =>
+                                                    {
+                                                        if ev.value() == -1 {
+                                                            has_x = false;
+                                                            has_y = false;
+                                                            tp_scroll_acc = 0.0;
+                                                        }
+                                                    }
+                                                    AbsoluteAxisType::ABS_MT_POSITION_X
+                                                        if cur_slot == 0 =>
+                                                    {
+                                                        let x = ev.value();
+                                                        if has_x
+                                                            && touch_down
+                                                            && !doubletap
+                                                            && !tripletap
+                                                        {
+                                                            let dx = (x - prev_x) as f64;
+                                                            if dx.abs() < tp_span_x * 0.35 {
+                                                                pointer_tracker()
+                                                                    .lock()
+                                                                    .unwrap_or_else(|e| {
+                                                                        e.into_inner()
+                                                                    })
+                                                                    .apply_delta_scaled(
+                                                                        dx * 1.25 / tp_span_x,
+                                                                        0.0,
+                                                                    );
+                                                            }
+                                                        }
+                                                        prev_x = x;
+                                                        has_x = true;
+                                                    }
+                                                    AbsoluteAxisType::ABS_MT_POSITION_Y
+                                                        if cur_slot == 0 =>
+                                                    {
+                                                        let y = ev.value();
+                                                        if has_y && touch_down && !tripletap {
+                                                            let dy = (y - prev_y) as f64;
+                                                            if dy.abs() < tp_span_y * 0.35 {
+                                                                if doubletap {
+                                                                    tp_scroll_acc += dy;
+                                                                    if tp_scroll_acc.abs()
+                                                                        >= tp_scroll_step
+                                                                    {
+                                                                        let dir = if tp_scroll_acc
+                                                                            > 0.0
+                                                                        {
+                                                                            1
+                                                                        } else {
+                                                                            -1
+                                                                        };
+                                                                        tp_scroll_acc = 0.0;
+                                                                        emit_scroll(&app_c, dir);
+                                                                    }
+                                                                } else {
+                                                                    pointer_tracker()
+                                                                        .lock()
+                                                                        .unwrap_or_else(|e| {
+                                                                            e.into_inner()
+                                                                        })
+                                                                        .apply_delta_scaled(
+                                                                            0.0,
+                                                                            dy * 1.25 / tp_span_y,
+                                                                        );
+                                                                }
+                                                            }
+                                                        }
+                                                        prev_y = y;
+                                                        has_y = true;
+                                                    }
+                                                    _ => {}
+                                                }
                                             }
                                             _ => {}
                                         }
@@ -306,19 +586,14 @@ mod linux {
         });
     }
 
-    fn start_x11_pointer_and_record(app: AppHandle, state: Arc<Mutex<AppState>>) {
-        // Pointer tracking thread (~30 Hz) for eye look & click-through hover
+    fn start_pointer_and_x11_record(app: AppHandle, state: Arc<Mutex<AppState>>) {
+        // Unified global pointer tracking (~30 Hz) combining Wayland/evdev deltas and X11 query_pointer.
         let app_ptr = app.clone();
         let state_ptr = state.clone();
         std::thread::spawn(move || {
-            let Ok((conn, screen_num)) = x11rb::connect(None) else {
-                return;
-            };
-            let root = conn.setup().roots[screen_num].root;
-            let sw = conn.setup().roots[screen_num].width_in_pixels as f64;
-            let sh = conn.setup().roots[screen_num].height_in_pixels as f64;
-            let mut last_x = -1i32;
-            let mut last_y = -1i32;
+            let x11 = x11rb::connect(None).ok();
+            let mut last_x11_x = -1i32;
+            let mut last_x11_y = -1i32;
 
             loop {
                 std::thread::sleep(std::time::Duration::from_millis(33));
@@ -329,34 +604,77 @@ mod linux {
                 if !show {
                     continue;
                 }
-                let Ok(cookie) = conn.query_pointer(root) else {
-                    continue;
-                };
-                let Ok(rep) = cookie.reply() else {
-                    continue;
-                };
-                let px = rep.root_x as i32;
-                let py = rep.root_y as i32;
-                if px == last_x && py == last_y {
-                    continue;
-                }
-                last_x = px;
-                last_y = py;
 
-                if let Some(cat_win) = app_ptr.get_webview_window("cat") {
+                let Some(cat_win) = app_ptr.get_webview_window("cat") else {
+                    continue;
+                };
+                if let Some((sx, sy, sw, sh)) =
+                    crate::platform_linux::monitor_logical_origin_and_size(&cat_win)
+                {
+                    pointer_tracker()
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .set_bounds(sx, sy, sw, sh);
+                } else if let Some((ref conn, screen_num)) = x11 {
+                    let sw = conn.setup().roots[screen_num].width_in_pixels as f64;
+                    let sh = conn.setup().roots[screen_num].height_in_pixels as f64;
+                    pointer_tracker()
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .set_bounds(0.0, 0.0, sw, sh);
+                }
+
+                let sf = cat_win
+                    .primary_monitor()
+                    .ok()
+                    .flatten()
+                    .map(|m| m.scale_factor())
+                    .unwrap_or(1.0);
+
+                // Calibrate exact screen coordinates whenever X11 query_pointer reports movement.
+                let mut x11_moved = false;
+                if let Some((ref conn, screen_num)) = x11 {
+                    let root = conn.setup().roots[screen_num].root;
+                    if let Ok(cookie) = conn.query_pointer(root) {
+                        if let Ok(rep) = cookie.reply() {
+                            let rx = rep.root_x as i32;
+                            let ry = rep.root_y as i32;
+                            if (last_x11_x != -1 || last_x11_y != -1)
+                                && (rx != last_x11_x || ry != last_x11_y)
+                            {
+                                let mut p =
+                                    pointer_tracker().lock().unwrap_or_else(|e| e.into_inner());
+                                p.x = (rx as f64) / sf;
+                                p.y = (ry as f64) / sf;
+                                p.initialized = true;
+                                p.dirty = true;
+                                x11_moved = true;
+                            }
+                            last_x11_x = rx;
+                            last_x11_y = ry;
+                        }
+                    }
+                }
+
+                let maybe_look = {
+                    let mut p = pointer_tracker().lock().unwrap_or_else(|e| e.into_inner());
+                    if !p.dirty || (p.hovered_cat && !x11_moved) {
+                        None
+                    } else {
+                        p.dirty = false;
+                        Some((p.x, p.y, p.sx, p.sy, p.sw, p.sh))
+                    }
+                };
+
+                if let Some((px, py, sx, sy, sw, sh)) = maybe_look {
                     let (wx, wy, ww, wh) =
                         crate::platform_linux::cat_screen_rect(&cat_win, &state_ptr);
-                    let sf = cat_win
-                        .primary_monitor()
-                        .ok()
-                        .flatten()
-                        .map(|m| m.scale_factor())
-                        .unwrap_or(1.0);
-                    let lx = (px as f64) / sf - (wx as f64);
-                    let ly = (py as f64) / sf - (wy as f64);
-                    let inside = lx >= 0.0 && ly >= 0.0 && lx <= ww as f64 && ly <= wh as f64;
-                    let nx = ((px as f64) / sw.max(1.0)).clamp(0.0, 1.0);
-                    let ny = ((py as f64) / sh.max(1.0)).clamp(0.0, 1.0);
+                    let lx = px - (wx as f64);
+                    let ly = py - (wy as f64);
+                    let inside =
+                        x11_moved && lx >= 0.0 && ly >= 0.0 && lx <= ww as f64 && ly <= wh as f64;
+                    let nx = ((px - sx) / sw.max(1.0)).clamp(0.0, 1.0);
+                    let ny = ((py - sy) / sh.max(1.0)).clamp(0.0, 1.0);
                     let js = format!(
                         "window.PC && PC.look({:.1}, {:.1}, {}, {:.3}, {:.3});",
                         lx, ly, inside, nx, ny

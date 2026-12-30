@@ -920,10 +920,28 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Val
                 msg.get("key").and_then(|x| x.as_str()),
                 msg.get("value").and_then(|x| x.as_str()),
             ) {
-                {
+                let size_changed = {
                     let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+                    let prev_size = if k == "pc-settings" {
+                        Some(s.setting_str("size", "medium"))
+                    } else {
+                        None
+                    };
                     s.store.insert(k.to_string(), v.to_string());
                     s.save_store();
+                    if let Some(old_sz) = prev_size {
+                        let new_sz = s.setting_str("size", "medium");
+                        if new_sz != old_sz {
+                            Some(new_sz)
+                        } else {
+                            None
+                        }
+                    } else {
+                        None
+                    }
+                };
+                if let Some(new_sz) = size_changed {
+                    apply_cat_size(app, state, &new_sz);
                 }
                 if k == "pc-history"
                     || k == "pc-log"
@@ -1041,7 +1059,35 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Val
                 }
             }
         }
+        "pointerLocal" => {
+            #[cfg(target_os = "linux")]
+            {
+                let x = msg.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                let y = msg.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                let over = msg.get("over").and_then(|v| v.as_bool()).unwrap_or(false);
+                crate::input::update_local_pointer(app, state, x, y, over);
+            }
+        }
         _ => {}
+    }
+}
+
+pub fn apply_cat_size(app: &AppHandle, state: &Arc<Mutex<AppState>>, sz: &str) {
+    if let Some(win) = app.get_webview_window("cat") {
+        #[cfg(target_os = "linux")]
+        {
+            let _ = sz;
+            crate::platform_linux::resize_cat_window(&win, state);
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            let (w, h) = cat_window_dims(sz);
+            let _ = win.set_size(tauri::LogicalSize::new(w, h));
+            #[cfg(target_os = "windows")]
+            crate::platform_win::move_cat_corner(&win, state);
+            #[cfg(target_os = "macos")]
+            crate::platform_mac::move_cat_corner(&win, state);
+        }
     }
 }
 
@@ -1199,13 +1245,18 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
             push_panel_render(app, state);
         }
         MenuAction::SetSize(sz) => {
-            crate::eval_cat(app, &format!("window.PC && PC.set('size', '{}');", sz));
-            let (w, h) = cat_window_dims(sz);
-            if let Some(win) = app.get_webview_window("cat") {
-                let _ = win.set_size(tauri::LogicalSize::new(w, h));
-                #[cfg(target_os = "linux")]
-                crate::platform_linux::move_cat_corner(&win, state);
+            {
+                let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+                let mut settings = s.pc_settings();
+                if let Some(map) = settings.as_object_mut() {
+                    map.insert("size".into(), Value::String(sz.to_string()));
+                    s.store.insert("pc-settings".into(), settings.to_string());
+                    s.save_store();
+                }
             }
+            apply_cat_size(app, state, sz);
+            crate::eval_cat(app, &format!("window.PC && PC.set('size', '{}');", sz));
+            push_panel_render(app, state);
         }
         MenuAction::MoveCatCorner => {
             {

@@ -102,16 +102,30 @@ pub fn fix_wayland_dpi() {
     }
 }
 
-fn monitor_logical_bounds(win: &WebviewWindow) -> Option<(f64, f64)> {
+pub(crate) fn monitor_logical_bounds(win: &WebviewWindow) -> Option<(f64, f64)> {
+    monitor_logical_origin_and_size(win).map(|(_, _, sw, sh)| (sw, sh))
+}
+
+pub(crate) fn monitor_logical_origin_and_size(win: &WebviewWindow) -> Option<(f64, f64, f64, f64)> {
     if let Ok(Some(mon)) = win.current_monitor().or_else(|_| win.primary_monitor()) {
         let sf = mon.scale_factor();
-        return Some((mon.size().width as f64 / sf, mon.size().height as f64 / sf));
+        return Some((
+            mon.position().x as f64 / sf,
+            mon.position().y as f64 / sf,
+            mon.size().width as f64 / sf,
+            mon.size().height as f64 / sf,
+        ));
     }
     if let Some(mon) =
         gdk::Display::default().and_then(|d| d.primary_monitor().or_else(|| d.monitor(0)))
     {
         let geom = mon.geometry();
-        return Some((geom.width() as f64, geom.height() as f64));
+        return Some((
+            geom.x() as f64,
+            geom.y() as f64,
+            geom.width() as f64,
+            geom.height() as f64,
+        ));
     }
     None
 }
@@ -206,14 +220,20 @@ pub fn setup_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
 
 pub fn move_cat_corner(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
     let (mr, mb, cw, ch) = clamp_margins_to_monitor(win, state, true);
-    if is_layer_shell_active() {
+    let keep_hitbox = is_layer_shell_active();
+    let is_through = state.lock().unwrap_or_else(|e| e.into_inner()).is_through;
+    if keep_hitbox {
         let wc = win.clone();
         let _ = win.run_on_main_thread(move || {
             if let Some(ls) = layer_shell() {
                 if let Some(ptr) = gtk_win_ptr(&wc) {
                     if let Ok(gw) = wc.gtk_window() {
-                        gw.set_size_request(cw as i32, ch as i32);
-                        gw.set_default_size(cw as i32, ch as i32);
+                        let w = cw.round() as i32;
+                        let h = ch.round() as i32;
+                        gw.set_size_request(w, h);
+                        gw.set_default_size(w, h);
+                        gw.resize(w, h);
+                        apply_input_region(&gw, is_through, true, w, h);
                     }
                     unsafe {
                         (ls.set_margin)(ptr, EDGE_RIGHT, mr);
@@ -221,9 +241,11 @@ pub fn move_cat_corner(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
                     }
                 }
             }
+            let _ = wc.set_size(LogicalSize::new(cw, ch));
         });
         return;
     }
+    let _ = win.set_size(LogicalSize::new(cw, ch));
     if let Ok(Some(mon)) = win.primary_monitor() {
         let sf = mon.scale_factor();
         let sw = mon.size().width as f64 / sf;
@@ -235,6 +257,10 @@ pub fn move_cat_corner(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
             sy + sh - ch - (mb as f64),
         ));
     }
+}
+
+pub fn resize_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
+    move_cat_corner(win, state);
 }
 
 pub fn setup_walk_window(win: &WebviewWindow) {
@@ -270,40 +296,55 @@ pub fn set_through(win: &WebviewWindow, on: bool) {
     set_through_raw(win, on, is_layer_shell_active());
 }
 
+fn apply_input_region(
+    gw: &gtk::ApplicationWindow,
+    on: bool,
+    keep_cat_hitbox: bool,
+    target_w: i32,
+    target_h: i32,
+) {
+    if let Some(gdk_win) = gw.window() {
+        let alloc = gw.allocation();
+        let w = if target_w > 0 {
+            target_w
+        } else {
+            alloc.width()
+        };
+        let h = if target_h > 0 {
+            target_h
+        } else {
+            alloc.height()
+        };
+        if on {
+            if keep_cat_hitbox && w > 40 && h > 40 {
+                // On Wayland layer-shell, keep a tight hitbox over the cat+clock so hover
+                // can wake natively without relying on X11 query_pointer.
+                let x = (w as f64 * 0.10) as i32;
+                let y = (h as f64 * 0.24) as i32;
+                let hw = (w as f64 * 0.84) as i32;
+                let hh = (h as f64 * 0.74) as i32;
+                let rect = gdk::cairo::RectangleInt::new(x, y, hw.max(1), hh.max(1));
+                let region = gdk::cairo::Region::create_rectangle(&rect);
+                gdk_win.input_shape_combine_region(&region, 0, 0);
+                return;
+            }
+            let empty = gdk::cairo::Region::create();
+            gdk_win.input_shape_combine_region(&empty, 0, 0);
+        } else {
+            let rect = gdk::cairo::RectangleInt::new(0, 0, w.max(1), h.max(1));
+            let full = gdk::cairo::Region::create_rectangle(&rect);
+            gdk_win.input_shape_combine_region(&full, 0, 0);
+        }
+    }
+}
+
 fn set_through_raw(win: &WebviewWindow, on: bool, keep_cat_hitbox: bool) {
     let win_c = win.clone();
     let _ = win.run_on_main_thread(move || {
         if let Ok(gw) = win_c.gtk_window() {
-            if let Some(gdk_win) = gw.window() {
-                let alloc = gw.allocation();
-                if on {
-                    if keep_cat_hitbox && alloc.width() > 40 && alloc.height() > 40 {
-                        // On Wayland layer-shell, keep a tight hitbox over the cat+clock so hover
-                        // can wake natively without relying on X11 query_pointer.
-                        let x = (alloc.width() as f64 * 0.10) as i32;
-                        let y = (alloc.height() as f64 * 0.24) as i32;
-                        let w = (alloc.width() as f64 * 0.84) as i32;
-                        let h = (alloc.height() as f64 * 0.74) as i32;
-                        let rect = gdk::cairo::RectangleInt::new(x, y, w.max(1), h.max(1));
-                        let region = gdk::cairo::Region::create_rectangle(&rect);
-                        gdk_win.input_shape_combine_region(&region, 0, 0);
-                        return;
-                    }
-                    let empty = gdk::cairo::Region::create();
-                    gdk_win.input_shape_combine_region(&empty, 0, 0);
-                } else {
-                    let rect = gdk::cairo::RectangleInt::new(
-                        0,
-                        0,
-                        alloc.width().max(1),
-                        alloc.height().max(1),
-                    );
-                    let full = gdk::cairo::Region::create_rectangle(&rect);
-                    gdk_win.input_shape_combine_region(&full, 0, 0);
-                }
-                if !keep_cat_hitbox {
-                    let _ = win_c.set_ignore_cursor_events(on);
-                }
+            apply_input_region(&gw, on, keep_cat_hitbox, 0, 0);
+            if !keep_cat_hitbox {
+                let _ = win_c.set_ignore_cursor_events(on);
             }
         }
     });
