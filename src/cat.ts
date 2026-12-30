@@ -69,13 +69,13 @@
   }
 
   const COATS: Record<string, CoatSpec> = {
-    black:   { name: 'Black',        sheen: 'rgba(255, 255, 255, .14)', leg: '#141318', irisLight: '#F1FFA8', irisDark: '#5E8A0C', lid: '#050407', earin: '#3A2A30', coat: '#141318', belly: '#141318', mask: '#141318', paw: '#141318', earout: '#141318', tail: '#141318', iris: '#C6EE3A', pupil: '#0B0A0D', nose: '#2A2830', line: '#F2EFE9', stripe: '#141318', rim: 'rgba(255, 255, 255, .2)', stripeO: 0 },
-    tuxedo:  { name: 'Tuxedo',       sheen: 'rgba(255, 255, 255, .14)', leg: '#141318', irisLight: '#F1FFA8', irisDark: '#5E8A0C', lid: '#050407', earin: '#E9A8B2', coat: '#141318', belly: '#F7F5F0', mask: '#F7F5F0', paw: '#F7F5F0', earout: '#141318', tail: '#141318', iris: '#C6EE3A', pupil: '#0B0A0D', nose: '#F29BA9', line: '#F2EFE9', stripe: '#141318', rim: 'rgba(255, 255, 255, .2)', stripeO: 0 },
-    ginger:  { name: 'Ginger',       sheen: 'rgba(255, 236, 210, .5)',  leg: '#E58A3A', irisLight: '#E4F7A6', irisDark: '#4E7A1A', lid: '#6E3A14', earin: '#F5A9A0', coat: '#E58A3A', belly: '#FFF1E0', mask: '#FFF1E0', paw: '#E58A3A', earout: '#E58A3A', tail: '#E58A3A', iris: '#A6D84A', pupil: '#2A1A0E', nose: '#F08C98', line: '#FFF6EA', stripe: '#C26A22', rim: 'rgba(20, 18, 24, .16)',  stripeO: 0.85 },
-    tabby:   { name: 'Grey tabby',   sheen: 'rgba(255, 255, 255, .4)',  leg: '#8C939E', irisLight: '#FFF4A8', irisDark: '#8C7A12', lid: '#3E424A', earin: '#F0B2BC', coat: '#8C939E', belly: '#E9ECF0', mask: '#E9ECF0', paw: '#8C939E', earout: '#8C939E', tail: '#8C939E', iris: '#E8D64A', pupil: '#1E1F22', nose: '#E88E9C', line: '#FFFFFF', stripe: '#5C626C', rim: 'rgba(20, 18, 24, .16)',  stripeO: 0.8 },
-    white:   { name: 'White',        sheen: 'rgba(140, 125, 110, .3)',  leg: '#F6F3EE', irisLight: '#D4EEFF', irisDark: '#2E6FA8', lid: '#8A7E74', earin: '#F7B3C0', coat: '#F6F3EE', belly: '#F6F3EE', mask: '#F6F3EE', paw: '#F6F3EE', earout: '#F6F3EE', tail: '#F6F3EE', iris: '#7CC3F2', pupil: '#1C2B3A', nose: '#F4A0AE', line: '#A69C92', stripe: '#F6F3EE', rim: 'rgba(20, 18, 24, .16)',  stripeO: 0 },
-    siamese: { name: 'Siamese',      sheen: 'rgba(255, 255, 255, .35)', leg: '#4E3A2F', irisLight: '#D2EDFF', irisDark: '#2563A0', lid: '#3A2A21', earin: '#7A5A4A', coat: '#EFE3D2', belly: '#F8F1E6', mask: '#4E3A2F', paw: '#4E3A2F', earout: '#4E3A2F', tail: '#4E3A2F', iris: '#79C1F5', pupil: '#14202C', nose: '#2E2019', line: '#8A7362', stripe: '#EFE3D2', rim: 'rgba(20, 18, 24, .16)',  stripeO: 0 },
-    blue:    { name: 'Russian Blue', sheen: 'rgba(255, 255, 255, .32)', leg: '#7D8B9E', irisLight: '#D6FFE2', irisDark: '#1D7A45', lid: '#3B4453', earin: '#C7A2AD', coat: '#7D8B9E', belly: '#7D8B9E', mask: '#7D8B9E', paw: '#7D8B9E', earout: '#7D8B9E', tail: '#7D8B9E', iris: '#5FD38C', pupil: '#131920', nose: '#56606F', line: '#E9EEF3', stripe: '#7D8B9E', rim: 'rgba(20, 18, 24, .16)',  stripeO: 0 },
+    black:   { name: 'Black',        sheen: 'rgba(255, 248, 236, .16)', leg: '#141318', irisLight: '#EEFF9D', irisDark: '#4E7E0B', lid: '#070609', earin: '#DC7867', coat: '#141318', belly: '#141318', mask: '#141318', paw: '#141318', earout: '#141318', tail: '#141318', iris: '#C4F43A', pupil: '#0A090D', nose: '#A86E66', line: '#F4EDE0', stripe: '#141318', rim: 'rgba(255, 248, 236, .22)', stripeO: 0 },
+    tuxedo:  { name: 'Tuxedo',       sheen: 'rgba(255, 248, 236, .16)', leg: '#141318', irisLight: '#EEFF9D', irisDark: '#4E7E0B', lid: '#070609', earin: '#E99B94', coat: '#141318', belly: '#F7F2E7', mask: '#F7F2E7', paw: '#F7F2E7', earout: '#141318', tail: '#141318', iris: '#C4F43A', pupil: '#0A090D', nose: '#E88A84', line: '#F4EDE0', stripe: '#141318', rim: 'rgba(255, 248, 236, .22)', stripeO: 0 },
+    ginger:  { name: 'Ginger',       sheen: 'rgba(255, 242, 222, .52)', leg: '#E38338', irisLight: '#E4F7A6', irisDark: '#4E7A1A', lid: '#6E3A14', earin: '#F1A08C', coat: '#E38338', belly: '#FFF2DF', mask: '#FFF2DF', paw: '#E38338', earout: '#E38338', tail: '#E38338', iris: '#A8DB48', pupil: '#2A1A0E', nose: '#E88386', line: '#2C221E', stripe: '#B85C1C', rim: 'rgba(22, 19, 24, .28)', stripeO: 0.85 },
+    tabby:   { name: 'Grey tabby',   sheen: 'rgba(255, 255, 255, .42)', leg: '#8A919C', irisLight: '#FFF4A8', irisDark: '#8C7A12', lid: '#3E424A', earin: '#E9A0A8', coat: '#8A919C', belly: '#EFECE6', mask: '#EFECE6', paw: '#8A919C', earout: '#8A919C', tail: '#8A919C', iris: '#E8D64A', pupil: '#1E1F22', nose: '#E3848E', line: '#262429', stripe: '#525862', rim: 'rgba(22, 19, 24, .28)', stripeO: 0.8 },
+    white:   { name: 'White',        sheen: 'rgba(140, 125, 110, .3)',  leg: '#F7F1E6', irisLight: '#D4EEFF', irisDark: '#2E6FA8', lid: '#8A7E74', earin: '#F09EA8', coat: '#F7F1E6', belly: '#F7F1E6', mask: '#F7F1E6', paw: '#F7F1E6', earout: '#F7F1E6', tail: '#F7F1E6', iris: '#7CC3F2', pupil: '#1C2B3A', nose: '#EA919C', line: '#524942', stripe: '#F7F1E6', rim: 'rgba(22, 19, 24, .28)', stripeO: 0 },
+    siamese: { name: 'Siamese',      sheen: 'rgba(255, 255, 255, .35)', leg: '#4E3A2F', irisLight: '#D2EDFF', irisDark: '#2563A0', lid: '#3A2A21', earin: '#8C6254', coat: '#EFE3D2', belly: '#F8F1E6', mask: '#4E3A2F', paw: '#4E3A2F', earout: '#4E3A2F', tail: '#4E3A2F', iris: '#79C1F5', pupil: '#14202C', nose: '#2E2019', line: '#F4EDE0', stripe: '#EFE3D2', rim: 'rgba(22, 19, 24, .28)', stripeO: 0 },
+    blue:    { name: 'Russian Blue', sheen: 'rgba(255, 255, 255, .32)', leg: '#7B8A9E', irisLight: '#D6FFE2', irisDark: '#1D7A45', lid: '#3B4453', earin: '#C89EA8', coat: '#7B8A9E', belly: '#7B8A9E', mask: '#7B8A9E', paw: '#7B8A9E', earout: '#7B8A9E', tail: '#7B8A9E', iris: '#5FD38C', pupil: '#131920', nose: '#4E5868', line: '#F2F4F7', stripe: '#7B8A9E', rim: 'rgba(22, 19, 24, .28)', stripeO: 0 },
   };
   Object.assign(COATS, {
     calico:        { ...COATS.white, name: 'Calico',          iris: '#BACE72' },
@@ -1847,6 +1847,7 @@
           [$('kbBase')!, 'stroke'], [el.mouseBase, 'fill'], [el.mouseSeam, 'stroke'], [el.mouseWell, 'fill'], [$('wheel')!, 'fill'],
           [$('tomatoSkin')!, 'stroke'], [$('tomatoSkin')!, 'rx'], [el.clockScreen, 'fill'], [el.clockScreen, 'stroke'], [el.clockTrack, 'fill'],
           [$('clockText')!, 'fill'], [$('clockText')!, 'style'], [$('clockBar')!, 'fill'], [el.clockBtn, 'fill'], [el.clockShine, 'opacity'],
+          [$('.tomato-cap-path')!, 'fill'], [$('.tomato-foot')!, 'fill'],
         ] as [Element, string][]
       ).map(([e, a]) => [e, a, e.getAttribute(a)] as [Element, string, string | null]),
     };
@@ -1898,6 +1899,11 @@
         set(el.clockTrack, 'fill', track);
         set($('clockText')!, 'fill', digits);
         set($('clockBar')!, 'fill', bar);
+        if (bar) set($('.tomato-cap-path')!, 'fill', bar);
+        if (line) {
+          const feet = document.querySelectorAll<SVGRectElement>('.tomato-foot');
+          feet.forEach((f) => set(f, 'fill', line));
+        }
         set(el.clockBtn, 'fill', btn);
         if (glow) set($('clockText')!, 'style', `font-variant-numeric: tabular-nums; filter: drop-shadow(0 0 1.5px ${digits})`);
         if (glow || dimShine) set(el.clockShine, 'opacity', '.15');

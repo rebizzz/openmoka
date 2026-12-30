@@ -15,6 +15,10 @@ depends=(
   'libx11'
   'libxtst'
   'libxi'
+  'librsvg'
+  'glib-networking'
+  'gstreamer'
+  'gst-plugins-base-libs'
   'openssl'
 )
 optdepends=(
@@ -25,6 +29,7 @@ optdepends=(
 )
 makedepends=('bun' 'cargo' 'rust' 'pkgconf')
 source=("${pkgname}-${pkgver}.tar.gz::https://github.com/rebizzz/openmoka/archive/refs/tags/v${pkgver}.tar.gz")
+# Replace with exact release tarball SHA256 when publishing to AUR.
 sha256sums=('SKIP')
 
 prepare() {
@@ -50,4 +55,5 @@ package() {
   install -Dm644 src-tauri/icons/128x128@2x.png "${pkgdir}/usr/share/icons/hicolor/256x256/apps/openmoka.png"
   install -Dm644 src-tauri/icons/icon.png "${pkgdir}/usr/share/icons/hicolor/512x512/apps/openmoka.png"
   install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  install -Dm644 NOTICE "${pkgdir}/usr/share/licenses/${pkgname}/NOTICE"
 }

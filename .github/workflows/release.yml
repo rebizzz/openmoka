@@ -6,42 +6,39 @@ on:
       - 'v*'
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
   build:
     name: Build (${{ matrix.name }})
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: Linux x86_64 (deb, rpm, AppImage, pkg.tar.zst, tar.zst)
             os: ubuntu-24.04
-            target: x86_64-unknown-linux-gnu
-            bundles: deb,rpm,appimage
-          - name: macOS Apple Silicon (dmg, app.tar.gz)
+            kind: linux
+          - name: macOS Universal (arm64 & x64 dmg, app.tar.gz)
             os: macos-latest
-            target: aarch64-apple-darwin
-            bundles: dmg,app
-          - name: macOS Intel (dmg, app.tar.gz)
-            os: macos-latest
-            target: x86_64-apple-darwin
-            bundles: dmg,app
+            kind: macos
           - name: Windows x86_64 (msi, nsis exe)
             os: windows-latest
-            target: x86_64-pc-windows-msvc
-            bundles: msi,nsis
+            kind: windows
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify manifest versions match tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: bash scripts/check-versions.sh "${GITHUB_REF_NAME}"
+
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
 
       - name: Install Linux system & packaging dependencies
-        if: runner.os == 'Linux'
+        if: matrix.kind == 'linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -60,11 +57,17 @@ jobs:
             libarchive-tools \
             zstd \
             xdg-utils \
-            libfuse2t64 || true
+            libfuse2t64
 
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Setup Rust (Linux/Windows)
+        if: matrix.kind != 'macos'
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Rust (macOS arm64 + x64)
+        if: matrix.kind == 'macos'
+        uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -75,63 +78,65 @@ jobs:
           bun install --frozen-lockfile
           bun run build
 
-      - name: Build Tauri bundles
+      - name: Build & Package Linux
+        if: matrix.kind == 'linux'
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
           NO_STRIP: 'true'
-        run: bun x tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
-
-      - name: Package Linux Arch (.pkg.tar.zst), portable (.tar.zst), and collect bundles
-        if: runner.os == 'Linux'
-        shell: bash
         run: |
           VERSION="$(bun -e 'console.log((await Bun.file("package.json").json()).version)')"
-          mkdir -p out-artifacts
-          BUNDLE_DIR="src-tauri/target/${{ matrix.target }}/release/bundle"
+          bun x tauri build --target x86_64-unknown-linux-gnu --bundles deb,rpm,appimage
+          mkdir -p out-artifacts src-tauri/target/release
+          BUNDLE_DIR="src-tauri/target/x86_64-unknown-linux-gnu/release/bundle"
           find "$BUNDLE_DIR" -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \) -exec cp -v {} out-artifacts/ \;
-          # Stage release binary where make-arch-zst.sh expects it
-          cp -f "src-tauri/target/${{ matrix.target }}/release/openmoka" src-tauri/target/release/openmoka || true
-          mkdir -p src-tauri/target/release
-          cp -f "src-tauri/target/${{ matrix.target }}/release/openmoka" src-tauri/target/release/openmoka
-          ./packaging/make-arch-zst.sh "$VERSION" x86_64 out-artifacts
+          cp -f "src-tauri/target/x86_64-unknown-linux-gnu/release/openmoka" src-tauri/target/release/openmoka
+          bash ./packaging/make-arch-zst.sh "$VERSION" x86_64 out-artifacts
           ls -lh out-artifacts
 
-      - name: Collect macOS bundles (.dmg, .app.tar.gz)
-        if: runner.os == 'macOS'
-        shell: bash
+      - name: Build & Package macOS (arm64 + x64)
+        if: matrix.kind == 'macos'
         run: |
           VERSION="$(bun -e 'console.log((await Bun.file("package.json").json()).version)')"
           mkdir -p out-artifacts
-          BUNDLE_DIR="src-tauri/target/${{ matrix.target }}/release/bundle"
-          ARCH_LABEL="${{ matrix.target == 'aarch64-apple-darwin' && 'arm64' || 'x64' }}"
-          for f in "$BUNDLE_DIR"/dmg/*.dmg; do
-            [ -f "$f" ] && cp -v "$f" "out-artifacts/OpenMoka_${VERSION}_${ARCH_LABEL}.dmg"
+          for PAIR in "aarch64-apple-darwin:arm64" "x86_64-apple-darwin:x64"; do
+            TARGET="${PAIR%%:*}"
+            ARCH_LABEL="${PAIR##*:}"
+            bun x tauri build --target "$TARGET" --bundles dmg,app
+            BUNDLE_DIR="src-tauri/target/${TARGET}/release/bundle"
+            for f in "$BUNDLE_DIR"/dmg/*.dmg; do
+              [ -f "$f" ] && cp -v "$f" "out-artifacts/OpenMoka_${VERSION}_${ARCH_LABEL}.dmg"
+            done
+            if [ -d "$BUNDLE_DIR/macos/OpenMoka.app" ]; then
+              tar -C "$BUNDLE_DIR/macos" -czf "out-artifacts/OpenMoka_${VERSION}_${ARCH_LABEL}.app.tar.gz" OpenMoka.app
+            fi
           done
-          if [ -d "$BUNDLE_DIR/macos/OpenMoka.app" ]; then
-            tar -C "$BUNDLE_DIR/macos" -czf "out-artifacts/OpenMoka_${VERSION}_${ARCH_LABEL}.app.tar.gz" OpenMoka.app
-          fi
           ls -lh out-artifacts
 
-      - name: Collect Windows bundles (.msi, .exe)
-        if: runner.os == 'Windows'
+      - name: Build & Package Windows
+        if: matrix.kind == 'windows'
         shell: pwsh
         run: |
+          bun x tauri build --target x86_64-pc-windows-msvc --bundles msi,nsis
           New-Item -ItemType Directory -Force -Path out-artifacts | Out-Null
-          $bundleDir = "src-tauri/target/${{ matrix.target }}/release/bundle"
+          $bundleDir = "src-tauri/target/x86_64-pc-windows-msvc/release/bundle"
           Get-ChildItem -Path $bundleDir -Recurse -Include *.msi,*.exe | Copy-Item -Destination out-artifacts/ -Verbose
           Get-ChildItem out-artifacts
 
       - uses: actions/upload-artifact@v4
         with:
-          name: openmoka-${{ matrix.target }}
+          name: openmoka-${{ matrix.kind }}
           path: out-artifacts/*
           if-no-files-found: error
 
   publish:
     name: Publish GitHub Release
     needs: build
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           path: all-artifacts
@@ -155,4 +160,5 @@ jobs:
         with:
           name: ${{ github.ref_name }}
           body_path: RELEASE_NOTES.md
+          generate_release_notes: true
           files: all-artifacts/*

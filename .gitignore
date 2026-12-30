@@ -3,6 +3,9 @@ src-tauri/target/
 dist/
 dist-packages/
 node_modules/
+result
+result-*
+.direnv/
 .DS_Store
 *.log
 PROPOSED_CHANGES.md

@@ -1,9 +1,12 @@
 [Desktop Entry]
 Name=OpenMoka
+GenericName=Focus Companion
 Comment=Open-source desktop focus cat companion and distraction guard
 Exec=openmoka --panel
 Icon=openmoka
 Type=Application
 Categories=Utility;Clock;
+Keywords=focus;pomodoro;timer;cat;productivity;
+StartupNotify=true
 StartupWMClass=openmoka
 Terminal=false

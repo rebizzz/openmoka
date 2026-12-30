@@ -6,7 +6,7 @@ set -euo pipefail
 #   2) A portable .tar.zst bundle
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${1:-$(node -e "console.log(require('$ROOT/package.json').version)" 2>/dev/null || bun -e "console.log((await Bun.file('$ROOT/package.json').json()).version)")}"
+VERSION="${1:-$(bun -e "console.log((await Bun.file('$ROOT/package.json').json()).version)" 2>/dev/null || node -e "console.log(require('$ROOT/package.json').version)")}"
 ARCH="${2:-x86_64}"
 OUT_DIR="${3:-$ROOT/dist-packages}"
 BIN="$ROOT/src-tauri/target/release/openmoka"
@@ -38,6 +38,7 @@ install -Dm644 "$ROOT/src-tauri/icons/128x128.png" "$PKG_ROOT/usr/share/icons/hi
 install -Dm644 "$ROOT/src-tauri/icons/128x128@2x.png" "$PKG_ROOT/usr/share/icons/hicolor/256x256/apps/openmoka.png"
 install -Dm644 "$ROOT/src-tauri/icons/icon.png" "$PKG_ROOT/usr/share/icons/hicolor/512x512/apps/openmoka.png"
 install -Dm644 "$ROOT/LICENSE" "$PKG_ROOT/usr/share/licenses/openmoka/LICENSE"
+install -Dm644 "$ROOT/NOTICE" "$PKG_ROOT/usr/share/licenses/openmoka/NOTICE"
 
 INSTALLED_SIZE="$(du -sb "$PKG_ROOT/usr" | awk '{print $1}')"
 BUILD_DATE="$(date +%s)"
@@ -61,6 +62,10 @@ depend = alsa-lib
 depend = libx11
 depend = libxtst
 depend = libxi
+depend = librsvg
+depend = glib-networking
+depend = gstreamer
+depend = gst-plugins-base-libs
 depend = openssl
 optdepend = xdotool: X11 active window tab closing fallback
 optdepend = wtype: Wayland virtual keyboard tab closing
@@ -84,6 +89,7 @@ install -Dm644 "$ROOT/packaging/openmoka.desktop" "$PORT_ROOT/openmoka.desktop"
 install -Dm644 "$ROOT/src-tauri/icons/openmoka.svg" "$PORT_ROOT/openmoka.svg"
 install -Dm644 "$ROOT/src-tauri/icons/icon.png" "$PORT_ROOT/openmoka.png"
 install -Dm644 "$ROOT/LICENSE" "$PORT_ROOT/LICENSE"
+install -Dm644 "$ROOT/NOTICE" "$PORT_ROOT/NOTICE"
 install -Dm644 "$ROOT/README.md" "$PORT_ROOT/README.md"
 
 (
