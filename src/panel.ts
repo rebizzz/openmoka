@@ -946,6 +946,16 @@
           }</div>`;
         }).join('')}</div><p class="note">Nothing you type or browse is recorded or sent anywhere — OpenMoka is open-source, runs locally, and you can turn permissions off any time in your system settings.</p>`;
       }
+      if (info && info.doctor) {
+        const doc = info.doctor;
+        h += `<div class="sec">Diagnostics</div><div class="card">`;
+        h += `<div class="row"><div class="lbl"><b>Overlay placement</b><span>${esc(String(doc.placement || 'unknown'))}</span></div></div>`;
+        h += `<div class="row"><div class="lbl"><b>Global input</b><span>${doc.inputOk ? 'Ready' : 'Limited / check permissions'}</span></div></div>`;
+        h += `<div class="row"><div class="lbl"><b>Window guard backend</b><span>${esc(String(doc.guard || 'unknown'))}</span></div></div>`;
+        h += `<div class="row"><div class="lbl"><b>Keystroke audio</b><span>${doc.audioOk ? 'Output device ready' : 'Unavailable'}</span></div></div>`;
+        h += `<div class="row"><div class="lbl"><b>Local diagnostics</b><span>No telemetry · copies version &amp; runtime capabilities</span></div><div style="display:flex;gap:8px"><button class="btn small" data-refresh-doctor="1">Refresh</button><button class="btn small" data-copy-diag="1">Copy JSON</button></div></div>`;
+        h += `</div>`;
+      }
       const go =
         '<svg class="go" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
       const ic = (bg, d) =>
@@ -1247,6 +1257,28 @@
       send({ taskDone: done });
       diary.ask = null;
       render();
+      return;
+    }
+    if (tgt.closest('[data-refresh-doctor]')) {
+      send({ refreshDoctor: true });
+      return;
+    }
+    const copyBtn = tgt.closest('[data-copy-diag]') as HTMLButtonElement | null;
+    if (copyBtn) {
+      const payload = JSON.stringify(
+        {
+          version: info.version,
+          platform: info.platform,
+          doctor: info.doctor || null,
+        },
+        null,
+        2
+      );
+      navigator.clipboard?.writeText(payload).catch(() => {});
+      copyBtn.textContent = 'Copied';
+      setTimeout(() => {
+        if (copyBtn.isConnected) copyBtn.textContent = 'Copy JSON';
+      }, 1500);
       return;
     }
     const op = tgt.closest('[data-open]') as HTMLElement | null;

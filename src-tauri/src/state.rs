@@ -2,12 +2,146 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::fs;
-use std::path::PathBuf;
-use std::sync::mpsc::Sender;
-use std::sync::{Arc, Mutex};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{self, Sender};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Duration;
 use tauri::{AppHandle, Manager};
 
 use crate::audio::AudioCmd;
+
+const MAX_STORE_VALUE_BYTES: usize = 512 * 1024;
+const STORE_ALLOWED_KEYS: &[&str] = &[
+    "pc-settings",
+    "pc-today",
+    "pc-history",
+    "pc-log",
+    "pc-task",
+    "pc-ask",
+    "pc-todos",
+    "pc-cycle",
+    "pc-desktop",
+];
+
+fn is_valid_store_entry(key: &str, value: &str) -> bool {
+    STORE_ALLOWED_KEYS.contains(&key) && value.len() <= MAX_STORE_VALUE_BYTES
+}
+
+enum StoreWriteMsg {
+    Write { path: PathBuf, bytes: Vec<u8> },
+    Flush(mpsc::SyncSender<()>),
+}
+
+fn store_writer_tx() -> &'static Sender<StoreWriteMsg> {
+    static WRITER: OnceLock<Sender<StoreWriteMsg>> = OnceLock::new();
+    WRITER.get_or_init(|| {
+        let (tx, rx) = mpsc::channel::<StoreWriteMsg>();
+        std::thread::Builder::new()
+            .name("openmoka-store-io".into())
+            .spawn(move || {
+                let mut pending: Option<(PathBuf, Vec<u8>)> = None;
+                loop {
+                    let timeout = if pending.is_some() {
+                        Duration::from_millis(180)
+                    } else {
+                        Duration::from_secs(3600)
+                    };
+                    match rx.recv_timeout(timeout) {
+                        Ok(StoreWriteMsg::Write { path, bytes }) => {
+                            pending = Some((path, bytes));
+                        }
+                        Ok(StoreWriteMsg::Flush(ack)) => {
+                            if let Some((path, bytes)) = pending.take() {
+                                if let Err(err) = save_atomic(&path, &bytes) {
+                                    eprintln!("[store] atomic write failed: {err}");
+                                }
+                            }
+                            let _ = ack.send(());
+                        }
+                        Err(mpsc::RecvTimeoutError::Timeout) => {
+                            if let Some((path, bytes)) = pending.take() {
+                                if let Err(err) = save_atomic(&path, &bytes) {
+                                    eprintln!("[store] atomic write failed: {err}");
+                                }
+                            }
+                        }
+                        Err(mpsc::RecvTimeoutError::Disconnected) => {
+                            if let Some((path, bytes)) = pending.take() {
+                                let _ = save_atomic(&path, &bytes);
+                            }
+                            break;
+                        }
+                    }
+                }
+            })
+            .expect("spawn store writer thread");
+        tx
+    })
+}
+
+pub fn save_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let dir = path
+        .parent()
+        .ok_or_else(|| std::io::Error::other("store path missing parent dir"))?;
+    fs::create_dir_all(dir)?;
+    let tmp = dir.join(format!(
+        ".store.json.tmp.{}.{}",
+        std::process::id(),
+        std::thread::current().name().unwrap_or("w")
+    ));
+    {
+        let mut f = fs::File::create(&tmp)?;
+        f.write_all(bytes)?;
+        f.sync_all()?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = f.set_permissions(fs::Permissions::from_mode(0o600));
+        }
+    }
+    if path.exists() {
+        let backup = path.with_extension("json.bak");
+        if let Err(err) = fs::copy(path, &backup) {
+            eprintln!("[store] backup copy failed: {err}");
+        }
+    }
+    fs::rename(&tmp, path).inspect_err(|_| {
+        let _ = fs::remove_file(&tmp);
+    })
+}
+
+fn resolve_app_config_dir() -> PathBuf {
+    if let Some(dir) = dirs::config_dir() {
+        return dir.join("openmoka");
+    }
+    if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME") {
+        if !xdg.is_empty() {
+            return PathBuf::from(xdg).join("openmoka");
+        }
+    }
+    if let Some(home) = std::env::var_os("HOME") {
+        if !home.is_empty() {
+            return PathBuf::from(home).join(".config").join("openmoka");
+        }
+    }
+    eprintln!("[store] config dir unavailable; falling back to temp dir");
+    std::env::temp_dir().join("openmoka")
+}
+
+pub fn flush_store_on_exit(app: &AppHandle) {
+    if let Some(shared) = app.try_state::<crate::SharedState>() {
+        shared
+            .0
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .sync_desktop_to_store();
+    }
+    let (ack_tx, ack_rx) = mpsc::sync_channel(1);
+    if store_writer_tx().send(StoreWriteMsg::Flush(ack_tx)).is_ok() {
+        let _ = ack_rx.recv_timeout(Duration::from_secs(2));
+    }
+}
 
 pub const COATS: &[(&str, &str)] = &[
     ("black", "Black"),
@@ -241,16 +375,36 @@ pub struct AppState {
 
 impl AppState {
     pub fn load() -> Self {
-        let dir = dirs::config_dir()
-            .unwrap_or_else(|| PathBuf::from("."))
-            .join("openmoka");
-        let _ = fs::create_dir_all(&dir);
-        let config_path = dir.join("store.json");
+        let dir = resolve_app_config_dir();
+        if let Err(err) = fs::create_dir_all(&dir) {
+            eprintln!(
+                "[store] failed creating config dir {}: {err}",
+                dir.display()
+            );
+        }
+        Self::load_from_path(dir.join("store.json"))
+    }
 
-        let mut store: HashMap<String, String> = fs::read_to_string(&config_path)
-            .ok()
-            .and_then(|s| serde_json::from_str(&s).ok())
-            .unwrap_or_default();
+    pub fn load_from_path(config_path: PathBuf) -> Self {
+        let load_json = |p: &Path| -> Option<HashMap<String, String>> {
+            let text = fs::read_to_string(p).ok()?;
+            serde_json::from_str::<HashMap<String, String>>(&text).ok()
+        };
+
+        let store_opt = load_json(&config_path).or_else(|| {
+            if config_path.exists() {
+                let bak = config_path.with_extension("json.bak");
+                eprintln!(
+                    "[store] {} corrupt/unreadable; checking backup {}",
+                    config_path.display(),
+                    bak.display()
+                );
+                load_json(&bak)
+            } else {
+                None
+            }
+        });
+        let mut store: HashMap<String, String> = store_opt.unwrap_or_default();
 
         let desktop: DesktopConfig = store
             .get("pc-desktop")
@@ -297,6 +451,10 @@ impl AppState {
         s
     }
 
+    pub fn refresh_doctor(&mut self) {
+        self.accessibility_ok = check_input_access();
+    }
+
     pub fn sync_desktop_to_store(&mut self) {
         if let Ok(j) = serde_json::to_string(&self.desktop) {
             self.store.insert("pc-desktop".into(), j);
@@ -306,8 +464,19 @@ impl AppState {
     pub fn save_store(&mut self) {
         self.sync_desktop_to_store();
         if let Ok(data) = serde_json::to_string_pretty(&self.store) {
-            let _ = fs::write(&self.config_path, data);
+            let _ = store_writer_tx().send(StoreWriteMsg::Write {
+                path: self.config_path.clone(),
+                bytes: data.into_bytes(),
+            });
         }
+    }
+
+    #[cfg(test)]
+    pub fn save_store_sync(&mut self) -> std::io::Result<()> {
+        self.sync_desktop_to_store();
+        let data = serde_json::to_string_pretty(&self.store)
+            .map_err(|e| std::io::Error::other(format!("serialize store: {e}")))?;
+        save_atomic(&self.config_path, data.as_bytes())
     }
 
     pub fn pc_settings(&self) -> Value {
@@ -808,10 +977,55 @@ impl AppState {
     }
 
     pub fn build_about(&self) -> Value {
+        let placement = {
+            #[cfg(target_os = "linux")]
+            {
+                match crate::platform_linux::placement_capability() {
+                    crate::platform_linux::PlacementCapability::LayerShell => {
+                        "Wayland (wlr-layer-shell)"
+                    }
+                    crate::platform_linux::PlacementCapability::LimitedWayland => {
+                        "Wayland (limited: no layer-shell)"
+                    }
+                    crate::platform_linux::PlacementCapability::X11 => "X11",
+                }
+            }
+            #[cfg(not(target_os = "linux"))]
+            {
+                "Native desktop overlay"
+            }
+        };
+        let guard_backend = {
+            #[cfg(target_os = "linux")]
+            {
+                match crate::wayland_drag::toplevel_support() {
+                    crate::wayland_drag::ToplevelSupport::Active { .. }
+                    | crate::wayland_drag::ToplevelSupport::ManagerReady => "wlr-foreign-toplevel",
+                    crate::wayland_drag::ToplevelSupport::Unsupported => {
+                        "Compositor CLI / X11 fallback"
+                    }
+                }
+            }
+            #[cfg(target_os = "windows")]
+            {
+                "Win32 GetForegroundWindow"
+            }
+            #[cfg(target_os = "macos")]
+            {
+                "AppleScript / System Events"
+            }
+        };
         json!({
             "version": env!("CARGO_PKG_VERSION"),
             "build": "oss",
-            "platform": std::env::consts::OS
+            "platform": std::env::consts::OS,
+            "doctor": {
+                "placement": placement,
+                "inputOk": self.accessibility_ok,
+                "guard": guard_backend,
+                "audioOk": crate::audio::is_audio_available(),
+                "configPath": self.config_path.to_string_lossy()
+            }
         })
     }
 }
@@ -920,6 +1134,13 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: Val
                 msg.get("key").and_then(|x| x.as_str()),
                 msg.get("value").and_then(|x| x.as_str()),
             ) {
+                if !is_valid_store_entry(k, v) {
+                    eprintln!(
+                        "[store] rejected invalid save key/size: {k} ({} bytes)",
+                        v.len()
+                    );
+                    return;
+                }
                 let size_changed = {
                     let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                     let prev_size = if k == "pc-settings" {
@@ -1202,6 +1423,19 @@ pub fn handle_panel_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, msg: 
             s.set_guard_sites(list);
             s.save_store();
         }
+        push_panel_render(app, state);
+        return;
+    }
+
+    if msg
+        .get("refreshDoctor")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+    {
+        state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .refresh_doctor();
         push_panel_render(app, state);
         return;
     }
@@ -1558,6 +1792,8 @@ mod tests {
 
     #[test]
     fn panel_model_contains_all_expected_sections() {
+        let test_path =
+            std::env::temp_dir().join(format!("openmoka-panel-model-{}.json", std::process::id()));
         let mut s = AppState {
             store: HashMap::new(),
             desktop: DesktopConfig::default(),
@@ -1570,7 +1806,7 @@ mod tests {
             walk_kit: None,
             accessibility_ok: true,
             pending_panel_focus: None,
-            config_path: PathBuf::from("/tmp/openmoka-test-store.json"),
+            config_path: test_path,
         };
         let model = s.build_panel_model();
         let arr = model.as_array().expect("panel model should be array");
@@ -1596,5 +1832,35 @@ mod tests {
                 "missing menu section: {required}"
             );
         }
+    }
+
+    #[test]
+    fn save_atomic_writes_backup_and_recovers_corrupt_json() {
+        let dir = std::env::temp_dir().join(format!("openmoka-store-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("create test dir");
+        let store_path = dir.join("store.json");
+
+        let mut st = AppState::load_from_path(store_path.clone());
+        st.desktop.daily_goal = 9;
+        st.save_store_sync().expect("first atomic save");
+        st.desktop.daily_goal = 10;
+        st.save_store_sync()
+            .expect("second atomic save writes .bak");
+
+        // Corrupt the primary file; load_from_path should fall back cleanly to `.bak`.
+        fs::write(&store_path, "{broken json").expect("corrupt primary");
+        let recovered = AppState::load_from_path(store_path.clone());
+        assert_eq!(recovered.desktop.daily_goal, 9);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn validate_store_save_rejects_unknown_or_oversized() {
+        assert!(is_valid_store_entry("pc-settings", "{}"));
+        assert!(!is_valid_store_entry("pc-arbitrary", "{}"));
+        let huge = "a".repeat(MAX_STORE_VALUE_BYTES + 1);
+        assert!(!is_valid_store_entry("pc-log", &huge));
     }
 }

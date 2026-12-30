@@ -1,13 +1,23 @@
-use rodio::{Decoder, OutputStream, Sink};
+use rodio::{Decoder, OutputStream, OutputStreamHandle, Sink};
 use std::collections::HashMap;
 use std::fs;
 use std::io::Cursor;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
+use std::sync::Arc;
+use std::time::{Duration, Instant, SystemTime};
 use tauri::AppHandle;
 
 pub const AUDIO_EXTENSIONS: &[&str] = &["wav", "mp3"];
 pub const MAX_CUSTOM_AUDIO_BYTES: u64 = 10 * 1024 * 1024;
+const STREAM_RETRY_BACKOFF: Duration = Duration::from_secs(5);
+
+static AUDIO_AVAILABLE: AtomicBool = AtomicBool::new(false);
+
+pub fn is_audio_available() -> bool {
+    AUDIO_AVAILABLE.load(Ordering::Acquire)
+}
 
 pub enum AudioCmd {
     PlayKey {
@@ -50,77 +60,151 @@ pub fn validate_custom_audio(path: &Path) -> Result<(), String> {
 
 macro_rules! embed_pack {
     ($name:literal) => {
-        vec![
-            include_bytes!(concat!("../../public/sounds/", $name, "/1.wav")).to_vec(),
-            include_bytes!(concat!("../../public/sounds/", $name, "/2.wav")).to_vec(),
-            include_bytes!(concat!("../../public/sounds/", $name, "/3.wav")).to_vec(),
-            include_bytes!(concat!("../../public/sounds/", $name, "/4.wav")).to_vec(),
-            include_bytes!(concat!("../../public/sounds/", $name, "/5.wav")).to_vec(),
-            include_bytes!(concat!("../../public/sounds/", $name, "/6.wav")).to_vec(),
-            include_bytes!(concat!("../../public/sounds/", $name, "/7.wav")).to_vec(),
-            include_bytes!(concat!("../../public/sounds/", $name, "/8.wav")).to_vec(),
+        [
+            include_bytes!(concat!("../../public/sounds/", $name, "/1.wav")),
+            include_bytes!(concat!("../../public/sounds/", $name, "/2.wav")),
+            include_bytes!(concat!("../../public/sounds/", $name, "/3.wav")),
+            include_bytes!(concat!("../../public/sounds/", $name, "/4.wav")),
+            include_bytes!(concat!("../../public/sounds/", $name, "/5.wav")),
+            include_bytes!(concat!("../../public/sounds/", $name, "/6.wav")),
+            include_bytes!(concat!("../../public/sounds/", $name, "/7.wav")),
+            include_bytes!(concat!("../../public/sounds/", $name, "/8.wav")),
         ]
     };
+}
+
+struct CachedCustomAudio {
+    path: String,
+    modified: Option<SystemTime>,
+    len: u64,
+    bytes: Arc<[u8]>,
+}
+
+fn load_custom_cached(slot: &mut Option<CachedCustomAudio>, path_str: &str) -> Option<Arc<[u8]>> {
+    let path = Path::new(path_str);
+    let meta = fs::metadata(path).ok()?;
+    if !meta.is_file() || meta.len() == 0 || meta.len() > MAX_CUSTOM_AUDIO_BYTES {
+        return None;
+    }
+    let modified = meta.modified().ok();
+    let len = meta.len();
+    if let Some(cached) = slot {
+        if cached.path == path_str && cached.modified == modified && cached.len == len {
+            return Some(Arc::clone(&cached.bytes));
+        }
+    }
+    let raw: Arc<[u8]> = fs::read(path).ok()?.into();
+    *slot = Some(CachedCustomAudio {
+        path: path_str.to_string(),
+        modified,
+        len,
+        bytes: Arc::clone(&raw),
+    });
+    Some(raw)
+}
+
+#[derive(Clone)]
+enum AudioPayload {
+    Static(&'static [u8]),
+    Custom(Arc<[u8]>),
+}
+
+impl AsRef<[u8]> for AudioPayload {
+    fn as_ref(&self) -> &[u8] {
+        match self {
+            AudioPayload::Static(s) => s,
+            AudioPayload::Custom(a) => a.as_ref(),
+        }
+    }
+}
+
+fn select_pack_sample(
+    packs: &HashMap<&'static str, [&'static [u8]; 8]>,
+    preset: &str,
+    rng: u32,
+) -> Option<&'static [u8]> {
+    let list = packs.get(preset)?;
+    Some(list[(rng as usize) % list.len()])
 }
 
 pub fn spawn_audio_thread(_app: &AppHandle) -> Sender<AudioCmd> {
     let (tx, rx) = mpsc::channel::<AudioCmd>();
 
     std::thread::spawn(move || {
-        let Ok((_stream, handle)) = OutputStream::try_default() else {
-            eprintln!("[audio] no default audio output device available");
-            while rx.recv().is_ok() {}
-            return;
-        };
+        let mut packs: HashMap<&'static str, [&'static [u8]; 8]> = HashMap::new();
+        packs.insert("classic", embed_pack!("classic"));
+        packs.insert("deep", embed_pack!("deep"));
+        packs.insert("crisp", embed_pack!("crisp"));
+        packs.insert("soft", embed_pack!("soft"));
 
-        let mut cache: HashMap<String, Vec<Vec<u8>>> = HashMap::new();
-        cache.insert("classic".into(), embed_pack!("classic"));
-        cache.insert("deep".into(), embed_pack!("deep"));
-        cache.insert("crisp".into(), embed_pack!("crisp"));
-        cache.insert("soft".into(), embed_pack!("soft"));
-
+        let mut output: Option<(OutputStream, OutputStreamHandle)> =
+            match OutputStream::try_default() {
+                Ok(pair) => {
+                    AUDIO_AVAILABLE.store(true, Ordering::Release);
+                    Some(pair)
+                }
+                Err(err) => {
+                    AUDIO_AVAILABLE.store(false, Ordering::Release);
+                    eprintln!("[audio] no default audio output device available: {err}");
+                    None
+                }
+            };
+        let mut last_retry = Instant::now();
         let mut rng: u32 = 0x1234_5678;
-        let mut cached_custom: Option<(String, Vec<u8>)> = None;
+        let mut cached_custom: Option<CachedCustomAudio> = None;
+
         while let Ok(cmd) = rx.recv() {
             match cmd {
                 AudioCmd::PlayKey { preset, custom } => {
                     if preset == "off" {
                         continue;
                     }
-                    rng = rng.wrapping_mul(1664525).wrapping_add(1013904223);
-                    let bytes_opt: Option<Vec<u8>> = if preset == "custom" {
-                        custom.as_ref().and_then(|p| {
-                            if cached_custom
-                                .as_ref()
-                                .map(|(cp, _)| cp == p)
-                                .unwrap_or(false)
-                            {
-                                cached_custom.as_ref().map(|(_, b)| b.clone())
-                            } else if let Ok(b) = fs::read(p) {
-                                cached_custom = Some((p.clone(), b.clone()));
-                                Some(b)
-                            } else {
-                                None
+                    if output.is_none() && last_retry.elapsed() >= STREAM_RETRY_BACKOFF {
+                        last_retry = Instant::now();
+                        match OutputStream::try_default() {
+                            Ok(pair) => {
+                                AUDIO_AVAILABLE.store(true, Ordering::Release);
+                                output = Some(pair);
                             }
-                        })
-                    } else {
-                        cache.get(&preset).and_then(|list| {
-                            if list.is_empty() {
-                                None
-                            } else {
-                                Some(list[(rng as usize) % list.len()].clone())
+                            Err(_) => {
+                                AUDIO_AVAILABLE.store(false, Ordering::Release);
+                                continue;
                             }
-                        })
+                        }
+                    }
+                    let Some((_, ref handle)) = output else {
+                        continue;
                     };
 
-                    if let Some(bytes) = bytes_opt {
-                        if let Ok(source) = Decoder::new(Cursor::new(bytes)) {
-                            if let Ok(sink) = Sink::try_new(&handle) {
-                                let jitter = 0.96 + ((rng >> 16) as f32 / 65535.0) * 0.08;
-                                sink.set_speed(jitter);
-                                sink.set_volume(0.65);
-                                sink.append(source);
-                                sink.detach();
+                    rng = rng.wrapping_mul(1664525).wrapping_add(1013904223);
+                    let payload = if preset == "custom" {
+                        custom
+                            .as_deref()
+                            .and_then(|p| load_custom_cached(&mut cached_custom, p))
+                            .map(AudioPayload::Custom)
+                    } else {
+                        select_pack_sample(&packs, &preset, rng).map(AudioPayload::Static)
+                    };
+
+                    if let Some(bytes) = payload {
+                        match Decoder::new(Cursor::new(bytes)) {
+                            Ok(source) => match Sink::try_new(handle) {
+                                Ok(sink) => {
+                                    let jitter = 0.96 + ((rng >> 16) as f32 / 65535.0) * 0.08;
+                                    sink.set_speed(jitter);
+                                    sink.set_volume(0.65);
+                                    sink.append(source);
+                                    sink.detach();
+                                }
+                                Err(err) => {
+                                    eprintln!("[audio] Sink::try_new failed ({err}); will reinit");
+                                    AUDIO_AVAILABLE.store(false, Ordering::Release);
+                                    output = None;
+                                    last_retry = Instant::now();
+                                }
+                            },
+                            Err(err) => {
+                                eprintln!("[audio] decode failed for preset `{preset}`: {err}");
                             }
                         }
                     }
@@ -152,5 +236,30 @@ mod tests {
         let err = validate_custom_audio(&bad_wav).unwrap_err();
         let _ = fs::remove_file(&bad_wav);
         assert!(err.contains("Cannot decode"));
+    }
+
+    #[test]
+    fn custom_audio_cache_invalidates_when_file_changes() {
+        let path =
+            std::env::temp_dir().join(format!("openmoka-cache-test-{}.wav", std::process::id()));
+        fs::write(&path, b"first-bytes").expect("write v1");
+        let path_s = path.to_string_lossy().to_string();
+        let mut slot = None;
+        let a = load_custom_cached(&mut slot, &path_s).expect("load v1");
+        assert_eq!(a.as_ref(), b"first-bytes");
+
+        fs::write(&path, b"second-bytes-longer").expect("write v2");
+        let b = load_custom_cached(&mut slot, &path_s).expect("load v2");
+        assert_eq!(b.as_ref(), b"second-bytes-longer");
+        let _ = fs::remove_file(&path);
+    }
+
+    #[test]
+    fn pack_sample_selection_is_bounded() {
+        let mut packs: HashMap<&'static str, [&'static [u8]; 8]> = HashMap::new();
+        packs.insert("classic", embed_pack!("classic"));
+        assert!(select_pack_sample(&packs, "classic", 0).is_some());
+        assert!(select_pack_sample(&packs, "classic", u32::MAX).is_some());
+        assert!(select_pack_sample(&packs, "unknown", 0).is_none());
     }
 }
