@@ -8,7 +8,7 @@ TAURI_VER="$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$
 FLAKE_VER="$(sed -n 's/^[[:space:]]*version[[:space:]]*=[[:space:]]*"\([^"]*\)";.*/\1/p' "$ROOT/flake.nix" | head -n1)"
 PKGBLD_VER="$(sed -n 's/^pkgver=\([^[:space:]]*\).*/\1/p' "$ROOT/aur/openmoka/PKGBUILD" | head -n1)"
 WEB_PKG_VER="$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$ROOT/website/package.json" | head -n1)"
-META_VER="$(sed -n 's/.*<release version="\([^"]*\)".*/\1/p' "$ROOT/packaging/org.openmoka.app.metainfo.xml" | head -n1)"
+META_VER="$(sed -n 's/.*<release version="\([^"]*\)".*/\1/p' "$ROOT/packaging/org.openmoka.desktop.metainfo.xml" | head -n1)"
 
 echo "Versions: package.json=$PKG_VER Cargo.toml=$CARGO_VER tauri.conf.json=$TAURI_VER flake.nix=$FLAKE_VER PKGBUILD=$PKGBLD_VER website/package.json=$WEB_PKG_VER metainfo=$META_VER"
 

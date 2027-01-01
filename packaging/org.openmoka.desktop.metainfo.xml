@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>org.openmoka.app</id>
+  <id>org.openmoka.desktop</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>AGPL-3.0-only</project_license>
   <name>OpenMoka</name>
@@ -18,7 +18,7 @@
       <li>Focus history, streaks, and daily goals</li>
       <li>Keyboard taps and layered ambient sound mixes</li>
       <li>Focus Guard for distracting websites</li>
-      <li>No telemetry, no accounts, no network calls</li>
+      <li>No telemetry or accounts; update checks only run when you ask</li>
     </ul>
   </description>
   <launchable type="desktop-id">openmoka.desktop</launchable>

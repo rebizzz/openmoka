@@ -49,7 +49,7 @@ Practical notes for coding agents working in this repo.
 
 ## Version and release notes
 
-- Manifests are kept in sync by `scripts/check-versions.sh`: `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `flake.nix`, `aur/openmoka/PKGBUILD`, `website/package.json`, and `packaging/org.openmoka.app.metainfo.xml`.
+- Manifests are kept in sync by `scripts/check-versions.sh`: `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `flake.nix`, `aur/openmoka/PKGBUILD`, `website/package.json`, and `packaging/org.openmoka.desktop.metainfo.xml`.
 - Keep `CHANGELOG.md` and `RELEASE_NOTES.md` in plain, specific prose without em dashes.
 - Release assets use stable names (`latest.exe`, `latest.msi`, `latest-arm64.dmg`, `latest-x64.dmg`, `latest.deb`, `latest.rpm`, `latest.AppImage`, `latest.pkg.tar.zst`, `latest-linux.tar.zst`) plus `SHA256SUMS.txt`.
 

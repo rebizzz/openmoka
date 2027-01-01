@@ -36,7 +36,8 @@ The website now lives at https://rebizzz.github.io/openmoka/ and deploys under t
 ### Fixes and maintenance
 
 - Rust input and Focus Guard fixes, X11 `RECORD` repairs, and cross-platform build fixes.
-- Updated for current `rodio` and `windows` crate APIs.
+- Updated for current `rodio`, `windows`, and `core-graphics` crate APIs.
+- Bundle identifier normalized to `org.openmoka.desktop` to avoid the macOS `.app` suffix warning.
 - Added per-asset `LICENSE.txt` notices, the `LICENSES.md` asset index, and refreshed repository docs.
 
 ## License

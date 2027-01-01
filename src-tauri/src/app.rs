@@ -219,13 +219,9 @@ pub fn run() {
             tauri::RunEvent::Exit => flush_store_on_exit(app_handle),
             #[cfg(target_os = "macos")]
             tauri::RunEvent::Reopen {
-                has_visible_windows,
+                has_visible_windows: false,
                 ..
-            } => {
-                if !has_visible_windows {
-                    open_panel(app_handle, &state_for_run, None);
-                }
-            }
+            } => open_panel(app_handle, &state_for_run, None),
             _ => {}
         }),
         Err(err) => {

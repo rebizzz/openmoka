@@ -19,7 +19,7 @@ pub fn format_launch_agent_plist(exe: &str) -> Result<String, String> {
     }
     let escaped = escape_xml(exe);
     Ok(format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>Label</key><string>org.openmoka.app</string>\n  <key>ProgramArguments</key><array><string>{escaped}</string></array>\n  <key>RunAtLoad</key><true/>\n</dict>\n</plist>\n"
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>Label</key><string>org.openmoka.desktop</string>\n  <key>ProgramArguments</key><array><string>{escaped}</string></array>\n  <key>RunAtLoad</key><true/>\n</dict>\n</plist>\n"
     ))
 }
 
@@ -43,7 +43,7 @@ pub fn set_autostart(enable: bool) -> Result<(), String> {
     let home =
         dirs::home_dir().ok_or_else(|| "Unable to determine user home directory".to_string())?;
     let dir = home.join("Library/LaunchAgents");
-    let plist = dir.join("org.openmoka.app.plist");
+    let plist = dir.join("org.openmoka.desktop.plist");
     if enable {
         let exe = std::env::current_exe()
             .map_err(|e| format!("Failed resolving executable path: {e}"))?;

@@ -7,7 +7,8 @@
 - **Branding and installers:** App icons, tray icon, and DMG/NSIS/MSI installer artwork now match the website mark: a peach rounded badge, black cat face, and lime eyes. Refreshed DMG, NSIS, and MSI art.
 - **Website:** Deploy under `https://rebizzz.github.io/openmoka/` with Astro base `/openmoka`, OS-aware download links, refreshed screenshots, and contact info.
 - **Release packaging:** Publish stable `latest*` asset names with `SHA256SUMS.txt`. The AUR `openmoka` package now installs the prebuilt Linux tarball, while `openmoka-git` builds from source.
-- **Fixes:** Rust input and Focus Guard fixes, X11 `RECORD` and cross-platform build repairs, and updates for current `rodio` and `windows` crate APIs.
+- **Fixes:** Rust input and Focus Guard fixes, X11 `RECORD` and cross-platform build repairs, updates for current `rodio`, `windows`, and `core-graphics` crate APIs, and bundle identifier normalized to `org.openmoka.desktop`.
+- **Release metadata:** AppStream metadata and macOS LaunchAgent files now use the `org.openmoka.desktop` identifier. The optional Settings update check is the only outbound request.
 - **Licensing and docs:** Added per-asset `LICENSE.txt` notices, the `LICENSES.md` index, and refreshed README, AGENTS, architecture, contributing, security, changelog, and release notes for the current modules and behavior.
 
 ## 1.7.0 (2026-12-30)
@@ -23,6 +24,6 @@
 
 First public release of OpenMoka under `AGPL-3.0-only`.
 
-- Rebranded package, bundle ID (`org.openmoka.app`), binary (`openmoka`), icons, and desktop metadata; removed proprietary links and license gates.
+- Rebranded package, binary (`openmoka`), icons, and desktop metadata, now using the `org.openmoka.desktop` bundle ID; removed proprietary links and license gates.
 - Switched to Bun tooling and added GitHub Actions CI plus release builds for Linux, macOS, and Windows packages.
 - Fixed cat SVG layers, idle eyelids, arms, paw mirroring, angry/swat states, catnip reaction, and the scaled Focus Guard swat overlay.

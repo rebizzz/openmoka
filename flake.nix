@@ -66,7 +66,7 @@
 
           postInstall = ''
             install -Dm644 packaging/openmoka.desktop "$out/share/applications/openmoka.desktop"
-            install -Dm644 packaging/org.openmoka.app.metainfo.xml "$out/share/metainfo/org.openmoka.app.metainfo.xml"
+            install -Dm644 packaging/org.openmoka.desktop.metainfo.xml "$out/share/metainfo/org.openmoka.desktop.metainfo.xml"
             install -Dm644 src-tauri/icons/openmoka.svg "$out/share/icons/hicolor/scalable/apps/openmoka.svg"
             install -Dm644 src-tauri/icons/128x128.png "$out/share/icons/hicolor/128x128/apps/openmoka.png"
             install -Dm644 src-tauri/icons/128x128@2x.png "$out/share/icons/hicolor/256x256/apps/openmoka.png"

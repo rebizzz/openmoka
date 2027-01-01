@@ -195,13 +195,14 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                                 let flags = ev.get_flags();
                                 let ctrl = flags.contains(CGEventFlags::CGEventFlagControl);
                                 let alt = flags.contains(CGEventFlags::CGEventFlagAlternate);
-                                if ctrl && alt {
-                                    if let Some(ch) = mac_shortcut_char(kc) {
-                                        if !repeat {
-                                            trigger_shortcut(&app_cb, &state_cb, ch);
-                                        }
-                                        return CallbackResult::Keep;
+                                if ctrl
+                                    && alt
+                                    && let Some(ch) = mac_shortcut_char(kc)
+                                {
+                                    if !repeat {
+                                        trigger_shortcut(&app_cb, &state_cb, ch);
                                     }
+                                    return CallbackResult::Keep;
                                 }
                                 if let Some(code) = mac_keycode_to_js(kc) {
                                     emit_key(code);

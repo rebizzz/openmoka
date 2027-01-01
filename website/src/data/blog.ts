@@ -25,6 +25,7 @@ export const UPDATES: Update[] = [
       'Settings includes a manual update check that asks GitHub Releases for the newest version and links to the download.',
       'The cat wakes and naps more gently, with softened half-open eye frames.',
       'Rust input, Focus Guard and fullscreen handling got a round of fixes across Linux, Windows and macOS.',
+      'The bundle identifier is now org.openmoka.desktop so macOS does not treat it as an app-bundle extension.',
       'Linux releases include fixed-name latest installers, and the Arch openmoka package now installs the prebuilt binary while openmoka-git builds from source.',
     ],
     paragraphs: [
@@ -133,7 +134,7 @@ export const UPDATES: Update[] = [
     description:
       'First public OpenMoka release under AGPL-3.0-only with Linux, Windows and macOS packages.',
     changes: [
-      'Renamed and packaged the app as OpenMoka with org.openmoka.app bundle IDs.',
+      'Renamed and packaged the app as OpenMoka with org.openmoka.desktop bundle IDs.',
       'AGPL-3.0-only license with no external license gates or telemetry.',
       'Linux .deb, .rpm, tarball and AppImage builds.',
       'Windows MSI and NSIS installers.',
