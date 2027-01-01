@@ -3,7 +3,7 @@ use core_foundation::runloop::CFRunLoop;
 #[cfg(target_os = "macos")]
 use core_graphics::event::{
     CGEvent, CGEventFlags, CGEventTap, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement,
-    CGEventType, EventField,
+    CGEventType, CallbackResult, EventField,
 };
 #[cfg(target_os = "macos")]
 use core_graphics::event_source::{CGEventSource, CGEventSourceStateID};
@@ -200,7 +200,7 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                                         if !repeat {
                                             trigger_shortcut(&app_cb, &state_cb, ch);
                                         }
-                                        return None;
+                                        return CallbackResult::Keep;
                                     }
                                 }
                                 if let Some(code) = mac_keycode_to_js(kc) {
@@ -260,12 +260,12 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                             }
                             _ => {}
                         }
-                        None
+                        CallbackResult::Keep
                     },
                 );
                 match tap_res {
                     Ok(tap) => {
-                        if let Ok(loop_source) = tap.mach_port.create_runloop_source(0) {
+                        if let Ok(loop_source) = tap.mach_port().create_runloop_source(0) {
                             super::macos_ffi::run_source_on_current_loop(&loop_source);
                             tap.enable();
                             CFRunLoop::run_current();
@@ -306,7 +306,7 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                 let Some(source) = source.as_ref() else {
                     continue;
                 };
-                let Ok(ev) = CGEvent::new(source) else {
+                let Ok(ev) = CGEvent::new(source.clone()) else {
                     continue;
                 };
                 let pt = ev.location();
