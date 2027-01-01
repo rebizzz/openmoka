@@ -11,7 +11,7 @@
       let
         pkgs = import nixpkgs { inherit system; };
         common = import ./nix/common.nix { inherit pkgs; };
-        version = "1.7.0";
+        version = "1.8.0";
 
         # Fixed-output derivation for reproducible offline frontend bundle builds.
         nodeModules = pkgs.stdenv.mkDerivation {

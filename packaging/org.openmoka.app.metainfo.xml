@@ -42,6 +42,7 @@
     <keyword>cat</keyword>
   </keywords>
   <releases>
+    <release version="1.8.0" date="2027-01-01"/>
     <release version="1.7.0" date="2026-12-30"/>
     <release version="1.6.2" date="2026-12-30"/>
   </releases>

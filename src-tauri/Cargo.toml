@@ -1,6 +1,6 @@
 [package]
 name = "openmoka"
-version = "1.7.0"
+version = "1.8.0"
 description = "Open-source cross-platform focus cat companion"
 authors = ["OpenMoka Contributors"]
 license = "AGPL-3.0-only"
