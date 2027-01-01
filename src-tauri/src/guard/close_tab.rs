@@ -41,6 +41,13 @@ pub fn close_active_tab_verified(state: &Arc<Mutex<AppState>>) -> Result<(), Str
             .unwrap_or(false);
     #[cfg(not(target_os = "linux"))]
     let prefer_x11 = false;
+    let (current_app, current_title) = active_browser_title()
+        .ok_or_else(|| "No active browser window before close".to_string())?;
+    if current_app != app_id || !matches_distraction(&current_app, &current_title, &sites) {
+        return Err(format!(
+            "Focus shifted away from distracting site before close ({current_app})"
+        ));
+    }
     close_active_tab_with_hint(prefer_x11)
 }
 

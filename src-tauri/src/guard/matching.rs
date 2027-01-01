@@ -108,6 +108,9 @@ fn site_stem(host: &str) -> Option<&str> {
     (stem.len() >= 3).then_some(stem)
 }
 
+/// Focus Guard uses browser window titles as a cross-platform heuristic because browsers do
+/// not expose active tab URLs uniformly on Linux, Windows and macOS. Site labels are matched
+/// only as complete title segments so documents mentioning a site name are not treated as tabs.
 pub fn matches_distraction(app_id: &str, title: &str, sites: &[String]) -> bool {
     let app_l = app_id.to_lowercase();
     let title_l = title.to_lowercase();

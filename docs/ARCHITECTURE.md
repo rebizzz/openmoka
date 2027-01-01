@@ -85,7 +85,7 @@ The Rust backend (`src-tauri/src/`) enforces `#![deny(unsafe_code, dead_code, un
 - `ipc/{mod,events,pc,panel,walk}.rs`: Typed frontend bridge contracts, tagged panel enum, outbound event structs, and strict payload validation.
 - `state/{mod,config,store,panel_model,actions,visibility,stats}.rs`: Persistent debounced atomic store (`store.json` + `.bak`), panel model construction in `panel_model/`, cat/panel/walk window positioning, and timer/session stats.
 - `audio/{mod,cache}.rs`: Embedded sound packs (`&'static [u8]`) and custom sound cache with lazy device recovery.
-- `guard/{mod,detect,matching,close_tab,swat}.rs`: Distraction detection, word-boundary URL/title matching, process and window identity checks, verified active-tab closing, and swat state machine.
+- `guard/{mod,detect,matching,close_tab,swat}.rs`: Distraction detection, browser title segment matching (a cross-platform heuristic since browsers do not expose active tab URLs uniformly), process and window identity checks, re-verified active-tab closing, and swat state machine.
 - `input/{mod,linux_evdev,linux_x11,windows,windows_ffi,macos,macos_ffi}.rs`: Global keyboard/mouse/gaze listeners across Linux, Windows, and macOS, batching input events and handling key repeat vs. hotkey presses and AltGr.
 - `platform/{mod,linux/,windows/,macos/}`: OS-specific layer-shell/drag/toplevel queries, registry/LaunchAgent autostart, accessibility checks, fullscreen detection, and native overlay/break-window handling.
 - `util/{mod,paths,atomic_write,process}.rs`: Shared filesystem, atomic write with cross-platform safe temp names, and bounded subprocess helpers.

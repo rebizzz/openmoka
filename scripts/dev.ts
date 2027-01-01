@@ -1,5 +1,5 @@
 import { readdir, stat } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 import { buildFrontend } from './build';
 
 const root = resolve(import.meta.dir, '..');
@@ -70,9 +70,12 @@ const server = Bun.serve({
       }
     }
 
-    const relative = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
-    const file = resolve(distDir, relative);
-    if (!file.startsWith(distDir + '/')) return new Response('Not found', { status: 404 });
+    const requestedPath = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+    const file = resolve(distDir, requestedPath);
+    const rel = relative(distDir, file);
+    if (!rel || rel.startsWith('..') || isAbsolute(rel)) {
+      return new Response('Not found', { status: 404 });
+    }
 
     const blob = Bun.file(file);
     if (!(await blob.exists())) return new Response('Not found', { status: 404 });

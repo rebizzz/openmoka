@@ -33,13 +33,19 @@ jobs:
             tag="v$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')"
           fi
           version="${tag#v}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "error: invalid release version: ${version}" >&2
+            exit 1
+          fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
       - name: Pin PKGBUILD to tagged release checksum
         shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          version="${{ steps.version.outputs.version }}"
+          version="$VERSION"
           asset="openmoka-${version}-linux-x86_64.tar.zst"
           url="https://github.com/rebizzz/openmoka/releases/download/v${version}/${asset}"
           archive="${RUNNER_TEMP}/${asset}"
@@ -68,7 +74,9 @@ jobs:
 
       - name: Verify release tag matches manifests
         shell: bash
-        run: bash scripts/check-versions.sh "v${{ steps.version.outputs.version }}"
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: bash scripts/check-versions.sh "v${VERSION}"
 
       - name: Deploy openmoka to AUR
         uses: KSXGitHub/github-actions-deploy-aur@v4.2.0
@@ -101,15 +109,22 @@ jobs:
           else
             version="r$(git rev-list --count HEAD).$(git rev-parse --short=7 HEAD)"
           fi
+          if [[ ! "$version" =~ ^[0-9A-Za-z.+_-]+$ ]]; then
+            echo "error: invalid VCS package version: ${version}" >&2
+            exit 1
+          fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "VCS package version: ${version}"
 
       - name: Update VCS PKGBUILD version
         shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
+          version="$VERSION"
           pkgbuild="aur/openmoka-git/PKGBUILD"
-          sed -i "s/^pkgver=.*/pkgver=${{ steps.version.outputs.version }}/" "$pkgbuild"
+          sed -i "s/^pkgver=.*/pkgver=${version}/" "$pkgbuild"
           sed -i 's/^pkgrel=.*/pkgrel=1/' "$pkgbuild"
           grep -E '^(pkgname|pkgver|pkgrel)=' "$pkgbuild"
 
