@@ -171,6 +171,30 @@ html[data-theme='paper'] .os-badge { color: var(--accent-ink); border-color: rgb
 html[data-theme='paper'] .pkg-row { background: #f4ebdd; border-color: var(--line); }
 html[data-theme='paper'] .os-card code { background: #fff; border-color: var(--line); }
 html[data-theme='paper'] .release-notes-callout { background: #fffaf2; border-color: #e3d6c5; }
+.source-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 22px;
+  flex-wrap: wrap;
+  max-width: 900px;
+  margin: 28px auto 0;
+  padding: 18px 22px;
+  border-radius: 22px;
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.source-callout strong { display: block; color: var(--ink); font-family: var(--display); font-weight: 800; font-size: 16px; margin-bottom: 2px; }
+.source-callout p { font-size: 13.5px; color: var(--muted); margin: 0; }
+.source-callout-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-left: auto; }
+.source-callout-actions .button { padding: 9px 16px; font-size: 13px; }
+html[data-theme='paper'] .source-callout { background: #fffaf2; border-color: #e3d6c5; }
+@media (max-width: 560px) {
+  .source-callout { align-items: flex-start; }
+  .source-callout-actions { width: 100%; margin-left: 0; }
+  .source-callout-actions .button { flex: 1 1 140px; justify-content: center; }
+}
 
 html[data-theme='ocean'] .os-banner {
   background: var(--panel-bg);

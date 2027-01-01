@@ -2,13 +2,16 @@
 import Layout from '../layouts/Layout.astro';
 import { SITE, url } from '../data/site';
 
-const version = SITE.version;
 const releaseDownload = (file: string) => `${SITE.releases}/download/${file}`;
-const winExe = releaseDownload(`OpenMoka_${version}_x64-setup.exe`);
-const macArm = releaseDownload(`OpenMoka_${version}_arm64.dmg`);
-const macX64 = releaseDownload(`OpenMoka_${version}_x64.dmg`);
-const archPkg = releaseDownload(`openmoka-${version}-1-x86_64.pkg.tar.zst`);
-const linuxTar = releaseDownload(`openmoka-${version}-linux-x86_64.tar.zst`);
+const winExe = releaseDownload('latest.exe');
+const winMsi = releaseDownload('latest.msi');
+const macArm = releaseDownload('latest-arm64.dmg');
+const macX64 = releaseDownload('latest-x64.dmg');
+const linuxDeb = releaseDownload('latest.deb');
+const linuxRpm = releaseDownload('latest.rpm');
+const linuxAppImage = releaseDownload('latest.AppImage');
+const archPkg = releaseDownload('latest.pkg.tar.zst');
+const linuxTar = releaseDownload('latest-linux.tar.zst');
 const aur = 'https://aur.archlinux.org/packages/openmoka';
 const aurGit = 'https://aur.archlinux.org/packages/openmoka-git';
 ---
@@ -19,7 +22,7 @@ const aurGit = 'https://aur.archlinux.org/packages/openmoka-git';
 >
   <section class="page-hero">
     <div class="wrap">
-      <span class="kicker">Downloads · v{version}</span>
+      <span class="kicker">Downloads</span>
       <h1>Install OpenMoka <em>for free.</em></h1>
       <p>No account, subscription or license key. Builds are published on GitHub Releases and the source code is on GitHub.</p>
     </div>
@@ -34,7 +37,6 @@ const aurGit = 'https://aur.archlinux.org/packages/openmoka-git';
         data-win={winExe}
         data-mac-arm={macArm}
         data-mac-x64={macX64}
-        data-version={version}
         aria-live="polite"
       >
         <div class="os-banner-icon" data-os-banner-icon aria-hidden="true">
@@ -49,7 +51,7 @@ const aurGit = 'https://aur.archlinux.org/packages/openmoka-git';
             <a class="button ghost" href="#platforms">Compare platforms</a>
           </div>
         </div>
-        <span class="os-banner-pill">v{version}</span>
+        <span class="os-banner-pill">Latest build</span>
       </div>
 
       <div class="dl-grid os-grid" id="platforms">
@@ -70,9 +72,9 @@ const aurGit = 'https://aur.archlinux.org/packages/openmoka-git';
           </ul>
           <div class="actions os-card-actions">
             <a class="button primary" href={winExe} target="_blank" rel="noopener noreferrer">Download for Windows (.exe)</a>
-            <a class="button alt" href={SITE.releases} target="_blank" rel="noopener noreferrer">All Windows files</a>
+            <a class="button alt" href={winMsi} target="_blank" rel="noopener noreferrer">MSI package</a>
           </div>
-          <p class="dl-filename">OpenMoka_{version}_x64-setup.exe</p>
+          <p class="dl-filename">latest.exe · latest.msi</p>
         </article>
 
         <article class="dl-card os-card" data-os-card="macos">
@@ -94,7 +96,7 @@ const aurGit = 'https://aur.archlinux.org/packages/openmoka-git';
             <a class="button primary" data-mac-arm-btn href={macArm} target="_blank" rel="noopener noreferrer">Apple Silicon (.dmg)</a>
             <a class="button alt" data-mac-x64-btn href={macX64} target="_blank" rel="noopener noreferrer">Intel (.dmg)</a>
           </div>
-          <p class="dl-filename">OpenMoka_{version}_arm64.dmg · OpenMoka_{version}_x64.dmg</p>
+          <p class="dl-filename">latest-arm64.dmg · latest-x64.dmg</p>
         </article>
 
         <article class="dl-card os-card" id="linux-install" data-os-card="linux">
@@ -105,22 +107,22 @@ const aurGit = 'https://aur.archlinux.org/packages/openmoka-git';
             <span class="os-badge" data-os-badge hidden>Your system</span>
           </div>
           <span class="kicker">Linux</span>
-          <h2>Wayland &amp; X11 packages</h2>
+          <h2>Linux packages</h2>
           <p>Pick the package for your distro. Builds are on GitHub Releases; Arch users can also use the AUR.</p>
           <div class="linux-packages">
             <div class="pkg-row">
               <div class="pkg-row-head">
                 <b>Debian / Ubuntu</b>
-                <span class="pkg-links"><a class="text-link" href={SITE.releases} target="_blank" rel="noopener noreferrer">Get .deb</a></span>
+                <span class="pkg-links"><a class="text-link" href={linuxDeb} target="_blank" rel="noopener noreferrer">Download .deb</a></span>
               </div>
-              <code>sudo apt install ./openmoka_{version}_amd64.deb</code>
+              <code>sudo apt install ./latest.deb</code>
             </div>
             <div class="pkg-row">
               <div class="pkg-row-head">
                 <b>Fedora / RHEL</b>
-                <span class="pkg-links"><a class="text-link" href={SITE.releases} target="_blank" rel="noopener noreferrer">Get .rpm</a></span>
+                <span class="pkg-links"><a class="text-link" href={linuxRpm} target="_blank" rel="noopener noreferrer">Download .rpm</a></span>
               </div>
-              <code>sudo dnf install ./openmoka-{version}-1.x86_64.rpm</code>
+              <code>sudo dnf install ./latest.rpm</code>
             </div>
             <div class="pkg-row">
               <div class="pkg-row-head">
@@ -131,18 +133,18 @@ const aurGit = 'https://aur.archlinux.org/packages/openmoka-git';
                   <a class="text-link" href={aurGit} target="_blank" rel="noopener noreferrer">openmoka-git</a>
                 </span>
               </div>
-              <code>sudo pacman -U openmoka-{version}-1-x86_64.pkg.tar.zst</code>
+              <code>sudo pacman -U latest.pkg.tar.zst</code>
               <code>yay -S openmoka</code>
             </div>
             <div class="pkg-row">
               <div class="pkg-row-head">
                 <b>Portable</b>
                 <span class="pkg-links">
-                  <a class="text-link" href={SITE.releases} target="_blank" rel="noopener noreferrer">Get AppImage</a>
+                  <a class="text-link" href={linuxAppImage} target="_blank" rel="noopener noreferrer">Download AppImage</a>
                   <a class="text-link" href={linuxTar} target="_blank" rel="noopener noreferrer">Download .tar.zst</a>
                 </span>
               </div>
-              <code>chmod +x OpenMoka_*.AppImage &amp;&amp; ./OpenMoka_*.AppImage</code>
+              <code>chmod +x latest.AppImage &amp;&amp; ./latest.AppImage</code>
             </div>
           </div>
         </article>
@@ -167,8 +169,15 @@ const aurGit = 'https://aur.archlinux.org/packages/openmoka-git';
         </div>
       </aside>
 
-      <div class="callout centered">
-        <strong>Build from source:</strong> clone <a class="text-link" href={SITE.repo} target="_blank" rel="noopener noreferrer">{SITE.repo}</a> and see the <a class="text-link" href={url('/help/')}>install &amp; help guide</a> for Bun, Rust, and Nix build instructions.
+      <div class="callout source-callout">
+        <div>
+          <strong>Prefer to build it yourself?</strong>
+          <p>Build steps and system requirements are in the help guide.</p>
+        </div>
+        <div class="source-callout-actions">
+          <a class="button alt" href={SITE.repo} target="_blank" rel="noopener noreferrer">View source</a>
+          <a class="button ghost" href={url('/help/')}>Install &amp; help</a>
+        </div>
       </div>
     </div>
   </section>
