@@ -201,7 +201,7 @@ export function createTask(ctx: TaskContext) {
     if (done) {
       state.task = '';
       ctx.storeSet('pc-task', state.task);
-      todoFinished(e.t, e.at);
+      todoFinished(e.t, Date.now());
       showFinished(e.t, nextTodo);
     }
     setAsk(null);

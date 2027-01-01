@@ -66,6 +66,7 @@ export function createPatter(ctx: PattableContext) {
     let moveFn: ((ev: PointerEvent) => void) | null = null;
     el.addEventListener('pointerdown', (e) => {
       const pe = e as PointerEvent;
+      if (pe.button !== 0) return;
       if (ctx.desktop && !ctx.onCat(pe.target as Element | null)) return;
       patting = !filter || filter(pe);
       if (!patting && !ctx.desktop) return;

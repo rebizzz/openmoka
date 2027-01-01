@@ -94,6 +94,17 @@ void (async () => {
     },
     store.get<Partial<SettingsMap>>('pc-settings', {})
   );
+  const clampSetting = (key: 'focus' | 'short' | 'long' | 'every', min: number, max: number, fallback: number) => {
+    const n = Number(settings[key]);
+    settings[key] = Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : fallback;
+  };
+  clampSetting('focus', 1, 120, 25);
+  clampSetting('short', 1, 60, 5);
+  clampSetting('long', 1, 90, 15);
+  clampSetting('every', 2, 8, 4);
+  if (!['small', 'medium', 'large'].includes(String(settings.size))) settings.size = 'medium';
+  if (!['midnight', 'paper', 'ocean'].includes(String(settings.theme))) settings.theme = 'midnight';
+  if (!['on', 'off'].includes(String(settings.taskNote))) settings.taskNote = 'on';
 
   const todayKey = new Date().toDateString();
   const storedToday = store.get<{ date: string; count: number; minutes: number } | null>('pc-today', null);
@@ -174,7 +185,7 @@ void (async () => {
   const catWrap = $('catWrap')!, bubble = $('bubble')!;
   let bubbleTimer: ReturnType<typeof setTimeout> | null = null;
   let bubbleHideTimer: ReturnType<typeof setTimeout> | null = null;
-  let lastActivity = Date.now(), lastYawn = 0, lastLine = 0;
+  let lastActivity = Date.now(), lastYawn = 0, lastLine = 0, lastKbSoundAt = 0;
   function say(text: string, ms?: number) {
     if (bubbleHideTimer) clearTimeout(bubbleHideTimer);
     bubble.classList.add('fade');
@@ -208,13 +219,13 @@ void (async () => {
 
   function scheduleBlink() {
     setTimeout(() => {
-      if (!has('sleep') && settings.eyewear !== 'shades') oneShot('blink', 140);
+      if (!document.hidden && !has('sleep') && settings.eyewear !== 'shades') oneShot('blink', 140);
       scheduleBlink();
     }, 2400 + Math.random() * 4000);
   }
   function scheduleTwitch() {
     setTimeout(() => {
-      oneShot('twitch', 220);
+      if (!document.hidden) oneShot('twitch', 220);
       scheduleTwitch();
     }, 6000 + Math.random() * 9000);
   }
@@ -317,7 +328,10 @@ void (async () => {
       if (!has('twitch')) oneShot('twitch', 300);
       return;
     }
-    if (DESKTOP && settings.sound) sendPc({ type: 'keyboardSound' });
+    if (DESKTOP && performance.now() - lastKbSoundAt >= 28) {
+      lastKbSoundAt = performance.now();
+      sendPc({ type: 'keyboardSound' });
+    }
     const label = keyLabel(code);
     const resolved = ALIAS[code] || code;
     const k = keys[resolved] || keys[anyKey(resolved)];
@@ -709,12 +723,15 @@ void (async () => {
     n.start(t);
     n.stop(t + 0.5);
   }
-  const noNoClip = new Audio('nono.mp3');
-  noNoClip.preload = 'auto';
-  noNoClip.volume = 0.8;
+  let noNoClip: HTMLAudioElement | null = null;
   function noNo() {
     try {
       if (!settings.sound) return;
+      if (!noNoClip) {
+        noNoClip = new Audio('nono.mp3');
+        noNoClip.preload = 'auto';
+        noNoClip.volume = 0.8;
+      }
       noNoClip.currentTime = 0;
       noNoClip.play().catch(() => {});
     } catch {}
@@ -1412,9 +1429,12 @@ void (async () => {
   document.addEventListener('keydown', (e) => {
     if (!DESKTOP && !e.repeat) catKey(e.code);
     wake();
-    if (e.code !== 'Space' || EMBED) return;
+    if (e.code !== 'Space' || EMBED || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     const t = e.target as HTMLElement | null;
-    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON' || t.tagName === 'SUMMARY')) return;
+    if (
+      t &&
+      (t.closest('input, textarea, button, summary, select, a, [contenteditable="true"], [role="button"]'))
+    ) return;
     if (!overlay.hidden) return;
     e.preventDefault();
     S.running ? pause() : start();

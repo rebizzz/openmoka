@@ -85,14 +85,15 @@ export const CAT_NAP = `
             <path class="rough tex" data-amp=".7" data-tufts="chest:3" data-seed="49" style="fill:var(--c-mask)"
               d="M140 118 C 140 108, 150 104, 159 106 C 168 104, 178 108, 178 118 C 178 128, 168 132, 159 131 C 150 132, 140 128, 140 118 Z"/>
             <g transform="translate(159 96) scale(.869565) translate(-146 -172)">
-              <g fill="none" style="stroke:var(--c-line)" stroke-width="3" stroke-linecap="round">
-                <path class="chalk" d="M106 170 q13 10 26 0"/>
-                <path class="closed-right chalk" d="M160 170 q13 10 26 0"/>
+              <g fill="none" style="stroke:var(--c-line)" stroke-width="2.4" stroke-linecap="round">
+                <path class="chalk" d="M106 172 q13 7 26 0"/>
+                <path class="closed-right chalk" d="M160 172 q13 7 26 0"/>
               </g>
               <g class="one-eye">
-                <circle cx="173" cy="172" r="11" style="fill:var(--c-iris)"/>
-                <circle cx="173" cy="173" r="4.5" style="fill:var(--c-pupil)"/>
-                <path d="M160 166 Q173 158 186 166" fill="none" style="stroke:var(--c-coat)" stroke-width="7"/>
+                <path d="M160 174 Q173 163 186 174 Q173 182 160 174 Z" style="fill:var(--c-iris)"/>
+                <ellipse cx="173" cy="173.5" rx="4" ry="6.4" style="fill:var(--c-pupil)"/>
+                <circle cx="176.7" cy="170.2" r="1.7" fill="#FFF" opacity=".88"/>
+                <path d="M160 174 Q173 163 186 174" fill="none" style="stroke:var(--c-coat)" stroke-width="2.8" stroke-linecap="round"/>
               </g>
             </g>
             <ellipse cx="131" cy="109" rx="8" ry="4.4" fill="#F29BA9" opacity=".22"/>

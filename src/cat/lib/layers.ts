@@ -146,10 +146,10 @@ export function applyHandDrawn(catEl: SVGSVGElement, lyingEl: SVGSVGElement): vo
         roughenOpen(el, 0.5, 200 + 20 * k + i);
         const dust = el.cloneNode(false) as SVGElement;
         dust.removeAttribute('class');
-        dust.setAttribute('stroke-width', k ? '4' : '2.6');
+        dust.setAttribute('stroke-width', k ? '2.4' : '2.6');
         dust.setAttribute('opacity', '.18');
         el.before(dust);
-        el.setAttribute('stroke-width', k ? '2.1' : '1.25');
+        el.setAttribute('stroke-width', k ? '1.35' : '1.25');
         el.setAttribute('stroke-dasharray', '11 1.6 5 1.2');
         el.setAttribute('opacity', '.9');
       })

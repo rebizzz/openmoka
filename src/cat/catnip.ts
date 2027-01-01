@@ -1,8 +1,8 @@
 // Catnip reaction: type "catnip" and the cat loses it.
 
 import type { KeyEntry, NipParticle } from './data';
-import { NIP_FACE, NIP_FX, NIP_LEAF } from './nip-art';
-import { NIP_T, nipBack, nipClamp, nipInOut, nipKick, nipLerp, nipPulse, nipSm } from './nip-math';
+import { NIP_FACE, NIP_FX, NIP_LEAF } from './nipArt';
+import { NIP_T, nipBack, nipClamp, nipInOut, nipKick, nipLerp, nipPulse, nipSm } from './nipMath';
 
 export interface CatnipContext {
   catEl: SVGElement;

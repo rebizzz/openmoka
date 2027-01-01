@@ -60,27 +60,33 @@ function applyVars(vars: string | undefined): void {
 function waitForShown(): Promise<void> {
   return new Promise((resolve) => {
     const deadline = performance.now() + 400;
-    const waitVisible = (): void => {
-      if (document.visibilityState === 'visible' || performance.now() >= deadline) {
-        const fallback = setTimeout(resolve, 80);
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => {
-            clearTimeout(fallback);
-            resolve();
-          })
-        );
-        return;
-      }
-      const timer = setTimeout(waitVisible, Math.max(0, deadline - performance.now()));
-      document.addEventListener(
-        'visibilitychange',
-        () => {
-          clearTimeout(timer);
-          waitVisible();
-        },
-        { once: true }
+    let timer = 0;
+    let settled = false;
+    const finish = (): void => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      const fallback = setTimeout(resolve, 80);
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          clearTimeout(fallback);
+          resolve();
+        })
       );
     };
+    const onVisibility = (): void => {
+      if (document.visibilityState === 'visible') finish();
+    };
+    const waitVisible = (): void => {
+      if (settled) return;
+      if (document.visibilityState === 'visible' || performance.now() >= deadline) {
+        finish();
+        return;
+      }
+      timer = window.setTimeout(waitVisible, Math.max(0, deadline - performance.now()));
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     waitVisible();
   });
 }
