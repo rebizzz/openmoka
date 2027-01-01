@@ -10,6 +10,7 @@ import type { AboutInfo, HistoryEntry, MenuModel } from './data';
 import { createDemoController } from './demo/controller';
 import './inputs';
 import { showPermHelp } from './modal';
+import { maybeShowOnboarding } from './onboarding';
 import { DEMO, render, setDemo, setThemeOverride, state, themeOverride } from './runtime';
 
 if (window.MOKA_SPRITES && typeof window.MOKA_SPRITES.mountDefs === 'function') {
@@ -29,6 +30,7 @@ function handlePanelCommand(command: PanelCommand): void {
         command.about as AboutInfo,
         command.diary
       );
+      maybeShowOnboarding();
       break;
     case 'focusTask':
       focusTask();
@@ -59,6 +61,7 @@ if (DEMO) {
   state.diary = demo.diary;
   render(demo.model, demo.history, demo.info, demo.diary);
   if (themeOverride.value) setThemeOverride(themeOverride.value);
+  maybeShowOnboarding();
 } else if (IS_DESKTOP) {
   let unlistenPanel: (() => void) | null = null;
   const requestReady = (): void => {

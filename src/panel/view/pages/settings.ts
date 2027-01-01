@@ -1,9 +1,17 @@
 import { esc, type PanelViewContext } from '../context';
 
+const THEME_META: Record<string, [string, string, string]> = {
+  Midnight: ['#0b0f15', '#141b26', '#ff7043'],
+  Paper: ['#fffaf6', '#f5f0eb', '#ff7a3d'],
+  Ocean: ['#061018', '#0d1d2a', '#38bdf8'],
+};
+
 export function renderSettingsPage(ctx: PanelViewContext): string {
-  const { state, find, toggleRow, pillRow } = ctx;
+  const { state, find, toggleRow } = ctx;
   const P = (path: number[]): string => `data-p="${path.join('.')}"`;
   const { info } = state;
+  const go =
+    '<svg class="go" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
   let h = '';
       const pm = find('Permissions');
       const ks = find('Keyboard shortcuts');
@@ -13,11 +21,19 @@ export function renderSettingsPage(ctx: PanelViewContext): string {
       )} (${esc(info.platform || 'desktop')}) · Open Source AGPL-3.0 · Free Forever</span></div></div>`;
       const themeField = find('Theme');
       if (themeField) {
-        h += `<div class="sec">Appearance</div><div class="card">${pillRow(
-          themeField,
-          'Theme',
-          'Pick a palette for the panel and cat'
-        )}</div>`;
+        const options = (themeField.it.sub || [])
+          .map((o, j) => ({ o, j }))
+          .filter(({ o }) => !o.sep && o.en !== false);
+        h += `<div class="sec">Appearance</div><div class="card"><div class="row theme-row"><div class="lbl"><b>Theme</b><span>Pick a palette for the panel and cat</span></div><div class="theme-picker" role="group" aria-label="Theme">${options
+          .map(({ o, j }) => {
+            const meta = THEME_META[o.t] || ['#1b2534', '#2a3546', '#ff8a5c'];
+            return `<button class="theme-opt${o.on ? ' on' : ''}" aria-pressed="${!!o.on}" aria-label="Theme ${esc(
+              o.t
+            )}" ${P([...themeField.p, j])}><span class="theme-swatch" style="--sw-bg:${meta[0]};--sw-card:${meta[1]};--sw-accent:${meta[2]}" aria-hidden="true"></span><span class="theme-name">${esc(
+              o.t
+            )}</span></button>`;
+          })
+          .join('')}</div></div></div>`;
       }
       h += `<div class="sec">General</div><div class="card">${toggleRow(
         find('Open at login'),
@@ -81,16 +97,19 @@ export function renderSettingsPage(ctx: PanelViewContext): string {
       }
       if (info && info.doctor) {
         const doc = info.doctor;
+        const diag = (label: string, value: string, status = ''): string =>
+          `<div class="row"><div class="lbl"><b>${label}</b><span class="diag-val${status ? ' ' + status : ''}">${esc(
+            value
+          )}</span></div></div>`;
         h += `<div class="sec">Diagnostics</div><div class="card">`;
-        h += `<div class="row"><div class="lbl"><b>Overlay placement</b><span>${esc(String(doc.placement || 'unknown'))}</span></div></div>`;
-        h += `<div class="row"><div class="lbl"><b>Global input</b><span>${doc.inputOk ? 'Ready' : 'Limited / check permissions'}</span></div></div>`;
-        h += `<div class="row"><div class="lbl"><b>Window guard backend</b><span>${esc(String(doc.guard || 'unknown'))}</span></div></div>`;
-        h += `<div class="row"><div class="lbl"><b>Keystroke audio</b><span>${doc.audioOk ? 'Output device ready' : 'Unavailable'}</span></div></div>`;
-        h += `<div class="row"><div class="lbl"><b>Local diagnostics</b><span>No telemetry · copies version &amp; runtime capabilities</span></div><div style="display:flex;gap:8px"><button class="btn small" data-refresh-doctor="1">Refresh</button><button class="btn small" data-copy-diag="1">Copy JSON</button></div></div>`;
+        h += diag('Overlay placement', String(doc.placement || 'unknown'));
+        h += diag('Global input', doc.inputOk ? 'Ready' : 'Limited / check permissions', doc.inputOk ? 'ok' : 'warn');
+        h += diag('Window guard backend', String(doc.guard || 'unknown'));
+        h += diag('Keystroke audio', doc.audioOk ? 'Output device ready' : 'Unavailable', doc.audioOk ? 'ok' : 'warn');
+        h += `<div class="row"><div class="lbl"><b>Local diagnostics</b><span>No telemetry · copies version &amp; runtime capabilities</span></div><div class="diag-actions"><button class="btn small" data-refresh-doctor="1">Refresh</button><button class="btn small" data-copy-diag="1">Copy JSON</button></div></div>`;
         h += `</div>`;
       }
-      const go =
-        '<svg class="go" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
+      h += `<div class="sec">Getting started</div><div class="card"><button class="row link" data-onboard="1"><span class="ico" style="background:linear-gradient(135deg,#ff9a5d,#e85d3d)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.6 11.8 7l4.6 1.6-4.6 1.7L10 14.8l-1.8-4.5L3.6 8.6 8.2 7 10 2.6Z"/><path d="M15.8 13.1l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7 1.7-.7.7-1.7Z"/></svg></span><div class="lbl"><b>Show welcome guide</b><span>Revisit themes, timer setup, and shortcuts</span></div>${go}</button></div>`;
       const ic = (bg: string, d: string): string =>
         `<span class="ico" style="background:${bg}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`;
       const L = [

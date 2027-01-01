@@ -8,7 +8,7 @@ export interface PanelViewContext {
   time: string;
   extra: string;
   total: number;
-  go: MenuSubItem | undefined;
+  go: MenuField | null;
   reset: MenuField | null;
   skip: MenuField | null;
   sw: MenuField | null;
@@ -204,7 +204,7 @@ export function createPanelViewContext(state: PanelViewState): PanelViewContext 
     time,
     extra,
     total,
-    go: model[1],
+    go: model[1] ? { it: model[1], p: [1] } : null,
     reset: find('Reset'),
     skip: find('Skip to'),
     sw: find('Switch to'),

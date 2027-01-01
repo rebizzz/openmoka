@@ -18,7 +18,7 @@ const tile = (key: string): string => {
 export function buildPanelHtml(state: PanelViewState): string {
   const ctx = createPanelViewContext(state);
   const { page } = state;
-  const { modeName, time, extra, find } = ctx;
+  const { modeName, time, extra, total, find } = ctx;
 
   document.body.className = /short/i.test(modeName) ? 'short' : /long/i.test(modeName) ? 'long' : '';
   const activeCoatName = (find('Coat')?.it.sub || []).find((o) => o.on)?.t || '';
@@ -41,17 +41,24 @@ export function buildPanelHtml(state: PanelViewState): string {
   const perm = find('Permissions');
   const needsAccess = !!(perm && (perm.it.sub || []).some((o) => !o.sep && !o.on));
   const quit = find('Quit');
-  const paused = !/running/.test(extra) && (extra || '').includes('paused');
+  const running = /running/.test(extra || '');
+  const paused = !running && (extra || '').includes('paused');
+  const [mm, ss] = time.split(':').map(Number);
+  const left = (mm || 0) * 60 + (ss || 0);
+  const totalSec = total || left || 1;
+  const pct = Math.max(0, Math.min(100, (left / totalSec) * 100));
   const P = (path: number[]): string => `data-p="${path.join('.')}"`;
 
   return (
-    `<aside><div class="brand"><img src="mark.webp" data-fallback="mark" alt="">OpenMoka</div><nav>${PAGES.map(
+    `<aside><div class="brand"><img src="mark.webp" data-fallback="mark" alt=""><div class="brand-copy"><b>OpenMoka</b><small>focus companion</small></div></div><div class="nav-label">Workspace</div><nav>${PAGES.map(
       ([k, n]) =>
-        `<button class="${page === k ? 'on' : ''}" data-page="${k}">${tile(k)}${n}${
+        `<button class="${page === k ? 'on' : ''}" data-page="${k}"${
+          page === k ? ' aria-current="page"' : ''
+        }>${tile(k)}<span>${n}</span>${
           k === 'settings' && needsAccess ? '<i class="attn"></i>' : ''
         }</button>`
-    ).join('')}</nav><div class="now${paused ? ' paused' : ''}"><span class="dot"></span><div><b>${esc(time)}</b><span>${esc(modeName)}${
+    ).join('')}</nav><div class="now${paused ? ' paused' : ''}${running ? ' running' : ''}"><div class="now-main"><span class="dot"></span><div class="now-copy"><b>${esc(time)}</b><span>${esc(modeName)}${
       extra ? ' · ' + esc(extra) : ''
-    }</span></div></div>${quit ? `<button class="quit" ${P(quit.p)}>Quit OpenMoka</button>` : ''}</aside><main data-view="${page}">${h}</main>`
+    }</span></div></div><div class="now-bar" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></div></div>${quit ? `<button class="quit" ${P(quit.p)}>Quit OpenMoka</button>` : ''}</aside><main data-view="${page}">${h}</main>`
   );
 }

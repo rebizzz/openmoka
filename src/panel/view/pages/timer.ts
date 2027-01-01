@@ -54,11 +54,14 @@ export function renderTimerPage(ctx: PanelViewContext): string {
           diary.task || open.length ? 'Add a to-do…' : 'Add a to-do… the first one is what you’re working on'
         }" aria-label="Add a to-do"></div>`;
 
+      const live = /running/i.test(extra);
       h += `<div class="card timer"><div class="dial"><svg viewBox="0 0 170 170"><circle cx="85" cy="85" r="${R}" fill="var(--white)" stroke="var(--line)" stroke-width="10"/><circle cx="85" cy="85" r="${R}" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(
         C * frac
       ).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 85 85)" style="transition:stroke-dasharray .6s"/></svg><div class="c"><div class="mode">${esc(
         modeName
-      )}</div><div class="time">${esc(time)}</div><div class="state">${esc(extra)}</div></div></div><div class="ctrl">`;
+      )}</div><div class="time">${esc(time)}</div><div class="state${live ? ' live' : ''}">${
+        extra ? `<i aria-hidden="true"></i>${esc(extra)}` : ''
+      }</div></div></div><div class="ctrl">`;
 
       if (sw) {
         h += `<div class="pills">${(sw.it.sub || [])
@@ -71,7 +74,15 @@ export function renderTimerPage(ctx: PanelViewContext): string {
           )
           .join('')}</div>`;
       }
-      if (go) h += `<button class="btn primary" data-p="1">${esc(go.t)}</button>`;
+      if (go) {
+        const pause = /pause/i.test(go.it.t);
+        const goIcon = pause
+          ? '<rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/>'
+          : '<path d="M7.5 4.8v14.4a1 1 0 0 0 1.5.86l11.5-7.2a1 1 0 0 0 0-1.72L9 3.94a1 1 0 0 0-1.5.86Z" fill="currentColor"/>';
+        h += `<button class="btn primary" ${P(go.p)}><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true">${goIcon}</svg><span>${esc(
+          go.it.t
+        )}</span></button>`;
+      }
       h += `<div class="two">${reset ? `<button class="btn" ${P(reset.p)}>Reset</button>` : ''}${
         skip ? `<button class="btn" ${P(skip.p)}>${esc(skip.it.t)}</button>` : ''
       }</div></div>${taskLine}${todoList}</div>`;

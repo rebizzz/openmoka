@@ -1,15 +1,16 @@
 import { esc, type MenuField, type PanelViewContext } from '../context';
 
 export function renderGuardPage(ctx: PanelViewContext): string {
-  const { find, sub, toggleRow } = ctx;
+  const { state, find, sub, toggleRow } = ctx;
   const P = (path: number[]): string => `data-p="${path.join('.')}"`;
   let h = '';
       const g = find('Doom-scroll guard');
-      h += `<h1>Focus guard</h1><p class="lead">While a focus session runs, your cat keeps distractions away.</p>`;
+      const sites = state.diary.guardSites || [];
+      const on = g ? sub(g, 'Swat') : null;
+      const live = !!(on && on.it.on);
+      h += `<div class="page-head"><div><h1>Focus guard</h1><p class="lead">While a focus session runs, your cat keeps distractions away.</p></div><span class="statuspill${live ? ' on' : ''}"><i aria-hidden="true"></i>${live ? 'Guarding' : 'Off'}</span></div>`;
       if (g) {
-        const on = sub(g, 'Swat');
         const edit = sub(g, 'Edit');
-        const live = on && on.it.on;
         const STYLES = [
           ['Gentle', 'Gentle', 'Your cat warns you, nothing closes.'],
           ['Warn', 'Warn first', 'A warning, then the tab closes.'],
@@ -38,7 +39,18 @@ export function renderGuardPage(ctx: PanelViewContext): string {
                 edit.p
               )}>Edit…</button></div>`
             : ''
-        }</div></div>`;
+        }${
+          sites.length
+            ? `<div class="row sites-row"><div class="lbl"><b>Watching ${sites.length} site${
+                sites.length === 1 ? '' : 's'
+              }</b></div><div class="sitechips">${sites
+                .slice(0, 8)
+                .map((site) => `<span class="sitechip">${esc(site.replace(/^www\./, ''))}</span>`)
+                .join('')}${
+                sites.length > 8 ? `<span class="sitechip more">+${sites.length - 8}</span>` : ''
+              }</div></div>`
+            : ''
+        }</div></div><p class="note">The guard only steps in while a focus session is running — it stays quiet on breaks and while paused.</p>`;
       }
   return h;
 }

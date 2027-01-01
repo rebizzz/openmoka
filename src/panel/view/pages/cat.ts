@@ -8,7 +8,7 @@ export function renderCatPage(ctx: PanelViewContext): string {
   let { wardTab, deskTab } = state;
   let h = '';
       const coat = find('Coat');
-      h += `<h1>Your cat</h1><p class="lead">Pick a coat, dress your cat up, and choose how it behaves.</p><div class="sec" style="margin-top:4px">Coat</div>`;
+      h += `<div class="page-head"><div><h1>Your cat</h1><p class="lead">Pick a coat, dress your cat up, and choose how it behaves.</p></div><button class="btn small catnip-btn" data-catnip="1" aria-label="Give your cat catnip" title="Give your cat catnip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c2-6 6-9 12-11"/><path d="M8.5 14.5c-1.8-.3-3-1.6-3.4-3.6 2 .1 3.4 1 4.1 2.7"/><path d="M12 10.5c-.2-1.9.5-3.4 2.2-4.5.6 1.8.2 3.4-1.3 4.8"/><path d="M15.5 12.8c1.7.2 3 1.3 3.7 3.2-1.9.2-3.4-.5-4.3-2.2"/></svg><span>Catnip</span></button></div><div class="sec" style="margin-top:4px">Coat</div>`;
       if (coat) {
         h += `<div class="card"><div class="coats">${(coat.it.sub || [])
           .map((o, j) => {

@@ -1,7 +1,9 @@
 import { sendPanel } from '../shared/bridge';
+import { triggerCatnipDemo } from './catnip';
 import { MIXES } from './data';
 import { byId } from './dom';
 import { closeModal, openModal, showInfoModal } from './modal';
+import { openOnboarding } from './onboarding';
 import { DEMO, render, runtime, state } from './runtime';
 import { esc } from './view/context';
 
@@ -55,6 +57,17 @@ export function openSitesEditor(): void {
 }
 
 export function actPanelTarget(target: HTMLElement): void {
+  const catnipBtn = target.closest<HTMLElement>('[data-catnip]');
+  if (catnipBtn) {
+    if (DEMO) triggerCatnipDemo(catnipBtn);
+    else sendPanel({ type: 'catnip' });
+    return;
+  }
+  const onboardBtn = target.closest<HTMLElement>('[data-onboard]');
+  if (onboardBtn) {
+    openOnboarding(true);
+    return;
+  }
   const pageBtn = target.closest<HTMLElement>('[data-page]');
   if (pageBtn) {
     state.page = pageBtn.dataset.page || 'timer';

@@ -94,7 +94,7 @@ export function createDemoData(): DemoData {
     },
     { t: 'Cat lies across the screen on breaks', toggle: true, on: true, en: true },
     { t: 'Start next focus on its own', toggle: true, on: false, en: true },
-    { t: 'Sounds', toggle: true, on: true, en: true },
+    { t: 'Cat sounds', toggle: true, on: true, en: true },
     {
       t: 'Keyboard Sound',
       sub: [

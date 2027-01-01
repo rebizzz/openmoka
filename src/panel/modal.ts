@@ -2,15 +2,17 @@ import { byId } from './dom';
 
 let lastModalFocus: HTMLElement | null = null;
 let pointerOpener: HTMLElement | null = null;
+let modalOnClose: (() => void) | null = null;
 
 export function setModalOpener(opener: HTMLElement | null): void {
   pointerOpener = opener;
 }
 
-export function openModal(html: string): void {
+export function openModal(html: string, onClose?: () => void): void {
   const opener =
     pointerOpener || (document.activeElement instanceof HTMLElement ? document.activeElement : null);
   lastModalFocus = opener;
+  modalOnClose = onClose || null;
   const card = byId('modalCard');
   const backdrop = byId('modalBackdrop');
   card.innerHTML = html;
@@ -31,7 +33,10 @@ export function closeModal(): void {
   pointerOpener = null;
   const restore = lastModalFocus;
   lastModalFocus = null;
+  const onClose = modalOnClose;
+  modalOnClose = null;
   if (restore?.isConnected) restore.focus();
+  if (onClose) onClose();
 }
 
 export function showPermHelp(kind: string, platform = 'linux'): void {

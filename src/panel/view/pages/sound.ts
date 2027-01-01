@@ -6,7 +6,7 @@ export function renderSoundPage(ctx: PanelViewContext): string {
   const P = (path: number[]): string => `data-p="${path.join('.')}"`;
   let h = '';
       h += `<h1>Sounds</h1><p class="lead">Cat sounds, keyboard clicks and background mixes.</p><div class="card">${toggleRow(
-        find('Sounds'),
+        find('Cat sounds'),
         'Cat sounds',
         'Purrs, chimes and soft meows'
       )}</div>`;
@@ -69,7 +69,7 @@ export function renderSoundPage(ctx: PanelViewContext): string {
                     )}">×</button></div>`
                 )
                 .join('')
-            : `<div class="row"><div class="lbl"><b>Nothing playing</b><span>Pick a mix or tap sounds below to layer your own</span></div></div>`
+            : `<div class="row empty-row"><div class="lbl"><b>Nothing playing</b><span>Pick a mix or tap sounds below to layer your own</span></div></div>`
         }${toggleRow(sub(bg, 'Only during focus'), 'Only during focus sessions', 'Quiet on breaks and while paused')}${
           on.length && off
             ? `<div class="row"><div class="lbl"><b>${on.length} sound${
@@ -82,7 +82,7 @@ export function renderSoundPage(ctx: PanelViewContext): string {
           const cur = on.length === Object.keys(mix).length && on.every((id) => lv[id] === mix[id]);
           return `<button class="mix${cur ? ' on' : ''}" data-mix="${j}" aria-pressed="${cur}"><span class="ics">${Object.keys(mix)
             .map((id) => `<svg viewBox="0 0 24 24">${AMBI[id].ic}</svg>`)
-            .join('')}</span><b>${esc(n)}</b></button>`;
+            .join('')}</span><b>${esc(n)}</b><span class="mix-meta">${Object.keys(mix).length} layers</span></button>`;
         }).join('')}</div>`;
 
         h += `<div class="sec">All sounds</div><div class="card agroups"><div class="atiles">${AMBG.flatMap(([, list]) => list)

@@ -27,6 +27,7 @@ export interface DoctorInfo {
 export interface AboutInfo {
   version?: string;
   platform?: string;
+  onboarded?: boolean;
   doctor?: DoctorInfo;
 }
 
