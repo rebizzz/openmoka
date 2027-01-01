@@ -1,8 +1,9 @@
 OpenMoka top-level public assets
 
 - cat.webp: copy of public/coats/cat.webp; see public/coats/LICENSE.txt.
-- mark.svg, mark.webp: original OpenMoka cat mark and app icon artwork,
-  licensed under AGPL-3.0-only.
+- mark.svg, mark.webp: original OpenMoka cat mark and app icon artwork used by
+  the website, app icons, tray icon and installer art, licensed under
+  AGPL-3.0-only.
 - nono.mp3: short one-shot sound effect used by Focus Guard. Its original
   source and license were not recorded when the file was added, and the file
   contains only FFmpeg/LAME encoder metadata. Provenance is currently unknown;

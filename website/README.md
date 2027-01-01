@@ -16,10 +16,10 @@ bun install
 bun run dev
 ```
 
-The site uses the root base path (`base: '/'`):
+The site uses `base: '/openmoka'` because it deploys to <https://rebizzz.github.io/openmoka/>:
 
-- Local: <http://localhost:4321/>
-- Deploy at the root of your GitHub Pages site or custom domain.
+- Local: <http://localhost:4321/openmoka/>
+- Keep the `/openmoka` prefix on local links and public assets.
 
 ## Build
 

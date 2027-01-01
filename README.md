@@ -16,37 +16,41 @@
   A small desktop focus companion for Linux, macOS and Windows.
 </p>
 
-## Get started
+## Download
 
-Download the latest build from the [website](https://rebizzz.github.io/openmoka/download/) or [GitHub Releases](https://github.com/rebizzz/openmoka/releases/latest).
+Get the latest build from the [website](https://rebizzz.github.io/openmoka/) or [GitHub Releases](https://github.com/rebizzz/openmoka/releases/latest). Release files have fixed names so links keep working between versions:
 
-Installers use fixed names, so the download links keep working between releases:
+- Windows: `latest.exe`, `latest.msi`
+- macOS: `latest-arm64.dmg`, `latest-x64.dmg`
+- Linux: `latest.deb`, `latest.rpm`, `latest.AppImage`, `latest-linux.tar.zst`
+- Arch Linux: `latest.pkg.tar.zst` for the prebuilt package, or `openmoka` and `openmoka-git` on the AUR
 
-- Windows: `latest.exe` or `latest.msi`
-- macOS: `latest-arm64.dmg` or `latest-x64.dmg`
-- Linux: `latest.deb`, `latest.rpm`, `latest.AppImage`, `latest-linux.tar.zst`, or the Arch package and AUR
+Each release also ships `SHA256SUMS.txt`.
 
 ![OpenMoka desktop preview](docs/assets/website.png)
 
 <p align="center">
   <img src="docs/assets/panel-timer.png" alt="Timer panel" width="48%" />
-  <img src="docs/assets/panel-cat.png" alt="Cat wardrobe" width="48%" />
+  <img src="docs/assets/panel-cat.png" alt="Cat panel" width="48%" />
+  <img src="docs/assets/panel-sounds.png" alt="Sounds panel" width="48%" />
+  <img src="docs/assets/onboarding-themes.png" alt="Welcome guide theme picker" width="48%" />
 </p>
 
 ## What it does
 
-- A desktop cat that types along with you, mirrors mouse movement and scroll, takes nap breaks, and purrs when you hold and pat it.
+- A desktop cat that types along with you, follows your pointer and scroll, and takes nap breaks. Hold and pat it to hear it purr; drag while holding to carry it around.
 - A focus timer with tasks, to-dos, a sticky note, daily goals and local progress stats.
-- An optional Focus Guard that closes distracting tabs in Gentle, Warn first or Strict mode.
-- Midnight, Paper and Ocean themes, 10 coats, accessories and matching desk styles.
-- Keyboard sound packs, a local ambient mixer, and a catnip reaction from the panel.
-- A first-run welcome guide, tray controls and keyboard shortcuts for quick access.
+- Focus Guard closes distracting tabs in Gentle, Warn first or Strict mode while a focus session is running.
+- Paper, Midnight and Ocean themes, 10 coats, accessories and matching desk styles.
+- Keyboard sound packs, an ambient mixer, and a Catnip button (or type `catnip`) for a playful reaction.
+- A short first-run guide, plus tray controls and keyboard shortcuts.
+- An optional update check in Settings that reads the latest GitHub release and points you to the installer.
 
 Everything runs locally. There is no account, telemetry or paid tier.
 
 ## Build from source
 
-You need Bun, Rust and the Tauri system libraries for your platform. Build the frontend before Rust embeds `dist/`.
+You need Bun, Rust and the Tauri v2 system libraries for your platform. The Rust binary embeds `dist/`, so build the frontend first.
 
 ```bash
 bun install --frozen-lockfile
@@ -60,7 +64,7 @@ On NixOS, `nix-shell` provides the toolchain:
 nix-shell --run 'bun install --frozen-lockfile && bun run build && bun x tauri build'
 ```
 
-See the [help page](https://rebizzz.github.io/openmoka/help/) for distro packages and troubleshooting.
+See the [help page](https://rebizzz.github.io/openmoka/help/) for packages and troubleshooting.
 
 ## Contributing
 
@@ -70,6 +74,6 @@ On Wayland, global typing mirroring needs `input` group access. See [SECURITY.md
 
 ## Credits
 
-Source code and original artwork are licensed under AGPL-3.0-only. See [LICENSE](LICENSE), [NOTICE](NOTICE), and [LICENSES.md](LICENSES.md) for the full asset and third-party license index. Bundled keyboard and ambient sounds are CC0 1.0.
+Source code and original artwork are licensed under AGPL-3.0-only. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [LICENSES.md](LICENSES.md) for the asset and third-party license index. Bundled keyboard and ambient sounds are CC0 1.0.
 
 Questions, complaints, or takedown requests: **guardiansofspartax@gmail.com**.

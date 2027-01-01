@@ -1,8 +1,8 @@
 OpenMoka cat model SVG artwork
 
-Files in this directory (defs.ts, rig.ts, nap.ts) are original OpenMoka artwork
-created for the project and licensed under AGPL-3.0-only. See the repository
-root LICENSE file for the full license text.
+Files in this directory (defs.ts, rig.ts, nap.ts, and the index.ts re-export)
+are original OpenMoka artwork created for the project and licensed under
+AGPL-3.0-only. See the repository root LICENSE file for the full license text.
 
 Covered artwork includes the cat rig, desk props, wearables/accessories, nap
 and basket model. Related original OpenMoka art in src/cat/nipArt.ts and other

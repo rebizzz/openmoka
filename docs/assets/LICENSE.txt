@@ -1,5 +1,7 @@
 OpenMoka documentation screenshots
 
-The PNG screenshots in this directory show the OpenMoka app and were created
-for the project. They are licensed under AGPL-3.0-only. See the repository root
-LICENSE file for the full license text.
+The PNG screenshots in this directory (website.png, onboarding.png,
+onboarding-themes.png, panel-timer.png, panel-cat.png, panel-sounds.png,
+panel-stats.png, panel-guard.png, panel-settings.png) show the OpenMoka app
+and website and were created for the project. They are licensed under
+AGPL-3.0-only. See the repository root LICENSE file for the full license text.

@@ -10,6 +10,29 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    slug: 'openmoka-1-8-0',
+    title: 'OpenMoka 1.8.0',
+    version: '1.8.0',
+    date: '2027-01-01',
+    description:
+      'A calmer redesigned panel with first-run onboarding, patting and catnip for your cat, Paper as the default look, and matching app and installer artwork.',
+    changes: [
+      'The panel has a new layout for Timer, Stats, Your cat, Sounds, Focus guard and Settings.',
+      'A short first-run welcome guide helps pick a theme and timer rhythm, and can be reopened from Settings.',
+      'Hold and pat the cat to hear it purr, drag to carry it, and use the Catnip button for a quick reaction.',
+      'Paper is now the default theme across the app, cat and website, with Midnight and Ocean still available.',
+      'App icon, tray icon, NSIS and MSI artwork and the macOS DMG background now match the website mark.',
+      'Settings includes a manual update check that asks GitHub Releases for the newest version and links to the download.',
+      'The cat wakes and naps more gently, with softened half-open eye frames.',
+      'Rust input, Focus Guard and fullscreen handling got a round of fixes across Linux, Windows and macOS.',
+      'Linux releases include fixed-name latest installers, and the Arch openmoka package now installs the prebuilt binary while openmoka-git builds from source.',
+    ],
+    paragraphs: [
+      'OpenMoka 1.8.0 focuses on the everyday feel of the app. The redesigned panel puts the timer, task note, sounds, cat wardrobe and guard controls in a clearer order, and the new welcome guide makes the first minute less empty.',
+      'The app still runs locally with no account, telemetry or license key. The update check in Settings is only there when you click it: it reads the latest GitHub release and points you at the installer for your platform.',
+    ],
+  },
+  {
     slug: 'openmoka-1-7-0',
     title: 'OpenMoka 1.7.0',
     version: '1.7.0',

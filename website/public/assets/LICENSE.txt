@@ -3,7 +3,8 @@ OpenMoka website artwork
 The images in this directory are original OpenMoka artwork or previews rendered
 from the OpenMoka cat model and mark:
 
-- mark.webp, mark-badge.webp: OpenMoka mark assets.
+- mark.webp, mark-badge.webp: OpenMoka mark assets used in the site header,
+  footer and page content.
 - cat.webp: cat render, same as public/cat.webp.
 - coats/*.webp: cat coat previews, same as public/coats/small/*.webp.
 - desk-wallpaper.webp: website desk background created for OpenMoka from the

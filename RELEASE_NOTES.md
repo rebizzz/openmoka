@@ -1,46 +1,44 @@
-# OpenMoka 1.7.0
+# OpenMoka 1.8.0
 
-OpenMoka is a free, local-only desktop focus cat under **AGPL-3.0-only** - a small companion built with Tauri v2, Rust, TypeScript and Bun.
+A desktop focus companion for Linux, macOS and Windows, built with Tauri v2, Rust, TypeScript and Bun. Free and local-only under AGPL-3.0-only.
 
-## Highlights
+## What's new
 
-### Focus Guard fixes
+### Redesigned panel and first-run guide
 
-- The paw overlay window is shown and painted before the reach animation starts, so the tab closes only after the paw actually extends.
-- The arm and paw use the selected cat coat colors instead of falling back to black.
-- The reach arm has a dark ink outline so it stays visible over light and dark websites.
-- Removed the walk message feedback loop that could hide the overlay during a swat.
-- The cat stays angry through the warning countdown and swat, then calms down after the hit.
+The control panel has a fresh layout across Timer, Stats, Your cat, Sounds, Focus guard and Settings. A new three-step welcome guide helps new users pick a theme and timer rhythm, and can be reopened later from Settings. On first launch the panel opens automatically until the guide is completed or skipped. The Catnip button sits on the cat page, and Settings has a visual theme picker.
 
-### Restored original cat art
+### Paper by default
 
-- Cat rig, coat colors, cat CSS, mouse/keyboard/clock art and walk overlay styles now match the original release art.
+Paper is now the default theme across the app, cat and website, with Midnight and Ocean still one click away. The redesigned panel, onboarding guide and new screenshots all use it out of the box.
 
-### Frontend rebuild
+### Patting, carrying and catnip
 
-- Code is grouped into feature folders: `src/cat/`, `src/panel/`, `src/walk/`, `src/shared/`.
-- Frontend is built with Bun (`scripts/build.ts`) and a small Bun dev server (`scripts/dev.ts`); Vite is gone.
-- Typed Tauri events and commands replace `eval` string injection.
+Hold and pat the cat to make it purr, then drag while holding to carry it around. The catnip reaction now has its own button on the cat page in addition to typing `catnip`. The nap eye was softened for a calmer sleeping pose, and several interaction issues were fixed.
 
-### Website
+### Update check
 
-- New Astro landing site in `website/` using the real cat frontend and real control panel in live iframes, plus a draggable desktop preview with an interactive mini browser, coat/wardrobe picker, Focus Guard swat demo, bundled ambient recordings, comparison pages, help, privacy/terms and release notes.
-- Static site with bundled fonts and no trackers. GitHub Pages workflow runs only for `website/**` changes.
+Settings has a manual update check. Clicking it asks GitHub Releases for the newest version and shows a download link when a newer installer exists. It does not install or replace the app by itself.
 
-### Installer & packaging
+### One mark everywhere
 
-- Windows NSIS sidebar/header artwork rebuilt as 2× high-DPI bitmaps.
-- Linux `.deb`, `.rpm`, Arch package, AppImage and portable tarball metadata updated.
-- `openmoka` and `openmoka-git` packages available on the AUR.
+App icons, the tray icon, DMG background, NSIS sidebar/header, and MSI artwork now match the website mark: a peach rounded badge with the black cat face and lime eyes.
 
-## Install
+### Website and downloads
 
-Download the installer or package for your platform from GitHub Releases:
+The website now lives at https://rebizzz.github.io/openmoka/ and deploys under the `/openmoka` path. Download buttons go through the OS-aware download page. Releases publish stable filenames and `SHA256SUMS.txt`:
 
-- **Linux:** `.deb`, `.rpm`, `.pkg.tar.zst`, AppImage, `.tar.zst`
-- **Windows:** NSIS `.exe` and MSI
-- **macOS:** DMG and `.app.tar.gz`
+- **Linux:** `latest.deb`, `latest.rpm`, `latest.AppImage`, `latest-linux.tar.zst`, `latest.pkg.tar.zst`
+- **Arch Linux:** `openmoka` (prebuilt package, also on the AUR) and `openmoka-git` (AUR, built from source)
+- **Windows:** `latest.exe`, `latest.msi`
+- **macOS:** `latest-arm64.dmg`, `latest-x64.dmg`
+
+### Fixes and maintenance
+
+- Rust input and Focus Guard fixes, X11 `RECORD` repairs, and cross-platform build fixes.
+- Updated for current `rodio` and `windows` crate APIs.
+- Added per-asset `LICENSE.txt` notices, the `LICENSES.md` asset index, and refreshed repository docs.
 
 ## License
 
-AGPL-3.0-only. Free forever, no account, no telemetry, no license key.
+AGPL-3.0-only. No account, telemetry or paid tier. See `LICENSE`, `NOTICE` and `LICENSES.md`.

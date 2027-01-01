@@ -1,5 +1,7 @@
 OpenMoka app icons
 
 openmoka.svg and the derived PNG, ICO and ICNS files in this directory were
-created for OpenMoka and are licensed under AGPL-3.0-only. See the repository
+created for OpenMoka and are licensed under AGPL-3.0-only. They also supply the
+tray icon through the app's default window icon and match the website mark: a
+peach rounded badge with a black cat face and lime eyes. See the repository
 root LICENSE file for the full license text.

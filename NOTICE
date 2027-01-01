@@ -1,15 +1,15 @@
-OpenMoka - Licensing & Third-Party Notices
+OpenMoka - Licensing and Third-Party Notices
 
 Source Code
 -----------
-OpenMoka is free, open-source software licensed under the GNU Affero General Public
-License v3.0 (AGPL-3.0-only). See LICENSE for the full text, or fetch the
+OpenMoka is free, open-source software licensed under the GNU Affero General
+Public License v3.0 (AGPL-3.0-only). See LICENSE for the full text, or fetch the
 corresponding source from:
 
   https://github.com/rebizzz/openmoka
 
-OpenMoka is a free, open-source desktop focus companion containing no
-telemetry, no activation keys, and no paywalled features.
+OpenMoka is a local-only desktop focus companion with no telemetry, activation
+keys, or paywalled features.
 
 See LICENSES.md for the complete asset-by-asset license index.
 
@@ -25,12 +25,15 @@ Original OpenMoka artwork is part of the source tree under AGPL-3.0-only:
 - Cursor SVGs: public/cursors/ (see public/cursors/LICENSE.txt).
 - App mark and top-level public assets: public/mark.svg, public/mark.webp,
   public/cat.webp (see public/LICENSE.txt).
-- Inline UI, wardrobe and desk SVG art: src/cat/desk.ts, src/panel/data/assets.ts,
-  src/panel/view/ and related source modules (covered by LICENSE).
-- App icons: src-tauri/icons/openmoka.svg and derived PNG/ICO/ICNS icons (see
-  src-tauri/icons/LICENSE.txt).
+- Inline UI, wardrobe, onboarding and desk SVG art: src/cat/desk.ts,
+  src/panel/data/assets.ts, src/panel/view/, src/panel/onboarding.ts, and
+  related source modules (covered by LICENSE).
+- App icons and tray icon: src-tauri/icons/openmoka.svg and derived PNG/ICO/ICNS
+  icons (see src-tauri/icons/LICENSE.txt).
 - Installer artwork: src-tauri/installer/ (see src-tauri/installer/LICENSE.txt).
-- README screenshots: docs/assets/ (see docs/assets/LICENSE.txt).
+  App icons, tray icon and installer art use the OpenMoka mark: peach rounded
+  badge, black cat face, lime eyes.
+- README and docs screenshots: docs/assets/ (see docs/assets/LICENSE.txt).
 - Website artwork: website/public/assets/ (see website/public/assets/LICENSE.txt);
   site icons and screenshot: website/public/ (see website/public/LICENSE.txt).
 - Website demo copy: website/public/cat-demo/ is generated from public/ and the

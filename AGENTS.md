@@ -1,41 +1,73 @@
 # AGENTS.md
 
-Notes for humans and coding agents working in this repo.
+Practical notes for coding agents working in this repo.
 
-## Stack & Layout
+## Repo layout
 
-- **Backend (`src-tauri/src/`):** Rust + Tauri v2 (`openmoka`). Manages windows (`cat`, `panel`, `walk`), `store.json` persistence, global input, Focus Guard, tray menu, and audio (`rodio`).
-- **Frontend (`src/`):** Strict TypeScript bundled with Bun's built-in bundler (`scripts/build.ts`) and served in dev by `scripts/dev.ts`. Multi-page app (`src/index.html`, `src/panel.html`, `src/walk.html`) speaking to Rust through typed Tauri events and commands in `src/shared/bridge.ts`.
-- **Installers (`src-tauri/installer/`, `packaging/`):** Branded NSIS/WiX images and hooks, macOS DMG background, Linux AppStream metadata/desktop entry/packages.
-- **Website (`website/`):** Astro landing site (plain HTML/CSS + small vanilla TS enhancement script), own screenshots/assets, no trackers. Deployed by `.github/workflows/website.yml` only when `website/**` changes. Uses `base: '/'` and GitHub Releases links; never copy competitor text, user comments or download numbers.
+- **Backend (`src-tauri/src/`):** Rust + Tauri v2 (`openmoka`). Windows (`cat`, `panel`, `walk`), `store.json` persistence, global input, Focus Guard, tray menu, audio (`rodio`), and platform code.
+- **Frontend (`src/`):** Strict TypeScript bundled with Bun (`scripts/build.ts`) and served in dev by `scripts/dev.ts` on port 1420 at `/`. Multi-page app with `src/index.html`, `src/panel.html`, and `src/walk.html`. IPC goes through typed Tauri events and commands in `src/shared/bridge.ts`.
+- **Cat window (`src/cat/`):**
+  - Entry: `cat.ts`, plus `ambient.ts` for procedural and looped ambient audio.
+  - Models: `models/{defs,rig,nap,index}.ts` hold the cat rig, basket/nap model, shared defs, and SVG models with `models/LICENSE.txt`.
+  - Data: `data/{coats,lines,keyboard,types,index}.ts`.
+  - Helpers: `lib/{audio,geometry,keyboard,layers}.ts`.
+  - Features: `pat.ts` (hold/pat, purr, drag/carry), `catnip.ts` + `nipArt.ts` + `nipMath.ts`, `desk.ts`, `overlay.ts` (break takeover), `task.ts`, `note.ts`, `todo.ts`.
+  - Styles: `styles/*.css`, imported in order by `styles/cat.css`.
+- **Panel window (`src/panel/`):**
+  - Entry and controller modules: `panel.ts`, `runtime.ts`, `actions.ts`, `inputs.ts`, `modal.ts`, `dom.ts`, `onboarding.ts`, `catnip.ts`.
+  - Data: `data/{assets,parse,types,index}.ts`.
+  - View: `view/{render,context,morph}.ts` and `view/pages/{timer,stats,cat,sound,guard,settings}.ts`.
+  - Demo mode: `demo/{fixture,controller}.ts` for the browser build when Tauri is absent.
+  - Styles: split files in `styles/*.css`, linked from `panel.html`.
+- **Walk overlay (`src/walk/walk.ts`):** Fullscreen transparent reach-out paw overlay for Focus Guard swats, driven by typed `walk-command` events.
+- **Shared (`src/shared/`):** `bridge.ts` (typed IPC, `invoke`, `listen`, `@tauri-apps/api`) and `sprites.ts` (shared SVG defs and cat-stage builders). No `__TAURI_INTERNALS__` access and no `window.webkit` shim.
+- **Native modules:**
+  - `src-tauri/src/platform/{linux,windows,macos}/`: layer shell, drag, toplevel/window queries, fullscreen detection, autostart.
+  - `src-tauri/src/guard/`: Focus Guard detection, matching, verified tab close, swat timeline.
+  - `src-tauri/src/input/`: evdev/XRecord/CGEventTap/Win32 hooks feeding batched input events.
+  - `src-tauri/src/ipc/`: typed `PcMessage`, `PanelMessage`, `WalkMessage` contracts and outbound `CatCommand`, `CatInput`, `PanelCommand`, `WalkCommand` events.
+- **Packaging and installers:** `src-tauri/installer/` (DMG, NSIS, WiX art and hooks), `packaging/` (desktop entry, AppStream metadata, Arch packaging script), `aur/` (`openmoka` prebuilt and `openmoka-git` VCS packages).
+- **Website (`website/`):** Astro static site with its own assets, live app demo, help/download pages, and no trackers. It deploys to GitHub Pages at `https://rebizzz.github.io/openmoka/` with Astro `base: '/openmoka'`; links and assets in site code must include that base. The workflow runs when `website/**`, `src/**`, `public/**`, `scripts/**`, lockfiles, `package.json`, `tsconfig.json`, or the workflow itself change. Do not copy competitor text, user comments, or download counts.
 
-Key modules:
-- `src/shared/bridge.ts`, `src/shared/sprites.ts` - Typed Tauri v2 IPC (`invoke`, `listen`, `@tauri-apps/api`) and shared SVG defs/cat-stage builders. No `__TAURI_INTERNALS__` access, no `window.webkit` shim.
-- `src/cat/` - Cat window. Entry `cat.ts` + `ambient.ts`; model/data tables live in `data/` (`coats.ts`, `lines.ts`, `keyboard.ts`, `types.ts`); behavior/render helpers live in `lib/` (`audio.ts`, `geometry.ts`, `keyboard.ts`, `layers.ts`); styles in `styles/cat.css`.
-- `src/panel/` - Control panel window. Entry `panel.ts`; model/data in `data/` (`assets.ts`, `types.ts`, `parse.ts`); HTML renderer, view context, DOM `morph()` and per-page templates in `view/` (`render.ts`, `context.ts`, `morph.ts`, `pages/*.ts`); browser demo fixture/controller in `demo/`; styles in `styles/panel.css`.
-- `src/walk/walk.ts` - Fullscreen transparent reach-out paw overlay (`src/walk.html`) driven by typed `walk-command` events.
+## Frontend file naming and cleanup
 
-Frontend layout convention: keep window entrypoints at the feature root, put model/static data in `data/`, view/template/DOM code in `view/`, and behavior helpers in `lib/`. Name files for their role inside the folder (no redundant `cat-`/`panel-` prefix). When moving frontend files, update imports and the `<link>`/`<script>` tags in `src/*.html`.
-- `src-tauri/src/platform/{linux,windows,macos}/` - Layer-shell/drag/toplevel queries, Win32 FFI + fullscreen/overlay handling, macOS accessibility/fullscreen, autostart.
-- `src-tauri/src/guard/` & `src-tauri/src/input/` - Global input monitoring, batched input events, Focus Guard detection/matching/swat/verified tab closing.
-- `src-tauri/src/ipc/` - Typed message contracts (`PcMessage`, `PanelMessage`, `WalkMessage`) and typed outbound events (`CatCommand`, `CatInput`, `PanelCommand`, `WalkCommand`).
+- No hyphenated frontend filenames. Use short role-based names (`catnip.ts`, `nipArt.ts`, `nipMath.ts`, `onboarding.ts`), not `cat-something.ts` or `panel-something.ts` inside a feature folder.
+- Keep window entrypoints at the feature root, models/data in `models/` or `data/`, view/template/DOM code in `view/`, and behavior helpers in `lib/` or root feature modules.
+- When moving or renaming frontend files, update all imports and the `<link>`/`<script>` tags in `src/*.html` and `scripts/build.ts` if needed.
+- Delete dead helpers, messages, and shim layers instead of keeping legacy wrappers. Breaking internal APIs is fine when user behavior and checks stay green.
 
-## Non-Negotiable Rules
+## Non-negotiable rules
 
-1. Keep everything free, local-only, and **AGPL-3.0-only**. Never add license gates, telemetry, or external proprietary endpoints.
-2. Prefer standard protocols (`wlr-layer-shell`, `wlr-foreign-toplevel-manager`, `zwp-relative-pointer`, X11 EWMH, native Win32/macOS APIs) first. Compositor-specific CLI adapters (`hyprctl`, `swaymsg`, `niri`, `kdotool`, `wtype`, `ydotool`, `xdotool`) are allowed strictly as capability-detected fallbacks with timeouts, never as unconditional assumptions.
-3. [`src-tauri/Cargo.toml`](src-tauri/Cargo.toml) enforces `dead_code = "deny"`, `unused_imports = "deny"`, `unused_variables = "deny"`, `unused_mut = "deny"`, and `unsafe_code = "deny"`. Isolate `unsafe` inside narrow OS FFI modules with documented `SAFETY` invariants.
-4. Lock `AppState` with `.lock().unwrap_or_else(|e| e.into_inner())` - never silently discard a poisoned lock or hold the mutex across blocking I/O.
-5. Use **Bun** (`bun install --frozen-lockfile`, `bun run typecheck`, `bun run build`, `bun x tauri ...`). Production frontend build is Bun's bundler (`scripts/build.ts`), not Vite. Don't add `package-lock.json`. TypeScript must stay `strict: true`.
-6. **Fresh, clean code over legacy bloat.** Delete dead helpers/messages/shim layers and rewrite or split modules when that produces simpler, safer code. Breaking old internals is fine if the user-facing behavior improves and the checks stay green - don't preserve workarounds just because they existed. Avoid stringly-typed `eval`/JavaScript injection; use typed IPC/events.
-7. Use native platform APIs and check current official docs before adding platform workarounds. Never fake platform behavior or hide failures with catch-all retries.
-8. Keep security/privacy docs honest when permissions or data flows change.
+1. Keep everything free, local-only, and **AGPL-3.0-only**. No license gates, telemetry, analytics, or proprietary endpoints. The only permitted external request is the user-triggered GitHub Releases update check; keep CSP allowances narrow.
+2. Prefer standard protocols and native APIs first (`wlr-layer-shell`, `wlr-foreign-toplevel-manager`, `zwp-relative-pointer`, X11 EWMH, native Win32/macOS APIs). Compositor CLI helpers (`hyprctl`, `swaymsg`, `niri`, `kdotool`, `wtype`, `ydotool`, `xdotool`) are capability-detected fallbacks with timeouts only.
+3. `src-tauri/Cargo.toml` denies `dead_code`, `unused_imports`, `unused_variables`, `unused_mut`, and `unsafe_code`. Keep `unsafe` inside narrow FFI leaf modules with documented `SAFETY` comments.
+4. Lock `AppState` with `.lock().unwrap_or_else(|e| e.into_inner())`; never silently drop a poisoned lock or hold the mutex across blocking I/O.
+5. Use **Bun** (`bun install --frozen-lockfile`, `bun run typecheck`, `bun run build`, `bun x tauri ...`). Production frontend build is Bun's bundler, not Vite. Never add `package-lock.json`. TypeScript stays `strict` with `noUnusedLocals` and `noUnusedParameters`.
+6. Avoid stringly-typed `eval` or JavaScript injection in WebViews. Use typed IPC and events.
+7. Keep security/privacy docs honest when permissions, storage, or data flows change.
+8. Never print, log, paste, or commit secrets, tokens, or private keys.
 
-## Verification Command
+## Version and release notes
+
+- Manifests are kept in sync by `scripts/check-versions.sh`: `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `flake.nix`, `aur/openmoka/PKGBUILD`, `website/package.json`, and `packaging/org.openmoka.app.metainfo.xml`.
+- Keep `CHANGELOG.md` and `RELEASE_NOTES.md` in plain, specific prose without em dashes.
+- Release assets use stable names (`latest.exe`, `latest.msi`, `latest-arm64.dmg`, `latest-x64.dmg`, `latest.deb`, `latest.rpm`, `latest.AppImage`, `latest.pkg.tar.zst`, `latest-linux.tar.zst`) plus `SHA256SUMS.txt`.
+
+## Licensing and assets
+
+- Source code and original artwork are AGPL-3.0-only (root `LICENSE`).
+- Every asset folder has its own `LICENSE.txt`; new asset directories need one. `LICENSES.md` is the asset index and `NOTICE` is the top-level summary. Update both when adding or moving artwork.
+- App icons, tray icon, and DMG/NSIS/MSI installer artwork use the website mark: peach rounded badge, black cat face, lime eyes. Keep new icon or installer art consistent with it.
+- Keyboard sounds and ambient loops are CC0 1.0 (see `public/sounds/LICENSE.txt`). `public/nono.mp3` has unknown provenance and is documented in `public/LICENSE.txt`. Website fonts are OFL 1.1; favourite tile icons are Simple Icons (CC0).
+
+## Checks
+
+Run before handing off:
 
 ```bash
 nix-shell --run '
   bun install --frozen-lockfile &&
+  bash scripts/check-versions.sh &&
   bun run typecheck &&
   bun run build &&
   cd src-tauri &&
@@ -44,3 +76,10 @@ nix-shell --run '
   cargo test --locked
 '
 ```
+
+Without Nix, run the same commands directly with Bun and Rust installed.
+
+## Commit style
+
+- Small, focused commits with short imperative subjects such as `feat(panel): ...`, `fix(app): ...`, `docs: ...`, `chore(deps): ...`.
+- Keep docs-only changes separate from code changes when practical.
