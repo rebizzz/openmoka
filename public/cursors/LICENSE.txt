@@ -1,0 +1,8 @@
+OpenMoka cursors
+
+The SVG cursor files in this directory (including per-coat subdirectories and
+embedded PNG renders) are original OpenMoka artwork created for the project
+from the cat model and mark, and are licensed under AGPL-3.0-only. coats.css and
+style.css are project source files under the same license.
+
+See the repository root LICENSE file for the full license text.

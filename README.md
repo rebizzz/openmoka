@@ -35,11 +35,12 @@ Installers use fixed names, so the download links keep working between releases:
 
 ## What it does
 
-- A desktop cat that types along with you, mirrors mouse movement and scroll, and takes nap breaks.
+- A desktop cat that types along with you, mirrors mouse movement and scroll, takes nap breaks, and purrs when you hold and pat it.
 - A focus timer with tasks, to-dos, a sticky note, daily goals and local progress stats.
 - An optional Focus Guard that closes distracting tabs in Gentle, Warn first or Strict mode.
 - Midnight, Paper and Ocean themes, 10 coats, accessories and matching desk styles.
-- Keyboard sound packs and a local ambient sound mixer.
+- Keyboard sound packs, a local ambient mixer, and a catnip reaction from the panel.
+- A first-run welcome guide, tray controls and keyboard shortcuts for quick access.
 
 Everything runs locally. There is no account, telemetry or paid tier.
 
@@ -69,4 +70,4 @@ On Wayland, global typing mirroring needs `input` group access. See [SECURITY.md
 
 ## Credits
 
-Source code is licensed under AGPL-3.0-only. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for details and third-party assets. Bundled keyboard and ambient sounds are CC0 1.0.
+Source code and original artwork are licensed under AGPL-3.0-only. See [LICENSE](LICENSE), [NOTICE](NOTICE), and [LICENSES.md](LICENSES.md) for the full asset and third-party license index. Bundled keyboard and ambient sounds are CC0 1.0.

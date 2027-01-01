@@ -1,0 +1,10 @@
+OpenMoka cat coat previews
+
+The WebP images in this directory and its small/ subdirectory are rendered
+previews of the OpenMoka cat model using the coat palettes in
+src/cat/data/coats.ts. They are original project assets derived from artwork
+under src/cat/models/ and are licensed under AGPL-3.0-only.
+
+public/cat.webp is a copy of public/coats/cat.webp.
+
+See the repository root LICENSE file for the full license text.

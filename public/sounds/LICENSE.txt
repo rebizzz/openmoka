@@ -1,9 +1,11 @@
+OpenMoka bundled sounds
+
 Keyboard sounds are made from "Keyboard Soundpack #1 [Typing and Single Keystrokes]"
 by inconsequentialist (Unicae Games), https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes
 Licensed CC0 (public domain). Recorded on a Cherry KC 1000.
 The deep, crisp and soft sets are pitch- and tone-shifted versions of the same recordings.
 
-ambient/ — background sounds. Loops cut from recordings by Joseph Sardin, BigSoundBank.com, released under CC0 1.0
+ambient/ - background sounds. Loops cut from recordings by Joseph Sardin, BigSoundBank.com, released under CC0 1.0
 (public domain; commercial use allowed, no credit required). Each was trimmed, loudness-matched to -24 LUFS and
 re-encoded as 128 kbps MP3; the app blends each loop's end into its start as it plays.
   rain.mp3     "Summer Rain on Terrace"          https://bigsoundbank.com/summer-rain-on-terrace-s1019.html (0:18, 75 s)
@@ -16,3 +18,9 @@ re-encoded as 128 kbps MP3; the app blends each loop's end into its start as it 
   grass.mp3    "Countryside"                     https://bigsoundbank.com/countryside-s0097.html (0:30, 75 s)
   paddy.mp3    "Pond in a Field"                 https://bigsoundbank.com/pond-in-a-field-s0691.html (0:44, 90 s)
   stream.mp3   "Small Stream #4"                 https://bigsoundbank.com/small-stream-4-s1354.html (0:07, 90 s)
+
+All files in this directory are the CC0 recordings described above. No
+app-original or proprietary audio is stored here.
+
+public/nono.mp3 is a separate one-shot effect; its provenance is unknown. See
+../LICENSE.txt for details.

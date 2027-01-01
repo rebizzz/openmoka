@@ -1,0 +1,13 @@
+OpenMoka website public assets
+
+- apple-touch-icon.png and favicon.ico: derived from the OpenMoka app mark and
+  icons, licensed under AGPL-3.0-only.
+- screenshots/preview.png: screenshot of the OpenMoka app, licensed under
+  AGPL-3.0-only.
+- assets/: original and derived OpenMoka artwork; see assets/LICENSE.txt.
+- fonts/: Fredoka and Nunito fonts under SIL OFL 1.1; see fonts/LICENSE.txt.
+- cat-demo/: generated copy of the app frontend, including public assets and
+  sounds; follow the notice files copied alongside them and the repository root
+  LICENSE.
+
+See the repository root LICENSE file for the full AGPL-3.0-only text.

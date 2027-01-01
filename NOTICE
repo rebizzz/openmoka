@@ -11,25 +11,48 @@ corresponding source from:
 OpenMoka is a free, open-source desktop focus companion containing no
 telemetry, no activation keys, and no paywalled features.
 
-Bundled Sound Assets (public/sounds/)
--------------------------------------
-See public/sounds/LICENSE.txt for complete attribution:
+See LICENSES.md for the complete asset-by-asset license index.
 
-- Mechanical keyboard sound packs (classic, deep, crisp, soft):
-  Derived from "Keyboard Soundpack #1 [Typing and Single Keystrokes]" by
-  inconsequentialist (Unicae Games), licensed under CC0 1.0 Universal (Public Domain).
-  https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes
-
-- Ambient background loops (rain, thunder, ocean, birds, grass, paddy, stream):
-  Edited loops from recordings by Joseph Sardin (BigSoundBank.com), released under
-  CC0 1.0 Universal (Public Domain).
-
-Icons & Sprites
+Project Artwork
 ---------------
-- src-tauri/icons/openmoka.svg and derived PNG/ICO/ICNS app icons were created for
-  the OpenMoka project under AGPL-3.0-only.
-- Cat coat/desk/wardrobe SVGs in src/shared/sprites.ts and walk overlay assets are part
-  of the OpenMoka source tree under AGPL-3.0-only.
+Original OpenMoka artwork is part of the source tree under AGPL-3.0-only:
+
+- Cat rig, nap/basket and shared SVG models: src/cat/models/ (see
+  src/cat/models/LICENSE.txt).
+- Catnip overlays and face art: src/cat/nip-art.ts.
+- Cat coat preview renders: public/coats/ and public/cat.webp (see
+  public/coats/LICENSE.txt).
+- Cursor SVGs: public/cursors/ (see public/cursors/LICENSE.txt).
+- App mark and top-level public assets: public/mark.svg, public/mark.webp,
+  public/cat.webp (see public/LICENSE.txt).
+- Inline UI, wardrobe and desk SVG art: src/cat/desk.ts, src/panel/data/assets.ts,
+  src/panel/view/ and related source modules (covered by LICENSE).
+- App icons: src-tauri/icons/openmoka.svg and derived PNG/ICO/ICNS icons (see
+  src-tauri/icons/LICENSE.txt).
+- Installer artwork: src-tauri/installer/ (see src-tauri/installer/LICENSE.txt).
+- README screenshots: docs/assets/ (see docs/assets/LICENSE.txt).
+- Website artwork: website/public/assets/ (see website/public/assets/LICENSE.txt);
+  site icons and screenshot: website/public/ (see website/public/LICENSE.txt).
+- Website demo copy: website/public/cat-demo/ is generated from public/ and the
+  app build and carries the same notices.
+
+Bundled Sound Assets
+--------------------
+- public/sounds/ contains keyboard and ambient recordings released under CC0 1.0
+  (public domain). See public/sounds/LICENSE.txt for complete attribution and
+  source links.
+- public/nono.mp3 is a separate one-shot sound effect. Its provenance is not
+  recorded in the repository history; see public/LICENSE.txt.
+
+Fonts
+-----
+Website fonts in website/public/fonts/ are Fredoka and Nunito, licensed under
+the SIL Open Font License 1.1. See website/public/fonts/LICENSE.txt.
+
+Third-Party Icons
+-----------------
+Favourite tile icons in website/src/data/favs.ts are from Simple Icons, released
+under CC0 1.0 (see https://simpleicons.org/).
 
 Dependencies
 ------------

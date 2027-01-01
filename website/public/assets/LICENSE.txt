@@ -1,0 +1,13 @@
+OpenMoka website artwork
+
+The images in this directory are original OpenMoka artwork or previews rendered
+from the OpenMoka cat model and mark:
+
+- mark.webp, mark-badge.webp: OpenMoka mark assets.
+- cat.webp: cat render, same as public/cat.webp.
+- coats/*.webp: cat coat previews, same as public/coats/small/*.webp.
+- desk-wallpaper.webp: website desk background created for OpenMoka from the
+  app desktop scene.
+
+All are licensed under AGPL-3.0-only. See the repository root LICENSE file for
+the full license text.

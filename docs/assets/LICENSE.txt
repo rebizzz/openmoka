@@ -1,0 +1,5 @@
+OpenMoka documentation screenshots
+
+The PNG screenshots in this directory show the OpenMoka app and were created
+for the project. They are licensed under AGPL-3.0-only. See the repository root
+LICENSE file for the full license text.
