@@ -12,7 +12,7 @@ const navLinks = [
 ];
 
 const pathname = Astro.url.pathname.replace(/\/?$/, '/');
-const isCurrent = (match: string): boolean => !match.includes('#') && pathname === match;
+const isCurrent = (match: string): boolean => !match.includes('#') && pathname === `${base}${match}`;
 ---
 
 <header class="site-header">

@@ -30,6 +30,6 @@ export function catWindow(frame: HTMLIFrameElement | null): CatWindow | null {
 }
 
 export function demoBaseUrl(catFrames: HTMLIFrameElement[]): string {
-  const src = catFrames[0]?.getAttribute('src') ?? '/cat-demo/index.html';
+  const src = catFrames[0]?.getAttribute('src') ?? `${import.meta.env.BASE_URL}cat-demo/index.html`;
   return src.replace(/\/[^/]*$/, '');
 }
