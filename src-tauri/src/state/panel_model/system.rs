@@ -58,7 +58,7 @@ pub(super) fn build_system(b: &mut MenuBuilder, state: &AppState) {
         MenuAction::ToggleOpenAtLogin,
     );
 
-    let cur_theme = state.setting_str("theme", "midnight");
+    let cur_theme = state.setting_str("theme", "paper");
     let th_idx = b.next_index();
     let th_sub: Vec<Value> = THEMES
         .iter()

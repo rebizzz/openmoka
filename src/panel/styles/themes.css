@@ -1,5 +1,4 @@
 /* Theme tokens */
-:root,
 html[data-theme="midnight"] {
   --bg: #0b0f15;
   --side: #0e131b;
@@ -37,6 +36,7 @@ html[data-theme="midnight"] {
   --card-shadow: inset 0 1px 0 var(--inset-hi), 0 12px 30px -24px rgba(0, 0, 0, 0.9);
   color-scheme: dark;
 }
+:root,
 html[data-theme="paper"] {
   --bg: #fffaf6;
   --side: #f6efe7;

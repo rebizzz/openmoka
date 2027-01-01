@@ -1,5 +1,5 @@
 /* responsive layout and motion preferences */
-@media (max-width: 1000px) {
+@media (max-width: 1060px) {
   .nav { display: none; }
   .mob-menu, .site-header .mob-menu { display: block; }
   .bar { height: 68px; }

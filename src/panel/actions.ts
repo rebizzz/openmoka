@@ -5,6 +5,7 @@ import { byId } from './dom';
 import { closeModal, openModal, showInfoModal } from './modal';
 import { openOnboarding } from './onboarding';
 import { DEMO, render, runtime, state } from './runtime';
+import { checkForUpdates } from './updates';
 import { esc } from './view/context';
 
 const EXTERNAL_URLS: Record<string, string> = {
@@ -166,6 +167,11 @@ export function actPanelTarget(target: HTMLElement): void {
     sendPanel({ type: 'taskDone', done });
     state.diary.ask = null;
     render();
+    return;
+  }
+  const updateBtn = target.closest<HTMLButtonElement>('[data-check-updates]');
+  if (updateBtn) {
+    void checkForUpdates();
     return;
   }
   const refreshBtn = target.closest<HTMLButtonElement>('[data-refresh-doctor]');

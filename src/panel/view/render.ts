@@ -25,7 +25,7 @@ export function buildPanelHtml(state: PanelViewState): string {
   const activeCoat = COAT_IMG[activeCoatName] || 'cat';
   document.documentElement.dataset.coat = activeCoat === 'cat' ? 'black' : activeCoat;
   document.documentElement.dataset.cursor = 'mochi';
-  const activeTheme = (find('Theme')?.it.sub || []).find((o) => o.on)?.t || 'Midnight';
+  const activeTheme = (find('Theme')?.it.sub || []).find((o) => o.on)?.t || 'Paper';
   const normalizedTheme = activeTheme.toLowerCase();
   document.documentElement.dataset.modelTheme = normalizedTheme;
   document.documentElement.dataset.theme = normalizedTheme;

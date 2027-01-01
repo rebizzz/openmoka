@@ -16,7 +16,7 @@ const TOTAL_STEPS = 3;
 
 let checked = false;
 let step = 0;
-let selectedTheme = 'Midnight';
+let selectedTheme = 'Paper';
 let selectedPreset = '';
 let backendNotified = false;
 
@@ -48,7 +48,7 @@ const tile = (key: string): string => {
 
 const activeThemeName = (): string => {
   const field = state.model.find((item) => !item.sep && item.t === 'Theme');
-  return (field?.sub || []).find((o) => !o.sep && o.on)?.t || 'Midnight';
+  return (field?.sub || []).find((o) => !o.sep && o.on)?.t || 'Paper';
 };
 
 const themeOptions = (): Array<{ name: string; path: number[] }> => {
@@ -62,7 +62,7 @@ const themeOptions = (): Array<{ name: string; path: number[] }> => {
     });
     if (out.length) return out;
   }
-  return ['Midnight', 'Paper', 'Ocean'].map((name) => ({ name, path: [] }));
+  return ['Paper', 'Midnight', 'Ocean'].map((name) => ({ name, path: [] }));
 };
 
 type PresetOption = { name: string; detail: string; path: number[]; on: boolean };

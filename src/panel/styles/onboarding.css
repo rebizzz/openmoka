@@ -72,8 +72,8 @@
 }
 .onb-preset:hover { transform: translateY(-1px); box-shadow: inset 0 0 0 1px var(--accent-line); }
 .onb-preset.on { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 3px var(--accent-soft); background: color-mix(in srgb, var(--accent) 7%, var(--white)); }
-.onb-preset b { display: block; font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.onb-preset span { display: block; font-size: 11px; color: var(--soft); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.onb-preset b { display: block; font-size: 12.5px; font-weight: 700; line-height: 1.25; }
+.onb-preset span { display: block; font-size: 11px; color: var(--soft); margin-top: 2px; line-height: 1.3; }
 .onb-tips { display: flex; flex-direction: column; gap: 7px; margin-bottom: 15px; }
 .onb-tip { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 12px; background: var(--white); box-shadow: inset 0 0 0 1px var(--line); font-size: 12.5px; font-weight: 600; color: var(--soft); }
 .onb-tip kbd { min-width: 24px; height: 23px; padding: 0 5px; border-radius: 7px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line), 0 1px 0 var(--line); font: 700 11px/23px inherit; text-align: center; color: var(--ink); flex: none; }

@@ -14,7 +14,7 @@ const META_COLORS: Record<ThemeName, string> = {
 };
 const PANEL_FRAME_SELECTOR = 'iframe[src*="panel.html"]';
 const boundPanelFrames = new WeakSet<HTMLIFrameElement>();
-let currentTheme: ThemeName = 'midnight';
+let currentTheme: ThemeName = 'paper';
 
 function isTheme(value: string | null): value is ThemeName {
   return !!value && (THEMES as readonly string[]).includes(value);
@@ -54,7 +54,7 @@ function syncPanelThemes(theme: ThemeName): void {
       boundPanelFrames.add(frame);
       frame.addEventListener('load', () => postPanelTheme(frame, currentTheme));
       const existing = url.searchParams.get('theme');
-      if (existing !== theme && (existing !== null || theme !== 'midnight')) {
+      if (existing !== theme && (existing !== null || theme !== 'paper')) {
         const next = new URL(url);
         next.searchParams.set('theme', theme);
         frame.src = next.toString();
@@ -100,7 +100,7 @@ function initTheme(): void {
   } catch {
     saved = null;
   }
-  applyTheme(isTheme(saved) ? saved : 'midnight');
+  applyTheme(isTheme(saved) ? saved : 'paper');
 
   document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((toggle) => {
     const openMenu = (): void => {

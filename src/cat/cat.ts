@@ -90,7 +90,7 @@ void (async () => {
       size: 'medium', coat: 'black', kb: 'classic', mouse: 'classic', clock: 'classic',
       takeover: true, sound: true, auto: false, keypop: false, taskNote: 'on',
       note: 'classic', noteColor: 'yellow', headwear: '', eyewear: '', neckwear: '',
-      cursor: 'mochi', theme: 'midnight',
+      cursor: 'mochi', theme: 'paper',
     },
     store.get<Partial<SettingsMap>>('pc-settings', {})
   );
@@ -103,7 +103,7 @@ void (async () => {
   clampSetting('long', 1, 90, 15);
   clampSetting('every', 2, 8, 4);
   if (!['small', 'medium', 'large'].includes(String(settings.size))) settings.size = 'medium';
-  if (!['midnight', 'paper', 'ocean'].includes(String(settings.theme))) settings.theme = 'midnight';
+  if (!['paper', 'midnight', 'ocean'].includes(String(settings.theme))) settings.theme = 'paper';
   if (!['on', 'off'].includes(String(settings.taskNote))) settings.taskNote = 'on';
 
   const todayKey = new Date().toDateString();
@@ -1012,9 +1012,9 @@ void (async () => {
     syncWalkKitSoon();
     nextFrame(0);
   };
-  const THEMES = ['midnight', 'paper', 'ocean'];
+  const THEMES = ['paper', 'midnight', 'ocean'];
   const applyTheme = () => {
-    const theme = THEMES.includes(settings.theme) ? settings.theme : 'midnight';
+    const theme = THEMES.includes(settings.theme) ? settings.theme : 'paper';
     settings.theme = theme;
     document.documentElement.dataset.theme = theme;
   };

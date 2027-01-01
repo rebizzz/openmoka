@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 pub const THEMES: &[(&str, &str)] = &[
-    ("midnight", "Midnight"),
     ("paper", "Paper"),
+    ("midnight", "Midnight"),
     ("ocean", "Ocean"),
 ];
 

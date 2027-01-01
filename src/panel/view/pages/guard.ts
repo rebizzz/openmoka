@@ -50,7 +50,7 @@ export function renderGuardPage(ctx: PanelViewContext): string {
                 sites.length > 8 ? `<span class="sitechip more">+${sites.length - 8}</span>` : ''
               }</div></div>`
             : ''
-        }</div></div><p class="note">The guard only steps in while a focus session is running — it stays quiet on breaks and while paused.</p>`;
+        }</div></div><p class="note">The guard only steps in while a focus session is running. It stays quiet on breaks and while paused.</p>`;
       }
   return h;
 }

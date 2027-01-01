@@ -37,17 +37,17 @@ const isCurrent = (match: string): boolean => !match.includes('#') && pathname =
       <div class="theme-switch" data-theme-picker>
         <button type="button" class="theme-toggle" data-theme-toggle aria-haspopup="listbox" aria-expanded="false" aria-label="Change color theme">
           <span class="theme-dot" aria-hidden="true"></span>
-          <span data-theme-label>Midnight</span>
+          <span data-theme-label>Paper</span>
           <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
         <div class="theme-menu" data-theme-menu role="listbox" aria-label="Color theme" hidden>
-          <button type="button" class="theme-option" data-set-theme="midnight" role="option" aria-selected="true">
-            <i class="theme-swatch swatch-midnight" aria-hidden="true"></i>
-            <span><b>Midnight</b><small>Dark studio</small></span>
-          </button>
-          <button type="button" class="theme-option" data-set-theme="paper" role="option" aria-selected="false">
+          <button type="button" class="theme-option" data-set-theme="paper" role="option" aria-selected="true">
             <i class="theme-swatch swatch-paper" aria-hidden="true"></i>
             <span><b>Paper</b><small>Warm editorial</small></span>
+          </button>
+          <button type="button" class="theme-option" data-set-theme="midnight" role="option" aria-selected="false">
+            <i class="theme-swatch swatch-midnight" aria-hidden="true"></i>
+            <span><b>Midnight</b><small>Dark studio</small></span>
           </button>
           <button type="button" class="theme-option" data-set-theme="ocean" role="option" aria-selected="false">
             <i class="theme-swatch swatch-ocean" aria-hidden="true"></i>

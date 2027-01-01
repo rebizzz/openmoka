@@ -11,7 +11,7 @@
 }
 .snd:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px var(--accent-line), 0 7px 14px -10px rgba(0, 0, 0, .35); }
 .snd b { display: block; font-weight: 700; font-size: 13.5px; }
-.snd span { display: block; font-size: 12px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.snd span { display: block; font-size: 12px; line-height: 1.35; color: var(--soft); margin-top: 1px; }
 .snd.on {
   box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 3px var(--accent-soft);
   background: color-mix(in srgb, var(--accent) 7%, var(--white));
@@ -70,7 +70,7 @@
 }
 .mix .ics { display: flex; gap: 5px; color: var(--accent); min-height: 18px; }
 .mix .ics svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.mix b { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mix b { font-size: 13px; font-weight: 700; line-height: 1.25; }
 .mix-meta { font-size: 10.5px; font-weight: 600; color: var(--faint); }
 .agroups { padding: 14px; }
 .atiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
@@ -91,7 +91,7 @@
   box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 3px var(--accent-soft);
   background: color-mix(in srgb, var(--accent) 7%, var(--white));
 }
-.atile b { font-size: 11.5px; font-weight: 600; color: var(--soft); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atile b { font-size: 11.5px; font-weight: 600; color: var(--soft); text-align: center; max-width: 100%; line-height: 1.25; }
 .atile.on b { color: var(--ink); }
 .atile .aico { width: 32px; height: 32px; border-radius: 10px; }
 .atile .aico svg { width: 18px; height: 18px; }

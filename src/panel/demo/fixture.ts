@@ -154,8 +154,8 @@ export function createDemoData(): DemoData {
     {
       t: 'Theme',
       sub: [
-        { t: 'Midnight', on: true, en: true },
-        { t: 'Paper', on: false, en: true },
+        { t: 'Paper', on: true, en: true },
+        { t: 'Midnight', on: false, en: true },
         { t: 'Ocean', on: false, en: true },
       ],
     },
@@ -244,7 +244,7 @@ export function createDemoData(): DemoData {
   };
 
   const info: AboutInfo = {
-    version: '1.7.0',
+    version: '1.8.0',
     platform: 'linux',
     doctor: {
       placement: 'layer-shell',

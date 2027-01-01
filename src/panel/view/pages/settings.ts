@@ -17,7 +17,7 @@ export function renderSettingsPage(ctx: PanelViewContext): string {
       const ks = find('Keyboard shortcuts');
       h += `<h1>Settings</h1><p class="lead">How OpenMoka starts, permissions, and links.</p>`;
       h += `<div class="card row about"><img src="mark.webp" data-fallback="mark" alt=""><div class="lbl"><b>OpenMoka</b><span>Version ${esc(
-        info.version || '1.7.0'
+        info.version || '1.8.0'
       )} (${esc(info.platform || 'desktop')}) · Open Source AGPL-3.0 · Free Forever</span></div></div>`;
       const themeField = find('Theme');
       if (themeField) {
@@ -110,6 +110,9 @@ export function renderSettingsPage(ctx: PanelViewContext): string {
         h += `</div>`;
       }
       h += `<div class="sec">Getting started</div><div class="card"><button class="row link" data-onboard="1"><span class="ico" style="background:linear-gradient(135deg,#ff9a5d,#e85d3d)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.6 11.8 7l4.6 1.6-4.6 1.7L10 14.8l-1.8-4.5L3.6 8.6 8.2 7 10 2.6Z"/><path d="M15.8 13.1l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7 1.7-.7.7-1.7Z"/></svg></span><div class="lbl"><b>Show welcome guide</b><span>Revisit themes, timer setup, and shortcuts</span></div>${go}</button></div>`;
+      h += `<div class="sec">Updates</div><div class="card"><div class="row"><div class="lbl"><b>Version ${esc(
+        info.version || ''
+      )}</b><span class="diag-val" data-update-status>Check GitHub Releases for a newer installer</span></div><div class="diag-actions"><button class="btn small primary" data-check-updates="1">Check for updates</button><button class="btn small" data-open="releases" data-update-download="1" hidden>Download update</button></div></div></div>`;
       const ic = (bg: string, d: string): string =>
         `<span class="ico" style="background:${bg}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`;
       const L = [
