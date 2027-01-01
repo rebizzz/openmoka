@@ -25,6 +25,7 @@ export type PcMessage =
       mode: 'focus' | 'short' | 'long';
       running: boolean;
       fresh: boolean;
+      total: number;
     }
   | { type: 'save'; key: string; value: string }
   | { type: 'keyboardSound' }
@@ -106,6 +107,7 @@ export type WalkCommand =
       kit: WalkKit;
       gentle: boolean;
       win: WalkPoint;
+      fast?: boolean;
     }
   | { type: 'cancel' };
 

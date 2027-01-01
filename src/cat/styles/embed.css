@@ -1,0 +1,40 @@
+/* Embedded website cat layout. */
+html.embed, html.embed body {
+  background-color: transparent !important;
+  background-image: none !important;
+  color-scheme: light;
+  overflow: hidden !important;
+}
+html.embed .app {
+  padding: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+html.embed .stage { gap: 0 !important; }
+html.embed .time-bar,
+html.embed .bubble,
+html.embed:not(.site-nap) #overlay,
+html.embed .task-note,
+html.embed .task-mini { display: none !important; }
+html.embed .cat-area { width: min(300px, 92vw, 84vh) !important; }
+html.embed.site-nap .app { visibility: hidden !important; pointer-events: none !important; }
+html.embed.site-nap #overlay {
+  display: flex !important; position: fixed !important; inset: 0 !important;
+  background: transparent !important; backdrop-filter: none !important;
+  padding: 0 !important; margin: 0 !important;
+  align-items: flex-end !important; justify-content: center !important;
+  overflow: visible !important; z-index: 20 !important;
+}
+html.embed.site-nap #overlay .ov-card,
+html.embed.site-nap #overlay > *:not(.ov-cat-wrap) { display: none !important; }
+html.embed.site-nap #overlay .ov-cat-wrap {
+  width: 98% !important; max-width: none !important; margin: 0 !important;
+  display: flex !important; align-items: flex-end !important; justify-content: center !important;
+}
+html.embed.site-nap #lyingCat { width: 100% !important; height: auto !important; overflow: visible !important; }

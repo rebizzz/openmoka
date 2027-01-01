@@ -1,0 +1,19 @@
+/* Floating desktop window layout. */
+html.desktop, html.desktop body {
+  margin: 0; background: transparent !important; width: 100%; height: 100%; overflow: hidden;
+}
+html.desktop .app {
+  max-width: none; min-height: 0; width: 240px; height: 236px; margin: 0;
+  padding: 0 4px 6px; justify-content: flex-end; gap: 0;
+  transform: scale(var(--catScale, 1)); transform-origin: 0 0;
+}
+html.desktop .stage { gap: 2px; }
+html.desktop .cat-area { width: 204px; margin-top: 0; }
+html.desktop .time-bar { margin-top: -6px; position: relative; z-index: 2; cursor: pointer; }
+html.desktop .time:hover { filter: brightness(1.04); }
+html.desktop .time { font-size: 15px; padding: 3px 9px; }
+html.desktop .task-mini { left: 164px; top: 30px; }
+html.desktop .task-note { left: 140px; top: 10px; }
+html.desktop.expanded .app,
+html.desktop.expanded .task-note,
+html.desktop.expanded .task-mini { visibility: hidden; }

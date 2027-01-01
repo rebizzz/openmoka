@@ -25,6 +25,7 @@ let scale = 1;
 let anchor: Point | null = null;
 let active = false;
 let runToken = 0;
+let lastRender: { shoulder: Point; target: Point; ext: number; bap: number } | null = null;
 
 /** Apply the cat's coat colors directly to the overlay shapes. WebKitGTK does not resolve
  * CSS custom properties in SVG inline styles here, which left the reach arm missing/black. */
@@ -85,6 +86,7 @@ function waitForShown(): Promise<void> {
 }
 
 function renderArm(shoulder: Point, target: Point, ext: number, bap = 0): void {
+  lastRender = { shoulder, target, ext, bap };
   const start = anchor || shoulder;
   const tip = {
     x: start.x + (target.x - start.x) * ext,
@@ -149,10 +151,12 @@ function startWalk(
   target: WalkPoint,
   kit: WalkKit,
   gentle: boolean,
-  win: WalkPoint
+  win: WalkPoint,
+  fast?: boolean
 ): void {
   const token = ++runToken;
   active = true;
+  lastRender = null;
   applyVars(kit.vars);
   let shoulder: Point = { ...from };
   if (kit.rect && kit.paws) {
@@ -172,7 +176,8 @@ function startWalk(
     scale = 1;
     anchor = null;
   }
-  const hold = gentle ? 1.4 : 0.25;
+  const F = fast ? 0.4 : 1;
+  const hold = (gentle ? 1.4 : 0.25) * F;
   let hitSent = false;
 
   void waitForShown().then(() => {
@@ -183,9 +188,9 @@ function startWalk(
 
     runTimeline(
       [
-        { d: 0.62, f: (u) => renderArm(shoulder, target, easeInOutCubic(u)) },
+        { d: 0.62 * F, f: (u) => renderArm(shoulder, target, easeInOutCubic(u)) },
         {
-          d: 0.12,
+          d: 0.12 * Math.min(1, F * 1.75),
           f: (u) => renderArm(shoulder, target, 1, Math.sin(Math.PI * u)),
           end: () => {
             if (!hitSent) {
@@ -196,7 +201,7 @@ function startWalk(
         },
         { d: hold, f: () => renderArm(shoulder, target, 1) },
         {
-          d: 0.68,
+          d: 0.68 * F,
           f: (u) => renderArm(shoulder, target, 1 - easeInOutCubic(u)),
           end: () => {
             $('arm').setAttribute('opacity', '0');
@@ -204,10 +209,11 @@ function startWalk(
           },
         },
         {
-          d: 1.0,
+          d: fast ? 0.1 : 1.0,
           f: () => {},
           end: () => {
             active = false;
+            lastRender = null;
             sendWalk({ type: 'done' });
           },
         },
@@ -218,12 +224,9 @@ function startWalk(
 }
 
 function cancelWalk(): void {
-  if (!active) {
-    $('arm').setAttribute('opacity', '0');
-    return;
-  }
   runToken++;
   active = false;
+  lastRender = null;
   $('arm').setAttribute('opacity', '0');
   sendWalk({ type: 'done' });
 }
@@ -233,7 +236,12 @@ function handleCommand(command: WalkCommand): void {
     cancelWalk();
     return;
   }
-  startWalk(command.from, command.target, command.kit, command.gentle, command.win);
+  startWalk(command.from, command.target, command.kit, command.gentle, command.win, command.fast);
 }
+
+window.addEventListener('resize', () => {
+  if (!lastRender || !active) return;
+  renderArm(lastRender.shoulder, lastRender.target, lastRender.ext, lastRender.bap);
+});
 
 void onWalkCommand(handleCommand);

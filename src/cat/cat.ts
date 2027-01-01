@@ -7,21 +7,17 @@ import {
   type CatCommand,
   type CatInput,
 } from '../shared/bridge';
-import {
-  ALIAS,
-  COATS,
-  LINES,
-  type KeyEntry,
-  type LogEntry,
-  type NipParticle,
-  type TodoItem,
-} from './data';
+import { ALIAS, COATS, LINES, type KeyEntry } from './data';
 import { createCatAudio } from './lib/audio';
 import { anyKey, buildKeyboard, keyLabel } from './lib/keyboard';
 import { applyHandDrawn, ARM_LEN, createBreakTail, splitCatLayers } from './lib/layers';
+import { createCatnip } from './catnip';
+import { createDesk, isDeskKey, isDeskValue } from './desk';
+import { createOverlay } from './overlay';
+import { createPatter } from './pat';
+import { createTask, type TaskState, type TaskSettings } from './task';
 
 void (async () => {
-  const SVGNS = 'http://www.w3.org/2000/svg';
   const $ = (id: string): HTMLElement | null => document.getElementById(id);
 
   const catEl = $('cat') as unknown as SVGSVGElement;
@@ -29,9 +25,11 @@ void (async () => {
   window.MOKA_SPRITES?.mountCatStage(catEl, lyingEl);
 
   const DESKTOP = IS_DESKTOP;
-  const EMBED = !DESKTOP && new URLSearchParams(location.search).get('embed') === '1';
+  const params = new URLSearchParams(location.search);
+  const EMBED = !DESKTOP && params.get('embed') === '1';
   if (DESKTOP) document.documentElement.classList.add('desktop');
   else if (EMBED) document.documentElement.classList.add('embed');
+  if (!DESKTOP && params.get('awake') !== null) document.documentElement.classList.add('awake');
 
   const initialStore = DESKTOP ? await loadStore() : {};
   const store = {
@@ -83,6 +81,7 @@ void (async () => {
     eyewear: string;
     neckwear: string;
     cursor: string;
+    theme: string;
   }
 
   const settings: SettingsMap = Object.assign(
@@ -91,27 +90,34 @@ void (async () => {
       size: 'medium', coat: 'black', kb: 'classic', mouse: 'classic', clock: 'classic',
       takeover: true, sound: true, auto: false, keypop: false, taskNote: 'on',
       note: 'classic', noteColor: 'yellow', headwear: '', eyewear: '', neckwear: '',
-      cursor: 'mochi',
+      cursor: 'mochi', theme: 'midnight',
     },
     store.get<Partial<SettingsMap>>('pc-settings', {})
   );
 
   const todayKey = new Date().toDateString();
-  let today = store.get<{ date: string; count: number; minutes: number } | null>('pc-today', null);
-  if (!today || today.date !== todayKey) today = { date: todayKey, count: 0, minutes: 0 };
+  const storedToday = store.get<{ date: string; count: number; minutes: number } | null>('pc-today', null);
+  const today = !storedToday || storedToday.date !== todayKey
+    ? { date: todayKey, count: 0, minutes: 0 }
+    : storedToday;
 
   const dayISO = (d = new Date()) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const history: Record<string, { count: number; minutes: number }> = store.get('pc-history', {});
   if (today.count && !history[dayISO()]) history[dayISO()] = { count: today.count, minutes: today.minutes };
 
-  let task = String(store.get('pc-task', '') || '');
-  let log: LogEntry[] = store.get('pc-log', []);
-  if (!Array.isArray(log)) log = [];
-  let ask: number | null = store.get('pc-ask', null);
-  let todos: TodoItem[] = store.get('pc-todos', []);
-  if (!Array.isArray(todos)) todos = [];
-  let credited = 0;
+  const storedLog = store.get<unknown>('pc-log', []);
+  const log = Array.isArray(storedLog) ? (storedLog as TaskState['log']) : [];
+  const storedTodos = store.get<unknown>('pc-todos', []);
+  const todos = Array.isArray(storedTodos) ? (storedTodos as TaskState['todos']) : [];
+  const taskState: TaskState = {
+    today,
+    task: String(store.get('pc-task', '') || ''),
+    log,
+    ask: store.get('pc-ask', null),
+    todos,
+    credited: 0,
+  };
 
   const S = {
     mode: 'focus' as 'focus' | 'short' | 'long',
@@ -131,23 +137,33 @@ void (async () => {
   const left = () => (S.running ? S.endAt - Date.now() : S.remaining);
 
   // ---------- audio ----------
-  // ---------- audio ----------
   const { audio, chime, meow, purrStart, purrStop } = createCatAudio(() => settings.sound);
   // ---------- wake lock ----------
   let lock: WakeLockSentinel | null = null;
+  let wantAwake = false;
   async function keepAwake(on: boolean) {
+    wantAwake = on;
     try {
-      if (on && !lock && navigator.wakeLock) lock = await navigator.wakeLock.request('screen');
-      if (!on && lock) {
-        await lock.release();
+      if (on && !lock && navigator.wakeLock) {
+        const requested = await navigator.wakeLock.request('screen');
+        if (!wantAwake) {
+          await requested.release().catch(() => {});
+          return;
+        }
+        lock = requested;
+        requested.addEventListener('release', () => {
+          if (lock === requested) lock = null;
+        });
+      } else if (!on && lock) {
+        const current = lock;
         lock = null;
+        await current.release();
       }
     } catch {
-      lock = null;
+      if (!on || !wantAwake) lock = null;
     }
   }
 
-  // ---------- keyboard model ----------
   // ---------- keyboard model ----------
   const keys: Record<string, KeyEntry> = {};
   buildKeyboard(keys);
@@ -168,7 +184,7 @@ void (async () => {
   }
   function restingLine() {
     if (S.mode === 'focus') {
-      if (!S.running) return S.remaining === dur('focus') ? LINES.ready : LINES.paused;
+      if (!S.running) return S.remaining === S.length ? LINES.ready : LINES.paused;
       return left() < 60000 ? LINES.lastMin : LINES.focus[Math.floor(Math.random() * LINES.focus.length)];
     }
     return S.running ? LINES.breakSmall : 'Break paused.';
@@ -232,6 +248,7 @@ void (async () => {
     kCache = 0;
     P.L.pawT = P.L.armTr = P.R.pawT = P.R.armTr = '';
     syncWalkKitSoon();
+    nextFrame(0);
   }).observe(catEl);
 
   const headLayers = [$('layerHead')!, $('layerEyes')!, $('layerNeckwear')!];
@@ -291,7 +308,7 @@ void (async () => {
 
   const napping = () => S.mode !== 'focus' && S.running && has('sleep');
   function catKey(code: string) {
-    if (nipBusy(code)) return;
+    if (nip.busy(code)) return;
     if (napping()) {
       if (!has('twitch')) oneShot('twitch', 300);
       return;
@@ -326,7 +343,7 @@ void (async () => {
     }
     if (has('sleep')) wake();
     else lastActivity = Date.now();
-    nipWatch(code);
+    nip.watch(code);
   }
   $('keys')?.addEventListener('pointerdown', (e) => {
     const key = (e.target as Element).closest<SVGGElement>('.key');
@@ -481,463 +498,19 @@ void (async () => {
       lastHeadT = ht;
       for (const layer of headLayers) layer.style.transform = ht;
     }
-    nipFrame(t);
+    nip.frame(t);
     if (!still && !(sleeping && pt > busyUntil + 4000)) nextFrame(iv);
   }
   requestAnimationFrame(frame);
 
-  // ---------- catnip ----------
-  const NIP_T = { tilt: 0.78, burst: 1.5, mash: 1.55, mashEnd: 3.6, bliss: 3.9, sleep: 6.8, land: 7.65, wake: 10.2, wakeLen: 0.9 };
-  const NIP: {
-    buf: string;
-    pre: number;
-    preT: number;
-    t0: number;
-    woke: number;
-    hold: number | null;
-    parts: NipParticle[];
-    fx: SVGSVGElement | null;
-    dirty: boolean;
-    mouth: string | null;
-    cls: string;
-    snd: Record<string, number>;
-  } = { buf: '', pre: 0, preT: -1e9, t0: -1, woke: -1, hold: null, parts: [], fx: null, dirty: false, mouth: null, cls: '', snd: {} };
-
-  const nipOn = () => NIP.t0 >= 0;
-  const nipClamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-  const nipLerp = (a: number, b: number, u: number) => a + (b - a) * u;
-  const nipSm = (t: number, a: number, b: number) => {
-    const u = nipClamp((t - a) / (b - a));
-    return u * u * (3 - 2 * u);
-  };
-  const nipBack = (u: number, s = 1.9) => 1 + (s + 1) * Math.pow(u - 1, 3) + s * Math.pow(u - 1, 2);
-  const nipInOut = (u: number) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
-  const nipKick = (t: number, t0: number, amp: number, f: number, d: number) =>
-    t < t0 ? 0 : amp * Math.exp(-d * (t - t0)) * Math.cos(2 * Math.PI * f * (t - t0));
-  const nipPulse = (t: number, a: number, len: number) =>
-    t < a || t > a + len ? 0 : Math.sin((Math.PI * (t - a)) / len);
-  const nipWakeAt = () => (NIP.woke >= 0 ? NIP.woke : NIP_T.wake);
-  const nipEnd = () => nipWakeAt() + NIP_T.wakeLen + 0.35;
-
-  function nipBusy(code: string) {
-    if (!nipOn()) return false;
-    const tau = (now() - NIP.t0) / 1000;
-    if (tau > NIP_T.land + 0.3 && NIP.woke < 0 && NIP.hold == null && !/^(Shift|Caps|Meta|Control|Alt|Fn)/.test(code)) {
-      NIP.woke = Math.max(tau, NIP_T.land + 0.6);
-    }
-    return true;
-  }
-  function nipWatch(code: string) {
-    if (nipOn() || /^(Shift|Caps|Meta|Control|Alt|Fn)/.test(code)) return;
-    const m = /^Key([A-Z])$/.exec(code);
-    NIP.buf = (NIP.buf + (m ? m[1].toLowerCase() : ' ')).slice(-6);
-    const b = NIP.buf;
-    if (b === 'catnip') {
-      nipStart(0);
-      return;
-    }
-    NIP.pre = b.endsWith('catni') ? 3 : b.endsWith('catn') ? 2 : b.endsWith('cat') ? 1 : 0;
-    NIP.preT = now();
-  }
-
-  const NIP_FX = `
-    <defs>
-      <linearGradient id="nipLeafG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b6df7c"/><stop offset="1" stop-color="#5f9f40"/></linearGradient>
-      <linearGradient id="nipLeafG2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d3eca6"/><stop offset="1" stop-color="#7fb456"/></linearGradient>
-      <g id="nipLeaf"></g><g id="nipLeaf2"></g>
-      <g id="nipHeart"><path d="M0 9 C-14 0 -13 -13 -5 -13 C-2 -13 0 -10 0 -8 C0 -10 2 -13 5 -13 C13 -13 14 0 0 9Z" fill="#ff86a8" stroke="#2a2420" stroke-width="2.6" stroke-linejoin="round"/><ellipse cx="-5.5" cy="-7" rx="3" ry="2" fill="#fff" opacity=".75" transform="rotate(-30 -5.5 -7)"/></g>
-      <g id="nipSpark"><path d="M0 -14 Q2.2 -2.2 14 0 Q2.2 2.2 0 14 Q-2.2 2.2 -14 0 Q-2.2 -2.2 0 -14Z" fill="#ffd45c" stroke="#2a2420" stroke-width="2.4" stroke-linejoin="round"/></g>
-      <g id="nipZee"><text text-anchor="middle" dominant-baseline="central" font-family="Fredoka, Nunito, ui-rounded, sans-serif" font-weight="700" font-size="40" fill="#b79bd0" stroke="#2a2420" stroke-width="3" paint-order="stroke">z</text></g>
-    </defs>
-    <g class="nip-parts"></g>
-    <g class="nip-bang" opacity="0">
-      <g fill="none" stroke="#2a2420" stroke-width="7" stroke-linecap="round"><path d="M-62 -40 L-90 -70"/><path d="M-30 -66 L-38 -104"/><path d="M62 -40 L90 -70"/></g>
-      <text text-anchor="middle" font-family="Fredoka, Nunito, ui-rounded, sans-serif" font-weight="800" font-size="150" fill="#e8624a" stroke="#2a2420" stroke-width="8" paint-order="stroke" stroke-linejoin="round">!</text>
-    </g>
-    <g class="nip-huh" opacity="0"><text text-anchor="middle" font-family="Fredoka, Nunito, ui-rounded, sans-serif" font-weight="800" font-size="100" fill="#fff" stroke="#2a2420" stroke-width="7" paint-order="stroke" stroke-linejoin="round">?</text></g>`;
-  const NIP_LEAF = (() => {
-    const side = (s: number) => {
-      const out: [number, number][] = [];
-      for (let i = 0; i <= 36; i++) {
-        const u = i / 36;
-        out.push([
-          s * (17 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.78)), 1.05) * (1 - 0.1 * u) + 2.1 * Math.abs(Math.sin(u * Math.PI * 6.5)) * Math.sin(Math.PI * u)),
-          23 - u * 46,
-        ]);
-      }
-      return out;
-    };
-    const all = [...side(1), ...side(-1).reverse()];
-    return 'M' + all.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L') + 'Z';
-  })();
-  const NIP_FACE = `
-    <defs><radialGradient id="nipBlushG"><stop offset="0" stop-color="#ff7fa8" stop-opacity=".95"/><stop offset=".6" stop-color="#ff7fa8" stop-opacity=".55"/><stop offset="1" stop-color="#ff7fa8" stop-opacity="0"/></radialGradient></defs>
-    <g class="nip-blush" pointer-events="none">
-      <ellipse cx="123" cy="117" rx="12.5" ry="6.6" fill="url(#nipBlushG)"/><ellipse cx="195" cy="117" rx="12.5" ry="6.6" fill="url(#nipBlushG)"/>
-      <path d="M118 114.5 l-2.6 4.6 M123.5 114.5 l-2.6 4.6 M129 114.5 l-2.6 4.6 M190 114.5 l-2.6 4.6 M195.5 114.5 l-2.6 4.6 M201 114.5 l-2.6 4.6" stroke="#ffd2e0" stroke-width="1.5" stroke-linecap="round"/>
-    </g>
-    <g class="nip-m nip-o" pointer-events="none"><ellipse cx="159" cy="123.5" rx="3.6" ry="4.6" fill="#3B1420" stroke="#120b10" stroke-width="1"/><ellipse cx="159" cy="125.6" rx="2.2" ry="1.6" fill="#E27C8E"/></g>
-    <g class="nip-m nip-open" pointer-events="none"><g class="jaw">
-      <path d="M149.5 119 Q159 122.2 168.5 119 Q168.6 131.5 159 133.5 Q149.4 131.5 149.5 119Z" fill="#3B1420" stroke="#120b10" stroke-width="1.2" stroke-linejoin="round"/>
-      <path d="M152.5 128.6 Q159 124.2 165.5 128.6 Q163.4 132.6 159 133 Q154.6 132.6 152.5 128.6Z" fill="#E27C8E"/>
-      <path d="M151.3 119.8 L153.2 124 L155 120.4Z M166.7 119.8 L164.8 124 L163 120.4Z" fill="#FFF8EE"/>
-    </g></g>
-    <g class="nip-m nip-w" pointer-events="none">
-      <path d="M156.6 119.8 h4.8 v3.4 a2.4 2.4 0 0 1 -4.8 0z" fill="#E87F97" stroke="#7a2b3b" stroke-width=".7"/>
-      <path d="M151 118.6 q4 4.8 8 0 q4 4.8 8 0" fill="none" style="stroke: var(--c-iris-light, #d9cfdd)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>
-    </g>`;
-
-  function nipSetup() {
-    if (NIP.fx) return;
-    document.querySelectorAll('.catLayer .eyes-open .eye > g[clip-path]').forEach((g, i) => {
-      const cx = i ? 184 : 134, rot = i ? 9 : -9, sx = cx + 6.3;
-      g.querySelector('.look')?.insertAdjacentHTML(
-        'beforeend',
-        `<g class="nip-spark"><circle cx="${sx}" cy="90" r="4.4" fill="#fff"/><circle cx="${cx - 5.4}" cy="103.4" r="2.1" fill="#fff"/><circle cx="${sx + 4.6}" cy="98.4" r="1.1" fill="#fff" opacity=".9"/></g>`
-      );
-      g.insertAdjacentHTML(
-        'beforeend',
-        `<g transform="rotate(${rot} ${cx} 96)"><g class="nip-lid"><path d="M${cx - 26} 40 H${cx + 26} V82.6 Q${cx} 86.4 ${cx - 26} 82.6Z" style="fill: var(--c-mask)"/><path d="M${cx - 24} 82.8 Q${cx} 86.6 ${cx + 24} 82.8" fill="none" stroke="#000" stroke-width="2.2" opacity=".6"/></g></g>`
-      );
-    });
-    head.insertAdjacentHTML('beforeend', NIP_FACE);
-    const fx = document.createElementNS(SVGNS, 'svg');
-    fx.id = 'layerNip';
-    fx.setAttribute('class', 'catLayer extra');
-    fx.setAttribute('aria-hidden', 'true');
-    const vb = catEl.getAttribute('viewBox');
-    if (vb) fx.setAttribute('viewBox', vb);
-    fx.setAttribute('overflow', 'visible');
-    fx.innerHTML = NIP_FX;
-    for (const [id, g] of [['nipLeaf', 'nipLeafG'], ['nipLeaf2', 'nipLeafG2']]) {
-      const el = fx.querySelector('#' + id);
-      if (el) {
-        el.innerHTML = `<path d="M0 22 Q2 30 -1 36" fill="none" stroke="#2a2420" stroke-width="3" stroke-linecap="round"/><path d="${NIP_LEAF}" fill="url(#${g})" stroke="#2a2420" stroke-width="2.8" stroke-linejoin="round"/><path d="M0 21 Q1 0 0 -19 M0 8 L-8 1 M0 8 L8 1 M0 -4 L-6 -10 M0 -4 L6 -10" fill="none" stroke="#f3fbe2" stroke-width="2" stroke-linecap="round" opacity=".85"/>`;
-      }
-    }
-    catWrap.append(fx);
-    NIP.fx = fx;
-  }
-
-  function nipAdd(p: Partial<NipParticle> & { type: NipParticle['type']; t0: number; x: number; y: number; vx: number; vy: number; life: number }) {
-    NIP.parts.push(Object.assign({ rot: 0, spin: 0, g: 0, drag: 1.2, s: 0.3, sway: 0, swayF: 1.4, fade: 0.35 }, p));
-  }
-  function nipPlan() {
-    const T = NIP_T, r = Math.random, kb = Object.values(keys).filter((k) => k.y > 0);
-    NIP.parts = [];
-    for (let i = 0; i < 18; i++) {
-      const k = kb[Math.floor(r() * kb.length)], side = k.x < 160 ? -1 : 1;
-      nipAdd({ type: r() < 0.5 ? 'Leaf' : 'Leaf2', t0: T.burst + r() * 0.08, x: k.x, y: k.y - 4, vx: side * (30 + r() * 140), vy: -(260 + r() * 200), g: 560, drag: 1.5, rot: r() * 360, spin: (r() - 0.5) * 900, s: 0.32 + r() * 0.22, life: 2.1 + r() * 0.6, sway: 8 });
-    }
-    for (let i = 0; i < 7; i++) {
-      const a = r() * Math.PI * 2;
-      nipAdd({ type: 'Spark', t0: T.burst + r() * 0.1, x: 160, y: 232, vx: Math.cos(a) * 190, vy: Math.sin(a) * 150 - 60, drag: 3, s: 0.32 + r() * 0.3, life: 0.85, spin: 300 });
-    }
-    let tm = T.mash, i = 0;
-    while (tm < T.mashEnd) {
-      const k = kb[Math.floor(r() * kb.length)], side = k.x < 160 ? -1 : 1;
-      if (i % 2 === 0) nipAdd({ type: i % 4 ? 'Leaf' : 'Leaf2', t0: tm, x: k.x, y: k.y - 4, vx: side * (20 + r() * 110), vy: -(250 + r() * 170), g: 640, drag: 1.3, rot: r() * 360, spin: (r() - 0.5) * 1000, s: 0.28 + r() * 0.2, life: 1.8, sway: 6 });
-      if (i % 7 === 3) nipAdd({ type: 'Spark', t0: tm, x: k.x + side * 18, y: k.y - 20, vx: side * 60, vy: -150, drag: 2.5, s: 0.3 + r() * 0.2, life: 0.7, spin: 300 });
-      tm += 0.058 + r() * 0.03;
-      i++;
-    }
-    for (let j = 0; j < 8; j++) {
-      const side = j % 2 ? 1 : -1;
-      nipAdd({ type: 'Heart', t0: T.bliss + 0.15 + j * 0.34, x: 159 + side * (62 + r() * 40), y: 92 - r() * 25, vx: side * 9, vy: -60 - r() * 25, drag: 0, s: 0.42 + r() * 0.3, life: 1.9, sway: 7, swayF: 1.3, pop: true });
-    }
-    for (let j = 0; j < 9; j++) {
-      nipAdd({ type: r() < 0.5 ? 'Leaf' : 'Leaf2', t0: T.bliss - 0.1 + j * 0.3 + r() * 0.2, x: 20 + r() * 280, y: -14, vx: (r() - 0.5) * 16, vy: 62 + r() * 30, drag: 0, rot: r() * 360, spin: (r() - 0.5) * 150, s: 0.3 + r() * 0.14, life: 4.4, sway: 18 + r() * 12, swayF: 0.5 + r() * 0.4, fade: 0.7 });
-    }
-    for (let j = 0; j < 10; j++) {
-      const a = r() * Math.PI * 2, d = 82 + r() * 50;
-      nipAdd({ type: 'Spark', t0: T.bliss + r() * 2.8, x: 159 + Math.cos(a) * d, y: 92 + Math.sin(a) * d * 0.7, vx: 0, vy: -6, drag: 0, s: 0.22 + r() * 0.22, life: 0.9, spin: 90, twinkle: true });
-    }
-    for (let j = 0; j < 10; j++) {
-      nipAdd({ type: 'Zee', t0: T.land + 0.3 + j * 0.55, x: 214, y: 168, vx: 26, vy: -54, drag: 0, s: 0.34 + (j % 3) * 0.1, life: 2, sway: 5, swayF: 1.1, pop: true, nap: true });
-    }
-  }
-  function nipParticles(tau: number) {
-    if (!NIP.fx) return;
-    const box = NIP.fx.querySelector('.nip-parts')!;
-    for (const p of NIP.parts) {
-      const a = tau - p.t0;
-      const dead = a < 0 || a > p.life || (p.nap && p.t0 > nipWakeAt());
-      if (dead) {
-        if (p.el && p.el.style.display !== 'none') p.el.style.display = 'none';
-        continue;
-      }
-      if (!p.el) {
-        p.el = document.createElementNS(SVGNS, 'use');
-        p.el.setAttribute('href', '#nip' + p.type);
-        box.append(p.el);
-      }
-      const e = p.drag ? (1 - Math.exp(-p.drag * a)) / p.drag : a;
-      const x = p.x + p.vx * e + Math.sin(2 * Math.PI * p.swayF * a + p.t0 * 3) * p.sway * Math.min(1, a * 2);
-      const y = p.y + p.vy * e + (0.5 * p.g * a * a) / (1 + p.drag * a * 0.5);
-      const rot = p.rot + p.spin * e + (p.sway ? Math.sin(2 * Math.PI * p.swayF * a) * 18 : 0);
-      let s = p.s;
-      if (p.pop) s *= nipBack(nipClamp(a / 0.28), 2.4);
-      if (p.twinkle) s *= Math.sin((Math.PI * a) / p.life);
-      else if (p.type === 'Spark') s *= 1 - Math.pow(a / p.life, 2);
-      p.el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${s.toFixed(3)})`);
-      p.el.setAttribute('opacity', nipClamp(Math.min(a / 0.06, (p.life - a) / p.fade)).toFixed(3));
-      p.el.style.display = '';
-    }
-  }
-
-  function nipPose(tau: number) {
-    const T = NIP_T, W = nipWakeAt(), v: Record<string, string> = {};
-    let pup = nipLerp(1.3, 1.56, nipBack(nipClamp(tau / 0.22), 2.2)) + (tau < 0.9 ? 0.02 * Math.sin(tau * 40) : 0);
-    pup = nipLerp(pup, 1, nipSm(tau, W + 0.1, W + 0.6));
-    v['--nip-pup'] = pup.toFixed(3);
-    v['--nip-spk'] = (nipClamp(tau / 0.12) * (1 - nipSm(tau, W + 0.2, W + 0.6))).toFixed(3);
-    v['--nip-spks'] = (nipBack(nipClamp(tau / 0.25), 3) * (1 + 0.1 * Math.sin(tau * 9))).toFixed(3);
-    v['--nip-blink'] = (1 - 0.92 * (nipPulse(tau, 0.98, 0.2) + nipPulse(tau, W + 0.02, 0.22) + nipPulse(tau, W + 0.55, 0.16))).toFixed(3);
-    v['--nip-lid'] = (19 * nipSm(tau, W, W + 0.1) * (1 - nipSm(tau, W + 0.5, W + 0.85))).toFixed(2);
-    let gx = 0, gy = 0;
-    const mashing = nipSm(tau, T.mash, T.mash + 0.08) * (1 - nipSm(tau, T.mashEnd, T.mashEnd + 0.12));
-    if (mashing > 0) {
-      gx = mashing * (6 * Math.sin(tau * 23) + 2 * Math.sin(tau * 61));
-      gy = mashing * (-1 + 1.5 * Math.sin(tau * 37));
-    }
-    gy -= 3 * nipSm(tau, W + 0.1, W + 0.3) * (1 - nipSm(tau, W + 0.6, W + 0.9));
-    v['--nip-gx'] = gx.toFixed(2);
-    v['--nip-gy'] = gy.toFixed(2);
-
-    let eL = 3, eR = -3, eLy = -8, eRy = -8;
-    const j = nipKick(tau, 0, 0.6, 7, 6);
-    eLy -= 5 * j;
-    eRy -= 5 * j;
-    eL += mashing * 10 * Math.sin(tau * 30);
-    eR += mashing * 10 * Math.sin(tau * 30 + 1.3);
-    const relax = nipSm(tau, T.bliss, T.bliss + 0.4);
-    eL = nipLerp(eL, -14 + 3 * Math.sin(tau * 3.4), relax);
-    eR = nipLerp(eR, 14 + 3 * Math.sin(tau * 3.4 + 1), relax);
-    eLy = nipLerp(eLy, 3, relax);
-    eRy = nipLerp(eRy, 3, relax);
-    const droop = nipSm(tau, T.sleep, T.land) * (1 - nipSm(tau, W, W + 0.35));
-    eL = nipLerp(eL, -24, droop);
-    eR = nipLerp(eR, 24, droop);
-    eLy = nipLerp(eLy, 6, droop);
-    eRy = nipLerp(eRy, 6, droop);
-    const back = nipSm(tau, W, W + 0.4);
-    eL = nipLerp(eL, 0, back) + 14 * nipPulse(tau, W + 0.35, 0.14);
-    eR = nipLerp(eR, 0, back) - 10 * nipPulse(tau, W + 0.5, 0.14);
-    eLy = nipLerp(eLy, 0, back);
-    eRy = nipLerp(eRy, 0, back);
-    Object.assign(v, { '--nip-eL': eL.toFixed(2) + 'deg', '--nip-eR': eR.toFixed(2) + 'deg', '--nip-eLy': eLy.toFixed(2), '--nip-eRy': eRy.toFixed(2) });
-
-    let hr = 0, hx = 0, hy = 0, br = 0, bx = 0, by = 0, bsx = 1, bsy = 1;
-    const stun = 1 - nipSm(tau, T.burst - 0.08, T.burst);
-    hy += (-6 * nipBack(nipClamp(tau / 0.2), 3) - 3) * stun;
-    bsy += 0.03 * nipClamp(tau / 0.15) * stun;
-    bsx -= 0.012 * nipClamp(tau / 0.15) * stun;
-    hx += 0.6 * Math.sin(tau * 70) * stun * (1 - nipSm(tau, T.tilt, T.tilt + 0.2));
-    const tilt = nipBack(nipClamp((tau - T.tilt) / 0.45), 1.6) * (1 - nipSm(tau, T.burst - 0.1, T.burst + 0.02));
-    hr += 17 * tilt;
-    hx += 3 * tilt;
-    if (mashing > 0) {
-      const ph = (tau - T.mash) * 6.2;
-      hr += mashing * (9 * Math.sin(2 * Math.PI * ph) + 3 * Math.sin(2 * Math.PI * ph * 2.3));
-      hy += mashing * (2 - 4 * Math.abs(Math.sin(Math.PI * ph * 2)));
-      by -= mashing * 5 * Math.abs(Math.sin(Math.PI * ph * 2));
-      bsy += mashing * 0.025 * Math.sin(4 * Math.PI * ph);
-      bsx -= mashing * 0.012 * Math.sin(4 * Math.PI * ph);
-      br += mashing * 2.4 * Math.sin(2 * Math.PI * ph);
-    }
-    const bl = nipSm(tau, T.bliss - 0.05, T.bliss + 0.6) * (1 - nipSm(tau, T.sleep, T.sleep + 0.5));
-    if (bl > 0) {
-      const ph = 2 * Math.PI * 0.62 * (tau - T.bliss);
-      hr += bl * 12 * Math.sin(ph);
-      hx += bl * 5 * Math.sin(ph);
-      hy += bl * (1.5 + 1.5 * Math.cos(2 * ph));
-      br += bl * 3 * Math.sin(ph - 0.5);
-    }
-    if (tau > T.sleep) {
-      const d = nipInOut(nipClamp((tau - T.sleep) / (T.land - T.sleep))) * (1 - nipBack(nipClamp((tau - W) / 0.45), 1.4));
-      const u = nipClamp((tau - T.sleep) / (T.land - T.sleep));
-      hy += 80 * d + nipKick(tau, T.land, -3.5, 2.4, 6) * (tau < W ? 1 : 0);
-      hx += -8 * d;
-      hr += -15 * d + (tau < W ? 11 * Math.sin(Math.PI * u) * (1 - d) : 0);
-      by += 9 * d;
-      bsy -= 0.07 * d;
-      bsx += 0.035 * d;
-      br += -2 * d;
-      hr += 1.2 * Math.sin((2 * Math.PI * tau) / 3.2) * d;
-      hy += 0.8 * Math.sin((2 * Math.PI * tau) / 3.2) * d;
-      hr += 9 * Math.exp(-5 * Math.max(0, tau - W - 0.35)) * Math.sin(2 * Math.PI * 3.2 * Math.max(0, tau - W - 0.35)) * (tau > W + 0.35 ? 1 : 0);
-    }
-    const brR = (br * Math.PI) / 180;
-    hx += 82 * Math.sin(brR);
-    hy += 82 * (1 - Math.cos(brR));
-    Object.assign(v, {
-      '--nip-hr': hr.toFixed(2) + 'deg', '--nip-hx': hx.toFixed(2), '--nip-hy': hy.toFixed(2), '--nip-br': br.toFixed(2) + 'deg',
-      '--nip-bx': bx.toFixed(2), '--nip-by': by.toFixed(2), '--nip-bsx': bsx.toFixed(4), '--nip-bsy': bsy.toFixed(4),
-    });
-
-    let tr = 6.5 * Math.sin((2 * Math.PI * tau) / 3.4), ts = 1;
-    const puff = nipBack(nipClamp(tau / 0.2), 2.5) * (1 - nipSm(tau, T.burst, T.burst + 0.3));
-    tr = nipLerp(tr, -24 + 1.6 * Math.sin(tau * 60), puff);
-    ts = nipLerp(1, 1.16, puff);
-    tr = nipLerp(tr, 20 * Math.sin(2 * Math.PI * 3.1 * tau), mashing);
-    tr = nipLerp(tr, 9 * Math.sin(2 * Math.PI * 0.5 * (tau - T.bliss)), bl);
-    tr = nipLerp(tr, 12, droop);
-    v['--nip-tr'] = tr.toFixed(2) + 'deg';
-    v['--nip-ts'] = ts.toFixed(3);
-
-    v['--nip-blush'] = (nipSm(tau, T.mash + 0.3, T.mash + 0.8) * (0.75 + 0.25 * relax) * (1 - nipSm(tau, W + 0.6, W + 0.9))).toFixed(3);
-    v['--nip-jaw'] = (0.55 + 0.45 * Math.abs(Math.sin((tau - T.mash) * 19))).toFixed(3);
-    const mouth = tau < T.burst ? 'o' : tau < T.bliss - 0.1 ? 'open' : tau < W + 0.7 ? 'w' : null;
-    return { v, mouth, happy: tau >= T.bliss - 0.1 && tau < T.sleep + 0.45, sleep: tau >= T.sleep + 0.45 && tau < W + 0.02, front: tau > T.sleep + 0.2 && tau < W + 0.4 };
-  }
-  function nipPrePose(age: number, lvl: number) {
-    const v: Record<string, string> = {}, fade = 1 - nipSm(age, 1.3, 1.9);
-    let eL = 0, eR = 16 * nipPulse(age, 0, 0.14) + 9 * nipPulse(age, 0.2, 0.12), eLy = 0, eRy = 0, pup = 1, hy = 0;
-    if (lvl >= 2) {
-      eL += 5;
-      eR -= 5;
-      eLy -= 3;
-      eRy -= 3;
-      pup += 0.18;
-      hy -= 3;
-    }
-    if (lvl >= 3) {
-      pup += 0.12;
-      hy -= 2;
-    }
-    Object.assign(v, {
-      '--nip-eL': (eL * fade).toFixed(2) + 'deg', '--nip-eR': (eR * fade).toFixed(2) + 'deg',
-      '--nip-eLy': (eLy * fade).toFixed(2), '--nip-eRy': (eRy * fade).toFixed(2),
-      '--nip-pup': (1 + (pup - 1) * fade).toFixed(3), '--nip-hy': (hy * fade).toFixed(2),
-    });
-    return v;
-  }
-
-  const NIP_VARS = ['pup', 'spk', 'spks', 'blink', 'lid', 'gx', 'gy', 'eL', 'eR', 'eLy', 'eRy', 'hr', 'hx', 'hy', 'br', 'bx', 'by', 'bsx', 'bsy', 'tr', 'ts', 'blush', 'jaw'];
-  function nipClear() {
-    const r = document.documentElement;
-    for (const k of NIP_VARS) r.style.removeProperty('--nip-' + k);
-    r.classList.remove('nip', 'nip-happy', 'nip-sleep', 'nip-gaze', 'nip-front');
-    delete r.dataset.nipMouth;
-    NIP.mouth = null;
-    NIP.cls = '';
-    NIP.dirty = false;
-  }
-  function nipApply(v: Record<string, string>) {
-    const r = document.documentElement;
-    r.style.setProperty('--nip-k', layerK().toFixed(4));
-    for (const k in v) r.style.setProperty(k, v[k]);
-    NIP.dirty = true;
-  }
-
-  function nipStart(at = 0, hold = false) {
-    nipSetup();
-    if (nipOn()) nipStop();
-    NIP.t0 = now() - (at || 0) * 1000;
-    NIP.woke = -1;
-    NIP.buf = '';
-    NIP.pre = 0;
-    NIP.hold = hold ? at : null;
-    NIP.snd = {};
-    nipPlan();
-    document.documentElement.classList.add('nip', 'nip-gaze');
-    setCat('sleep', false);
-    setCat('pat', false);
-    busyUntil = now() + 1000;
-    nextFrame(0);
-  }
-  function nipStop() {
-    NIP.t0 = -1;
-    NIP.hold = null;
-    for (const p of NIP.parts) if (p.el) p.el.remove();
-    NIP.parts = [];
-    if (NIP.fx) {
-      NIP.fx.querySelector('.nip-bang')?.setAttribute('opacity', '0');
-      NIP.fx.querySelector('.nip-huh')?.setAttribute('opacity', '0');
-    }
-    purrStop();
-    nipClear();
-  }
-
-  function nipFrame(t: number) {
-    if (!nipOn()) {
-      const age = (t - NIP.preT) / 1000;
-      if (NIP.pre && age < 2) {
-        nipApply(nipPrePose(age, NIP.pre));
-        busyUntil = Math.max(busyUntil, t + 300);
-      } else if (NIP.dirty) nipClear();
-      return;
-    }
-    const tau = NIP.hold != null ? NIP.hold : (t - NIP.t0) / 1000;
-    if (tau > nipEnd()) {
-      nipStop();
-      return;
-    }
-    busyUntil = Math.max(busyUntil, t + 300);
-    const T = NIP_T, W = nipWakeAt();
-    const once = (k: string, at: number, f: () => void) => {
-      if (tau >= at && !NIP.snd[k]) {
-        NIP.snd[k] = 1;
-        if (tau - at < 0.5) f();
-      }
-    };
-    once('mrrp', T.burst, () => meow(true));
-    once('purr', T.bliss + 0.3, purrStart);
-    once('nap', T.land, purrStop);
-    once('wake', W + 0.3, () => meow(true));
-
-    const p = nipPose(tau);
-    nipApply(p.v);
-    const r = document.documentElement;
-    if (p.mouth !== NIP.mouth) {
-      if (p.mouth) r.dataset.nipMouth = p.mouth;
-      else delete r.dataset.nipMouth;
-      NIP.mouth = p.mouth;
-    }
-    const cls = `${p.happy}${p.sleep}${p.front}`;
-    if (cls !== NIP.cls) {
-      r.classList.toggle('nip-happy', p.happy);
-      r.classList.toggle('nip-sleep', p.sleep);
-      r.classList.toggle('nip-front', p.front);
-      NIP.cls = cls;
-    }
-    if (NIP.fx) {
-      const bang = NIP.fx.querySelector('.nip-bang'), huh = NIP.fx.querySelector('.nip-huh');
-      bang?.setAttribute('opacity', tau < T.tilt ? nipClamp((T.tilt - tau) / 0.12).toFixed(3) : '0');
-      bang?.setAttribute('transform', `translate(236 52) rotate(${(14 + nipKick(tau, 0, 10, 5, 6)).toFixed(2)}) scale(${(0.3 * nipBack(nipClamp(tau / 0.22), 3)).toFixed(3)})`);
-      huh?.setAttribute('opacity', tau >= T.tilt + 0.15 && tau < T.burst - 0.05 ? '1' : '0');
-      huh?.setAttribute('transform', `translate(242 58) translate(0 ${(Math.sin(tau * 6) * 2).toFixed(2)}) rotate(16) scale(${(0.3 * nipBack(nipClamp((tau - T.tilt - 0.15) / 0.25), 3)).toFixed(3)})`);
-    }
-    nipParticles(tau);
-  }
-
-  function hearts(x: number, y: number) {
-    const h = document.createElement('span');
-    h.className = 'heart';
-    h.textContent = '♥';
-    h.style.left = x + 'px';
-    h.style.top = y - 10 + 'px';
-    h.style.setProperty('--dx', Math.random() * 40 - 20 + 'px');
-    document.body.appendChild(h);
-    setTimeout(() => h.remove(), 1200);
-  }
-
-  let dragRaf = 0;
-  let pendingDragDx = 0;
-  let pendingDragDy = 0;
-  let activeLift = false;
-  const sendDragDelta = (rawDx: number, rawDy: number) => {
-    pendingDragDx = Math.round(rawDx);
-    pendingDragDy = Math.round(rawDy);
-    if (dragRaf) return;
-    dragRaf = requestAnimationFrame(() => {
-      dragRaf = 0;
-      if (!activeLift) return;
-      if (pendingDragDx !== 0 || pendingDragDy !== 0) {
-        sendPc({ type: 'dragDelta', dx: pendingDragDx, dy: pendingDragDy });
-      }
-    });
-  };
+  const nip = createCatnip({
+    catEl, catWrap, head, keys, layerK, now, setCat,
+    touchBusy: (until) => {
+      busyUntil = Math.max(busyUntil, until);
+    },
+    nextFrame,
+    purrStart, purrStop, meow,
+  });
 
   let throughSent: boolean | null = false;
   const emptyAt = (el: Element | null) =>
@@ -948,72 +521,13 @@ void (async () => {
     el.matches('main.app, section.stage, #catWrap');
   const onCat = (el: Element | null) => !!(el && el.closest && el.tagName !== 'svg' && el.closest('.catLayer, #lyingCat'));
 
-  function makePattable(
-    el: HTMLElement | SVGElement | null,
-    onStart: () => void,
-    onEnd: (held: number, lifted: boolean) => void,
-    onLift?: (() => void) | null,
-    filter?: ((e: PointerEvent) => boolean) | null
-  ) {
-    if (!el) return;
-    let down = 0, iv: ReturnType<typeof setInterval> | null = null, lifted = false, patting = false;
-    let moveFn: ((ev: PointerEvent) => void) | null = null;
-    el.addEventListener('pointerdown', (e) => {
-      const pe = e as PointerEvent;
-      if (DESKTOP && !onCat(pe.target as Element | null)) return;
-      patting = !filter || filter(pe);
-      if (!patting && !DESKTOP) return;
-      pe.preventDefault();
-      try {
-        el.setPointerCapture(pe.pointerId);
-      } catch {}
-      down = Date.now();
-      lifted = false;
-      const x0 = pe.clientX, y0 = pe.clientY;
-      let x = x0, y = y0;
-      moveFn = (ev: PointerEvent) => {
-        x = ev.clientX;
-        y = ev.clientY;
-        if (onLift && DESKTOP && !lifted && Math.hypot(x - x0, y - y0) > 5) {
-          lifted = true;
-          activeLift = true;
-          pendingDragDx = pendingDragDy = 0;
-          document.documentElement.classList.add('carrying');
-          if (iv) clearInterval(iv);
-          purrStop();
-          sendPc({ type: 'drag', on: true });
-          onLift();
-        }
-        if (lifted) sendDragDelta(x - x0, y - y0);
-      };
-      el.addEventListener('pointermove', moveFn as EventListener);
-      if (patting) {
-        onStart();
-        hearts(x, y);
-        iv = setInterval(() => {
-          if (Date.now() - down > 250) purrStart();
-          hearts(x, y);
-        }, 380);
-      }
-    });
-    const end = () => {
-      if (!down) return;
-      if (iv) clearInterval(iv);
-      if (moveFn) el.removeEventListener('pointermove', moveFn as EventListener);
-      const held = Date.now() - down;
-      down = 0;
-      if (lifted) {
-        activeLift = false;
-        document.documentElement.classList.remove('carrying');
-        sendPc({ type: 'drag', on: false });
-      }
-      purrStop();
-      if (patting || lifted) onEnd(held, lifted);
-    };
-    el.addEventListener('pointerup', end);
-    el.addEventListener('pointercancel', end);
-    el.addEventListener('lostpointercapture', end);
-  }
+  const { makePattable } = createPatter({
+    desktop: DESKTOP,
+    onCat,
+    purrStart,
+    purrStop,
+    sendPc,
+  });
 
   makePattable(
     catWrap,
@@ -1061,7 +575,6 @@ void (async () => {
     const c = COATS[key] || COATS.black;
     settings.coat = COATS[key] ? key : 'black';
     document.documentElement.dataset.coat = settings.coat;
-    document.documentElement.dataset.cursor = 'mochi';
     const r = document.documentElement.style;
     for (const [p, v] of Object.entries(c)) {
       if (p === 'name') continue;
@@ -1102,153 +615,13 @@ void (async () => {
   }
   $('clearWardrobe')?.addEventListener('click', () => accessory('clear'));
 
-  // ---------- desk ----------
-  const DESK = {
-    kb: {
-      classic: null,
-      snow:     [['#FFFFFF', '#E9EDF2'], '#B9C1CC', '#7D8896', ['#8EC5FF', '#5C9FE8'], '#3E78B8', ['#FFFFFF', '#F1F3F6', '#E2E6EC'], ['#D5DAE1', '#BFC5CE', '#A7AEB9'], '#C9CFD8'],
-      sakura:   [['#FFE4EA', '#F9CCD7'], '#E39AAE', '#B4566F', ['#F27A98', '#DE5C7E'], '#A8405C', ['#F4A9BB', '#EC93A9', '#E07F98'], ['#D27089', '#BE5F78', '#A44F66'], '#E89AAE'],
-      matcha:   [['#E9F2DF', '#D6E5C6'], '#A7BF92', '#55703F', ['#6E9A55', '#557F40'], '#3E5F2D', ['#93B37E', '#7FA26A', '#6D9058'], ['#62824F', '#557344', '#466038'], '#87A872'],
-      ocean:    [['#EAF4FF', '#CFE3F7'], '#8FAAC8', '#4F6A8A', ['#FF8A6B', '#EE6A48'], '#B6462B', ['#3B5A86', '#2E4A72', '#233B5E'], ['#253D61', '#1B2F4D', '#121F35'], '#4A6A96'],
-      retro:    [['#EDE6D6', '#D9D0BC'], '#A79D86', '#6E6656', ['#D9534F', '#B83B37'], '#82231F', ['#E8DFC8', '#DCD2B8', '#CBBFA2'], ['#BDB197', '#A89C82', '#91866D'], '#B5AA90'],
-      carbon:   [['#4A4850', '#36343B'], '#1E1D22', '#B9B4C2', ['#6EE7B7', '#3CC796'], '#1F8A63', ['#2A2930', '#1F1E24', '#16151A'], ['#141317', '#0D0C10', '#060608'], '#3A3842'],
-      lavender: [['#F1EBFC', '#E1D6F7'], '#B9A7E0', '#6B55A6', ['#9F84E6', '#8668D6'], '#5E43A8', ['#B8A3E8', '#A891DE', '#9680D2'], ['#8670C2', '#7660B0', '#634F98'], '#AE99E2'],
-    },
-    mouse: {
-      classic: null,
-      black: [['#6B6873', '#45434B', '#2E2C33', '#1B1A1F'], '#121115', '#18171B', '#3A3840', '#77727F', ['#55525C', '#2E2C33']],
-      pink:  [['#FFF4F6', '#FFD3DD', '#F4AFC0', '#D98A9E'], '#B66B7E', '#D58FA0', '#EAB0BF', '#B86A7E', ['#F4A9BB', '#CF7F95']],
-      mint:  [['#F4FFF9', '#CDEFDD', '#A8DCC0', '#82C2A0'], '#5E9E7D', '#7FB898', '#A4D6BA', '#5E9E7D', ['#8FCFAE', '#629F82']],
-      blue:  [['#F2F8FF', '#CFE2FA', '#A8C6EE', '#7FA4D6'], '#5C7FB1', '#7F9FCC', '#A7C2E8', '#55779F', ['#8DB2E3', '#6286B8']],
-      lilac: [['#FBF7FF', '#E6DAF7', '#CDB9EE', '#AE97D8'], '#8670B2', '#A28DCB', '#CDB9EE', '#7D67A8', ['#B9A3E6', '#8E77C2']],
-      navy:  [['#E6EEF9', '#9FB4D3', '#5C77A0', '#3A527A'], '#25385A', '#4A628A', '#8BA2C6', '#2E4468', ['#3F5880', '#253A5C']],
-      peach: [['#FFF8F2', '#FFDCC6', '#F7BC9C', '#DE9A78'], '#B8735A', '#D9997C', '#F0BFA6', '#B36F55', ['#F4A882', '#CF8160']],
-    },
-    clock: {
-      classic: null,
-      ocean:    [['#4A6A96', '#2E4A72'], '#1B2F4D', '#DCEBFA', '#8FAAC8', '#23395B', '#5A7AA6', '#8EC5FF', '#8EC5FF'],
-      alarm:    [['#F7F3EC', '#DDD4C4'], '#9C9284', '#2B2A30', '#141317', '#FFB547', '#3F3D44', '#FFB547', '#C9BFAF', '<path d="M3 7 A8 8 0 0 1 14 0 Z" fill="#C9BFAF" stroke="#9C9284" stroke-width=".8"/><path d="M53 7 A8 8 0 0 0 42 0 Z" fill="#C9BFAF" stroke="#9C9284" stroke-width=".8"/><path d="M10 37 L6 42 M46 37 L50 42" stroke="#9C9284" stroke-width="2.4" stroke-linecap="round"/>'],
-      wood:     [['#C99566', '#A7714A'], '#7A4E30', '#3A2618', '#2A1A10', '#FFB066', '#5E3E27', '#FFB066', '#8A5A36', '', 0, false, true],
-      night:    [['#3A3842', '#24232A'], '#111015', '#0F0E12', '#000000', '#FF5A4E', '#2C2A33', '#FF5A4E', '#FF5A4E', '', 0, true],
-      mint:     [['#BFEBD6', '#93D6B6'], '#5FA888', '#1F3B32', '#13261F', '#7CF2C0', '#7FC4A4', '#2E8C66', '#2E8C66', '', 0, true],
-      lavender: [['#E3D8F8', '#C9B8EE'], '#9A84C7', '#FBF8FF', '#B9A7E0', '#6B55A6', '#D9CCF2', '#8668D6', '#8668D6'],
-      cat:      [['#FFE1E8', '#F7C3D0'], '#D38A9E', '#FFF8FA', '#E8B4C2', '#B5506B', '#F3C6D2', '#E8728F', '#E8728F', '<path d="M6 7 L9 -4 L19 5Z M50 7 L47 -4 L37 5Z" fill="#F7C3D0" stroke="#D38A9E" stroke-width=".8" stroke-linejoin="round"/><path d="M9.6 1.5 L11 -1 L15 4Z M46.4 1.5 L45 -1 L41 4Z" fill="#E8728F" opacity=".7"/>'],
-    },
-  } as const;
-  const padSvg = ([top, side]: readonly [string, string]) =>
-    `<ellipse cx="0" cy="7" rx="26" ry="9" fill="${side}"/><ellipse cx="0" cy="4" rx="26" ry="9" fill="${top}"/><ellipse cx="-10" cy="1" rx="8" ry="2.4" fill="#FFFFFF" opacity=".22"/>`;
-
-  const desk = (() => {
-    const stopsOf = (id: string) => [...document.querySelectorAll(`#${id} stop`)];
-    const mouseRot = mouseG.querySelector('g[transform="rotate(8)"]')!;
-    const mouseIn = mouseRot.querySelector('g')!;
-    const clockBox = $('tomatoSkin')!.parentNode as Element;
-    const clockRects = clockBox.querySelectorAll(':scope > rect');
-    const el = {
-      mouseBase: mouseRot.querySelector(':scope > path')!,
-      mouseSeam: mouseIn.querySelector('path:not([id])')!,
-      mouseWell: mouseIn.querySelector('rect:not([id])')!,
-      clockShine: clockBox.querySelector(':scope > path')!,
-      clockScreen: clockRects[1],
-      clockTrack: clockRects[2],
-      clockBtn: clockBox.querySelector(':scope > circle')!,
-    };
-    const orig = {
-      stops: Object.fromEntries(['gKey', 'gAccentKey', 'gKb', 'gKbEdge', 'gMouse', 'gClockCream'].map((id) => [id, stopsOf(id).map((s) => s.getAttribute('stop-color'))])),
-      pad: $('pad')!.innerHTML,
-      attrs: (
-        [
-          [$('kbBase')!, 'stroke'], [el.mouseBase, 'fill'], [el.mouseSeam, 'stroke'], [el.mouseWell, 'fill'], [$('wheel')!, 'fill'],
-          [$('tomatoSkin')!, 'stroke'], [$('tomatoSkin')!, 'rx'], [el.clockScreen, 'fill'], [el.clockScreen, 'stroke'], [el.clockTrack, 'fill'],
-[$('clockText')!, 'fill'], [$('clockText')!, 'style'], [$('clockBar')!, 'fill'], [el.clockBtn, 'fill'], [el.clockShine, 'opacity'],
-        ] as [Element, string][]
-      ).map(([e, a]) => [e, a, e == null ? null : e.getAttribute(a)] as [Element, string, string | null]),
-    };
-    const css = document.createElement('style');
-    document.head.append(css);
-    const stops = (id: string, cs: readonly string[]) => stopsOf(id).forEach((s, i) => s.setAttribute('stop-color', cs[i] || orig.stops[id][i] || ''));
-    const set = (e: Element, a: string, v: string | number) => { if (!e) return; e.setAttribute(a, String(v)); };
-    function apply() {
-      for (const k of Object.keys(DESK) as (keyof typeof DESK)[]) {
-        if (!(String(settings[k]) in DESK[k])) settings[k] = 'classic';
-      }
-      for (const [id, cs] of Object.entries(orig.stops)) stops(id, cs.map((x) => x || ''));
-      for (const [e, a, v] of orig.attrs) {
-        if (!e) continue;
-        if (v === null) e.removeAttribute(a);
-        else e.setAttribute(a, v);
-      }
-      $('pad')!.innerHTML = orig.pad;
-      document.querySelectorAll('.desk-extra').forEach((e) => e.remove());
-      css.textContent = '';
-
-      const k = (DESK.kb as Record<string, any>)[settings.kb];
-      if (k) {
-        const [top, wall, leg, acc, accWall, body, edge, line] = k;
-        stops('gKey', top);
-        stops('gAccentKey', acc);
-        stops('gKb', body);
-        stops('gKbEdge', edge);
-        set($('kbBase')!, 'stroke', line);
-        css.textContent += `.key .wall{fill:${wall}}.key.accent .wall{fill:${accWall}}.key text{fill:${leg}}`;
-      }
-      const m = (DESK.mouse as Record<string, any>)[settings.mouse];
-      if (m) {
-        const [shell, base, seam, well, wheel, pad] = m;
-        stops('gMouse', shell);
-        set(el.mouseBase, 'fill', base);
-        set(el.mouseSeam, 'stroke', seam);
-        set(el.mouseWell, 'fill', well);
-        set($('wheel')!, 'fill', wheel);
-        $('pad')!.innerHTML = padSvg(pad);
-      }
-      const c = (DESK.clock as Record<string, any>)[settings.clock];
-      if (c) {
-        const [skin, line, screen, screenLine, digits, track, bar, btn, extra, rx, glow, dimShine] = c;
-        stops('gClockCream', skin);
-        set($('tomatoSkin')!, 'stroke', line);
-        if (rx) set($('tomatoSkin')!, 'rx', rx);
-        set(el.clockScreen, 'fill', screen);
-        set(el.clockScreen, 'stroke', screenLine);
-        set(el.clockTrack, 'fill', track);
-        set($('clockText')!, 'fill', digits);
-        set($('clockBar')!, 'fill', bar);
-        if (bar) {
-          const c = $('.tomato-cap-path');
-          if (c) set(c, 'fill', bar);
-        }
-        if (line) {
-          document.querySelectorAll<SVGRectElement>('.tomato-foot').forEach((f) => set(f, 'fill', line));
-        }
-        set(el.clockBtn, 'fill', btn);
-        if (glow) set($('clockText')!, 'style', `font-variant-numeric: tabular-nums; filter: drop-shadow(0 0 1.5px ${digits})`);
-        if (glow || dimShine) set(el.clockShine, 'opacity', '.15');
-        if (dimShine) {
-          const gEl = document.createElementNS(SVGNS, 'path');
-          gEl.setAttribute('class', 'desk-extra');
-          gEl.setAttribute('d', 'M3 12 C18 10 36 14 53 11 M3 30 C20 32 34 28 53 31');
-          gEl.setAttribute('stroke', '#8E5C38');
-          gEl.setAttribute('stroke-width', '.7');
-          gEl.setAttribute('fill', 'none');
-          gEl.setAttribute('opacity', '.7');
-          $('tomatoSkin')!.after(gEl);
-        }
-        if (extra) {
-          const gEl = document.createElementNS(SVGNS, 'g');
-          gEl.setAttribute('class', 'desk-extra');
-          gEl.innerHTML = extra;
-          clockBox.prepend(gEl);
-        }
-      }
-    }
-    return { apply };
-  })();
+  const desk = createDesk(settings);
 
   // ---------- timer ----------
   const timeEl = $('time')!, overlay = $('overlay')!;
   function save() {
     store.set('pc-settings', settings);
-    store.set('pc-today', today);
+    store.set('pc-today', taskState.today);
     store.set('pc-cycle', S.cycle);
   }
   let lastState = '';
@@ -1257,37 +630,51 @@ void (async () => {
   };
   function render() {
     const ms = left();
-    renderTomato(ms);
-    if (settings.note === 'progress' && taskNote) renderNoteProgress();
-    setText(timeEl, fmt(ms));
-    setText($('clockText'), fmt(ms));
-    $('clockBar')?.setAttribute('width', (Math.max(0, Math.min(1, ms / dur(S.mode))) * 44).toFixed(2));
+    if (!EMBED) {
+      setText(timeEl, fmt(ms));
+      setText($('clockText'), fmt(ms));
+      $('clockBar')?.setAttribute('width', (Math.max(0, Math.min(1, ms / (S.length || 1))) * 44).toFixed(2));
+    }
+    taskApi.renderNoteProgress();
     setText($('ovTime'), fmt(ms));
     setText($('ovToggle'), S.running ? 'Pause' : 'Resume');
     if (!overlay.hidden) {
       const bar = $('ovBar');
-      if (bar) bar.style.width = (Math.max(0, Math.min(1, ms / dur(S.mode))) * 100).toFixed(2) + '%';
+      if (bar) bar.style.width = (Math.max(0, Math.min(1, ms / (S.length || 1))) * 100).toFixed(2) + '%';
     }
     if (document.body.dataset.mode !== S.mode) document.body.dataset.mode = S.mode;
-    const title = S.running || ms !== dur(S.mode) ? `${fmt(ms)} ${S.mode === 'focus' ? 'Focus' : 'Break'} · OpenMoka` : 'OpenMoka';
+    const title = S.running || ms !== S.length ? `${fmt(ms)} ${S.mode === 'focus' ? 'Focus' : 'Break'} · OpenMoka` : 'OpenMoka';
     if (document.title !== title) document.title = title;
-    const showOv = S.mode !== 'focus' && S.running && settings.takeover;
+    const showOv = S.mode !== 'focus' && settings.takeover && (S.running || !overlay.hidden);
+    const siteNap = document.documentElement.classList.contains('site-nap');
     if (showOv && overlay.hidden) {
-      if (DESKTOP) sendPc({ type: 'expand' });
+      if (DESKTOP) {
+        sendPc({ type: 'through', on: false });
+        sendPc({ type: 'expand' });
+      }
+      throughSent = null;
       document.documentElement.classList.add('expanded');
-      throughSent = false;
-      openOverlay();
+      overlayApi.open();
       napTail.start();
     }
-    if (!showOv && !overlay.hidden) {
+    if (!showOv && !overlay.hidden && !siteNap) {
+      if (DESKTOP) sendPc({ type: 'through', on: false });
       overlay.hidden = true;
       document.documentElement.classList.remove('expanded');
-      throughSent = false;
+      throughSent = null;
+      overlayApi.close();
       if (DESKTOP) sendPc({ type: 'compact' });
     }
     document.documentElement.classList.toggle('running', S.running);
     if (DESKTOP) {
-      const st = { type: 'state' as const, time: fmt(ms), mode: S.mode, running: S.running, fresh: !S.running && ms === dur(S.mode) };
+      const st = {
+        type: 'state' as const,
+        time: fmt(ms),
+        mode: S.mode,
+        running: S.running,
+        fresh: !S.running && ms === S.length,
+        total: Math.round(S.length / 1000),
+      };
       const j = JSON.stringify(st);
       if (j !== lastState) {
         lastState = j;
@@ -1298,49 +685,6 @@ void (async () => {
 
   // ---------- tomato kitchen timer ----------
   const tomato = $('tomato')!;
-  const marks: { k: number; el: SVGElement }[] = [];
-  (function buildBand() {
-    const g = $('bandMarks');
-    if (!g) return;
-    for (let k = 0; k < 60; k++) {
-      const el = document.createElementNS(SVGNS, k % 5 ? 'line' : 'text');
-      if (k % 5) {
-        el.setAttribute('y1', '-1.6');
-        el.setAttribute('y2', '1.6');
-        el.setAttribute('stroke', '#6B5A49');
-        el.setAttribute('stroke-width', '.55');
-      } else {
-        el.textContent = String(k);
-        el.setAttribute('y', '2.1');
-        el.setAttribute('text-anchor', 'middle');
-        el.setAttribute('font-family', 'Nunito, ui-rounded, system-ui, sans-serif');
-        el.setAttribute('font-weight', '800');
-        el.setAttribute('font-size', '5.6');
-        el.setAttribute('fill', k === 0 ? '#C2321F' : '#3B3128');
-      }
-      g.appendChild(el);
-      marks.push({ k, el });
-    }
-  })();
-  (function buildCalyx() {
-    const angles = [-95, -50, -8, 35, 80, 128];
-    const leaf: string[] = [], shade: string[] = [], veins: string[] = [];
-    const cx = 28, cy = 247;
-    angles.forEach((deg, i) => {
-      const a = (deg * Math.PI) / 180, len = 6.5 + (i % 2 ? 2.4 : 0), wid = 2.6 + (i % 2 ? 0.5 : 0);
-      const dx = Math.cos(a), dy = Math.sin(a) * 0.52, px = -dy, py = dx;
-      const tip = { x: cx + dx * len, y: cy + dy * len };
-      const curl = Math.sin(a) > 0 ? 1.8 : 0.4;
-      const m1 = { x: cx + dx * len * 0.45 + px * wid, y: cy + dy * len * 0.45 + py * wid * 0.6 };
-      const m2 = { x: cx + dx * len * 0.45 - px * wid, y: cy + dy * len * 0.45 - py * wid * 0.6 };
-      leaf.push(`M${cx} ${cy} Q${m1.x.toFixed(2)} ${m1.y.toFixed(2)} ${tip.x.toFixed(2)} ${(tip.y + curl).toFixed(2)} Q${m2.x.toFixed(2)} ${m2.y.toFixed(2)} ${cx} ${cy} Z`);
-      shade.push(`M${cx} ${cy + 1} Q${m1.x.toFixed(2)} ${(m1.y + 1.4).toFixed(2)} ${tip.x.toFixed(2)} ${(tip.y + curl + 1.4).toFixed(2)} Q${m2.x.toFixed(2)} ${(m2.y + 1.4).toFixed(2)} ${cx} ${cy + 1} Z`);
-      veins.push(`M${cx} ${cy} L${(cx + dx * len * 0.8).toFixed(2)} ${(cy + dy * len * 0.8 + (Math.sin(a) > 0 ? 1.6 : 0.4)).toFixed(2)}`);
-    });
-    $('calyx')?.setAttribute('d', leaf.join(' '));
-    $('calyxShade')?.setAttribute('d', shade.join(' '));
-    $('calyxVeins')?.setAttribute('d', veins.join(' '));
-  })();
 
   function hiss() {
     const a = audio();
@@ -1427,22 +771,6 @@ void (async () => {
     tomato.classList.add('tapped');
     poke();
   }
-  function renderTomato(ms: number) {
-    const Mval = ms / 60000;
-    if (marks[0]) marks[0].el.textContent = Mval > 30 ? '60' : '0';
-    for (const { k, el } of marks) {
-      let d = ((k - Mval) % 60 + 60) % 60;
-      if (d > 30) d -= 60;
-      const th = (d * 6 * Math.PI) / 180, c = Math.cos(th);
-      if (c < 0.12) {
-        el.setAttribute('opacity', '0');
-        continue;
-      }
-      const x = 28 + 21.4 * Math.sin(th), u = (x - 28) / 21.4, y = 266 + 4.2 * (1 - u * u);
-      el.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${c.toFixed(3)} 1)`);
-      el.setAttribute('opacity', Math.min(1, c * 1.3).toFixed(2));
-    }
-  }
   function tick() {
     const a = audio();
     if (!a) return;
@@ -1458,8 +786,9 @@ void (async () => {
 
   let wind: { y: number; moved: boolean; startMin: number } | null = null;
   function setMins(mins: number) {
+    if (EMBED) return;
     mins = Math.max(1, Math.min(120, mins));
-    if (mins === Math.round(S.remaining / 60000)) return;
+    if (mins === Math.round(left() / 60000)) return;
     if (S.running) pause();
     tick();
     P.R.lift = 3;
@@ -1469,6 +798,7 @@ void (async () => {
     render();
   }
   tomato.addEventListener('pointerdown', (e) => {
+    if (EMBED) return;
     e.preventDefault();
     e.stopPropagation();
     audio();
@@ -1479,7 +809,7 @@ void (async () => {
     tomatoGazeUntil = performance.now() + 1200;
   });
   tomato.addEventListener('pointermove', (e) => {
-    if (!wind) return;
+    if (EMBED || !wind) return;
     const dy = wind.y - e.clientY;
     if (Math.abs(dy) > 4) wind.moved = true;
     if (!wind.moved) return;
@@ -1489,19 +819,20 @@ void (async () => {
   tomato.addEventListener(
     'wheel',
     (e) => {
+      if (EMBED) return;
       e.preventDefault();
       wheelAcc += -e.deltaY;
       const steps = Math.trunc(wheelAcc / 12);
       if (!steps) return;
       wheelAcc -= steps * 12;
-      setMins(Math.round(S.remaining / 60000) + steps);
+      setMins(Math.round(left() / 60000) + steps);
       clearTimeout(wheelSay);
       wheelSay = setTimeout(() => say(`${fmt(S.remaining)} on the clock. Click it to start.`, 2400), 500);
     },
     { passive: false }
   );
   tomato.addEventListener('pointerup', () => {
-    if (!wind) return;
+    if (EMBED || !wind) return;
     const w = wind;
     wind = null;
     if (w.moved) {
@@ -1518,6 +849,7 @@ void (async () => {
     wind = null;
   });
   tomato.addEventListener('dblclick', () => {
+    if (EMBED) return;
     setMode(S.mode);
     tomato.classList.remove('knocked');
     say('Reset. Drag me up or down, or click to start.', 2200);
@@ -1526,10 +858,10 @@ void (async () => {
   function start() {
     audio();
     if (S.running) return;
-    if (S.mode === 'focus' && ask != null) setAsk(null);
+    if (S.mode === 'focus' && taskState.ask != null) taskApi.setAsk(null);
     if (S.mode === 'focus' && S.remaining >= S.length) {
-      credited = 0;
-      promptTask();
+      taskState.credited = 0;
+      taskApi.promptTask();
     }
     S.running = true;
     S.endAt = Date.now() + S.remaining;
@@ -1544,10 +876,19 @@ void (async () => {
     }
     render();
   }
+  let knockTimer: ReturnType<typeof setTimeout> | null = null;
+  function clearKnock() {
+    if (knockTimer) {
+      clearTimeout(knockTimer);
+      knockTimer = null;
+    }
+    tomato.classList.remove('ringing');
+  }
   function pause() {
     if (!S.running) return;
     S.remaining = Math.max(0, S.endAt - Date.now());
     S.running = false;
+    clearKnock();
     void keepAwake(false);
     say(restingLine());
     render();
@@ -1556,28 +897,33 @@ void (async () => {
     S.mode = m;
     S.running = false;
     S.remaining = S.length = dur(m);
-    tomato.classList.remove('knocked');
+    clearKnock();
+    tomato.classList.remove('knocked', 'ringing', 'tapped');
     void keepAwake(false);
     render();
   }
   function complete(skipped: boolean) {
     if (S.mode === 'focus') {
       if (!skipped) {
-        if (today!.date !== new Date().toDateString()) today = { date: new Date().toDateString(), count: 0, minutes: 0 };
+        if (taskState.today!.date !== new Date().toDateString()) {
+          taskState.today = { date: new Date().toDateString(), count: 0, minutes: 0 };
+        }
         S.cycle++;
-        today!.count++;
-        today!.minutes += Math.max(1, Math.round(S.length / 60000));
-        history[dayISO()] = { count: today!.count, minutes: today!.minutes };
+        taskState.today!.count++;
+        taskState.today!.minutes += Math.max(1, Math.round(S.length / 60000));
+        history[dayISO()] = { count: taskState.today!.count, minutes: taskState.today!.minutes };
         const cutoff = dayISO(new Date(Date.now() - 366 * 864e5));
         for (const k of Object.keys(history)) if (k < cutoff) delete history[k];
         store.set('pc-history', history);
-        logSession();
+        taskApi.logSession();
       }
       const next = !skipped && S.cycle % settings.every === 0 ? 'long' : 'short';
       setMode(next);
       chime();
+      clearKnock();
       tomato.classList.add('ringing');
-      setTimeout(() => {
+      knockTimer = setTimeout(() => {
+        knockTimer = null;
         tomato.classList.remove('ringing');
         tomato.classList.add('knocked');
         P.R.tx = tomatoCenter.x - 14;
@@ -1603,496 +949,33 @@ void (async () => {
     render();
   }
 
-  // ---------- sticky task note ----------
-  const TASK_MAX = 120;
-  const taskNote = $('taskNote')!, taskMini = $('taskMini')!;
-  const NOTE_STYLES = ['classic', 'hand', 'pin', 'progress', 'stack'];
-  const NOTE_COLORS: Record<string, string[]> = {
-    yellow: ['#FFEC9E', '#FFE27A', '#F5D262', '#EDC54F', '#4A3B12'],
-    pink:   ['#FFD6E0', '#FFB8C9', '#F7A6B9', '#EE93A8', '#5E2232'],
-    mint:   ['#D4F5E2', '#B5EBCB', '#A1DEBB', '#8ED1AA', '#1F4A33'],
-    blue:   ['#D8E9FF', '#BCD8FB', '#A9CAF2', '#95BAE8', '#1E3756'],
-    peach:  ['#FFE1CC', '#FFC9A3', '#F7B88C', '#EEA676', '#5A2E12'],
-  };
-  function applyNoteLook() {
-    if (!NOTE_STYLES.includes(settings.note)) settings.note = 'classic';
-    if (!NOTE_COLORS[settings.noteColor]) settings.noteColor = 'yellow';
-    for (const el of [taskNote, taskMini]) {
-      el.dataset.style = settings.note;
-      NOTE_COLORS[settings.noteColor].forEach((c, i) => el.style.setProperty(i < 4 ? `--p${i + 1}` : '--nink', c));
-    }
-    fitMini();
-  }
-  function renderNoteProgress() {
-    if (settings.note !== 'progress') return;
-    const on = S.mode === 'focus' && (S.running || left() < S.length);
-    taskNote.classList.toggle('running', on);
-    const done = taskNote.classList.contains('asking') || taskNote.classList.contains('finished');
-    const frac = on ? Math.max(0, Math.min(1, 1 - left() / (S.length || 1))) : done ? 1 : 0;
-    const w = (frac * 100).toFixed(1) + '%';
-    if ($('taskBar')) $('taskBar')!.style.width = w;
-    if ($('taskMiniBar')) $('taskMiniBar')!.style.width = w;
-    if (!on) return;
-    if ($('taskLeft')) $('taskLeft')!.textContent = `${Math.max(1, Math.ceil(left() / 60000))} min left`;
-    if ($('taskRound')) $('taskRound')!.textContent = `${(S.cycle % settings.every) + 1}/${settings.every}`;
-  }
-  let noteOpen = false, noteTimer: ReturnType<typeof setTimeout> | null = null, prompting = false, editing = false;
-  let finishing: string | null = null, finishTimer: ReturnType<typeof setTimeout> | null = null;
-  function openNote(ms?: number) {
-    if (noteTimer) clearTimeout(noteTimer);
-    taskNote.classList.remove('leaving');
-    noteOpen = true;
-    renderTask();
-    if (ms) noteTimer = setTimeout(closeNote, ms);
-  }
-  function closeNote() {
-    if (noteTimer) clearTimeout(noteTimer);
-    if (!noteOpen || finishing || editing) return;
-    taskNote.classList.add('leaving');
-    noteTimer = setTimeout(() => {
-      taskNote.classList.remove('leaving');
-      noteOpen = false;
-      renderTask();
-    }, 280);
-  }
-  function renderTask() {
-    const pending = ask != null && log.some((e) => e.at === ask);
-    if ((task || pending) && finishing) {
-      if (finishTimer) clearTimeout(finishTimer);
-      finishing = null;
-      taskNote.classList.remove('finished', 'leaving');
-    }
-    if (task || pending) stopPrompt();
-    if (!task && !pending && !finishing && !editing) noteOpen = false;
-    taskNote.classList.toggle('open', noteOpen);
-    taskNote.classList.toggle('asking', pending);
-    const n = today!.date === new Date().toDateString() ? today!.count : 0;
-    taskNote.dataset.done = taskMini.dataset.done = String(Math.min(2, n));
-    if ($('taskCount')) $('taskCount')!.textContent = String(n);
-    if ($('taskMiniCount')) $('taskMiniCount')!.textContent = String(n);
-    const entry = pending ? log.find((e) => e.at === ask) : null;
-    taskMini.hidden = !DESKTOP || settings.taskNote === 'off' || noteOpen || !!finishing || !(task || pending || prompting);
-    taskMini.classList.toggle('asking', pending);
-    taskMini.classList.toggle('prompt', !task && !pending);
-    const miniText = $('taskMiniText')!;
-    miniText.textContent = pending && entry ? entry.t : task || 'Task?';
-    delete miniText.dataset.full;
-    taskMini.title = pending && entry ? `Did you finish “${entry.t}”?` : task || 'Add what you’re working on';
-    fitMini();
-    renderNoteProgress();
-    const ovTask = $('ovTask');
-    if (ovTask) {
-      ovTask.hidden = !pending;
-      if (pending && entry && $('ovTaskQ')) $('ovTaskQ')!.textContent = `Did you finish “${entry.t}”?`;
-    }
-    const label = taskNote.querySelector('.tn-k');
-    if (finishing) {
-      $('taskText')!.textContent = finishing;
-      if (label) label.textContent = 'Nice!';
-      return;
-    }
-    $('taskText')!.textContent = pending && entry ? entry.t : task;
-    if (label) label.textContent = editing && editMode === 'todo' ? 'New to-do' : pending ? 'Finished?' : 'Working on';
-  }
-  function fitMini() {
-    const el = $('taskMiniText');
-    if (!el) return;
-    const full = el.dataset.full ?? el.textContent ?? '';
-    el.dataset.full = full;
-    el.textContent = full;
-    el.style.fontSize = '';
-    if (taskMini.hidden) return;
-    const over = () =>
-      el.scrollWidth > el.clientWidth ||
-      el.scrollHeight > el.clientHeight + parseFloat(el.style.fontSize || getComputedStyle(el).fontSize) * 0.4;
-    let size = parseFloat(getComputedStyle(el).fontSize);
-    const min = size * 0.75;
-    while (size > min && over()) {
-      size -= 0.5;
-      el.style.fontSize = size + 'px';
-    }
-    const words = full.split(' ');
-    while (words.length > 1 && over()) {
-      words.pop();
-      el.textContent = words.join(' ') + '…';
-    }
-  }
-  if (document.fonts) void document.fonts.ready.then(fitMini);
-
-  function setTask(t: string) {
-    task = String(t || '').replace(/\s+/g, ' ').trim().slice(0, TASK_MAX);
-    store.set('pc-task', task);
-    renderTask();
-    if (task && !S.running) say('Got it. Start the clock when you’re ready.', 3000);
-  }
-  function setAsk(at: number | null) {
-    ask = at;
-    store.set('pc-ask', ask);
-    renderTask();
-  }
-  function logSession() {
-    const m = Math.max(credited ? 0 : 1, Math.round((S.length - credited) / 60000)), at = Date.now();
-    credited = 0;
-    const t = task;
-    log.push({ at, d: dayISO(), h: new Date(at - S.length).getHours(), m, t });
-    const cutoff = dayISO(new Date(at - 60 * 864e5));
-    log = log.filter((e) => e && e.d >= cutoff).slice(-1000);
-    store.set('pc-log', log);
-    setAsk(t ? at : null);
-  }
-  function showFinished(t: string, then?: () => void) {
-    if (!DESKTOP || settings.taskNote === 'off') {
-      if (then) then();
-      return;
-    }
-    if (finishTimer) clearTimeout(finishTimer);
-    if (noteTimer) clearTimeout(noteTimer);
-    finishing = t;
-    noteOpen = true;
-    taskNote.classList.remove('leaving', 'editing');
-    taskNote.classList.add('finished');
-    finishTimer = setTimeout(() => {
-      taskNote.classList.add('leaving');
-      finishTimer = setTimeout(() => {
-        finishing = null;
-        noteOpen = false;
-        taskNote.classList.remove('finished', 'leaving');
-        renderTask();
-        if (then) then();
-      }, 300);
-    }, 2600);
-  }
-  function finishTaskNow() {
-    if (!task) return;
-    const at = Date.now(), inFocus = S.mode === 'focus' && (S.running || left() < S.length);
-    const worked = inFocus ? Math.max(0, S.length - left() - credited) : 0;
-    credited += worked;
-    log.push({ at, d: dayISO(), h: new Date(at - worked).getHours(), m: Math.round(worked / 60000), t: task, ok: true });
-    const cutoff = dayISO(new Date(at - 60 * 864e5));
-    log = log.filter((x) => x && x.d >= cutoff).slice(-1000);
-    store.set('pc-log', log);
-    const t = task;
-    task = '';
-    store.set('pc-task', task);
-    todoFinished(t, at);
-    editing = false;
-    showFinished(t, () => {
-      if (!nextTodo() && S.running && S.mode === 'focus') promptTask();
-    });
-    renderTask();
-    say('Nice! One thing off the list.', 2600);
-  }
-
-  // ---------- to-dos ----------
-  const todoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  function saveTodos() {
-    const today0 = new Date().setHours(0, 0, 0, 0);
-    todos = todos.filter((x) => x && x.t && (!x.done || x.done >= today0)).slice(-100);
-    store.set('pc-todos', todos);
-  }
-  function todoFinished(t: string, at: number) {
-    if (t) todos.push({ id: todoId(), t, done: at || Date.now() });
-    saveTodos();
-  }
-  function nextTodo() {
-    if (task) return false;
-    const i = todos.findIndex((x) => !x.done);
-    if (i < 0) return false;
-    const [n] = todos.splice(i, 1);
-    saveTodos();
-    task = n.t;
-    store.set('pc-task', task);
-    renderTask();
-    return true;
-  }
-  function todo(c: { op?: string; id?: string; t?: string }) {
-    if (!c || typeof c !== 'object') return;
-    if (c.op === 'park') {
-      if (!task) return;
-      todos.unshift({ id: todoId(), t: task });
-      saveTodos();
-      task = '';
-      store.set('pc-task', task);
-      renderTask();
-      return;
-    }
-    const i = todos.findIndex((x) => x.id === c.id), x = todos[i];
-    if (c.op === 'add') {
-      const t = String(c.t || '').replace(/\s+/g, ' ').trim().slice(0, TASK_MAX);
-      if (!t) return;
-      const pending = ask != null && log.some((e) => e.at === ask);
-      if (!task && !pending && !finishing && !todos.some((it) => !it.done)) {
-        setTask(t);
-        return;
-      }
-      todos.push({ id: todoId(), t });
-    } else if (!x) return;
-    else if (c.op === 'pick' && !x.done) {
-      todos.splice(i, 1);
-      if (task) todos.unshift({ id: todoId(), t: task });
-      saveTodos();
-      setTask(x.t);
-      return;
-    } else if (c.op === 'done' && !x.done) {
-      const at = Date.now();
-      log.push({ at, d: dayISO(), h: new Date(at).getHours(), m: 0, t: x.t, ok: true });
-      store.set('pc-log', log);
-      x.done = at;
-      say('Nice! One thing off the list.', 2600);
-    } else if (c.op === 'undo' && x.done) {
-      const e = log.find((en) => en.at === x.done && en.t === x.t);
-      if (e) {
-        if (e.m) e.ok = false;
-        else log.splice(log.indexOf(e), 1);
-        store.set('pc-log', log);
-      }
-      delete x.done;
-    } else if (c.op === 'del') {
-      todos.splice(i, 1);
-    }
-    saveTodos();
-  }
-  saveTodos();
-
-  function answerTask(done: boolean) {
-    const e = ask != null && log.find((x) => x.at === ask);
-    if (!e) {
-      if (done) finishTaskNow();
-      return;
-    }
-    e.ok = !!done;
-    store.set('pc-log', log);
-    if (done) {
-      task = '';
-      store.set('pc-task', task);
-      todoFinished(e.t, e.at);
-      showFinished(e.t, nextTodo);
-    }
-    setAsk(null);
-    if (!done) closeNote();
-    const line = done ? 'Nice! One thing off the list.' : 'No rush. We’ll keep at it next round.';
-    say(line, 3500);
-    if (!overlay.hidden && $('ovNote')) $('ovNote')!.textContent = line;
-  }
-  const editTask = () => {
-    if (DESKTOP) sendPc({ type: 'openPanel', focus: 'task' });
-    else {
-      const t = prompt('What are you working on?', task);
-      if (t != null) setTask(t);
-    }
-  };
-  for (const el of [taskMini, taskNote]) el.addEventListener('pointerdown', (e) => e.stopPropagation());
-  taskMini.addEventListener('click', (e) => {
-    if ((e.target as Element).closest('.tm-done')) {
-      finishTaskNow();
-      return;
-    }
-    if (ask != null) {
-      openNote(2000);
-      return;
-    }
-    if (prompting) {
-      stopPrompt();
-      renderTask();
-    }
-    if (DESKTOP) startEdit();
-    else editTask();
+  const taskApi = createTask({
+    desktop: DESKTOP,
+    $,
+    storeSet: (key, value) => store.set(key, value),
+    settings: settings as unknown as TaskSettings,
+    S,
+    left,
+    dayISO,
+    say,
+    sendPc,
+    overlay,
+    catWrap,
+    state: taskState,
   });
 
-  const taskInput = $('taskInput') as HTMLTextAreaElement;
-  let editMode: 'task' | 'todo' = 'task';
-  function startEdit(mode: 'task' | 'todo' = 'task') {
-    if (noteTimer) clearTimeout(noteTimer);
-    if (finishTimer) clearTimeout(finishTimer);
-    finishing = null;
-    taskNote.classList.remove('leaving', 'finished');
-    editMode = mode;
-    stopPrompt();
-    editing = true;
-    noteOpen = true;
-    renderTask();
-    taskNote.classList.add('editing');
-    const open = mode === 'todo' ? [] : todos.filter((x) => !x.done).slice(0, 4);
-    const picks = $('taskPicks')!;
-    picks.replaceChildren(
-      ...open.map((x) => {
-        const b = document.createElement('button');
-        b.className = 'tn-pick';
-        b.dataset.id = x.id;
-        b.title = x.t;
-        const t = document.createElement('span');
-        t.textContent = x.t;
-        b.append(t);
-        return b;
-      })
-    );
-    if (open.length) {
-      const or = document.createElement('span');
-      or.className = 'tn-or';
-      or.textContent = 'or type a new one';
-      picks.append(or);
-    }
-    taskNote.classList.toggle('has-picks', open.length > 0);
-    taskInput.value = mode === 'todo' ? '' : task;
-    taskInput.placeholder = mode === 'todo' ? 'Add a to-do…' : 'Type a task…';
-    sendPc({ type: 'typing', on: true });
-    fitInput();
-    setTimeout(() => {
-      taskInput.focus();
-      taskInput.select();
-    }, 30);
-  }
-  function endEdit(keep: boolean) {
-    if (!editing) return;
-    editing = false;
-    taskNote.classList.remove('editing', 'has-picks');
-    const mode = editMode;
-    editMode = 'task';
-    if (keep && mode === 'todo') {
-      const t = taskInput.value.replace(/\s+/g, ' ').trim();
-      if (t) {
-        const was = task;
-        todo({ op: 'add', t });
-        if (task === was) say('Added to your list.', 2200);
-      }
-      renderTask();
-    } else if (keep) setTask(taskInput.value);
-    taskInput.blur();
-    sendPc({ type: 'typing', on: false });
-    closeNote();
-  }
-  taskInput.addEventListener('keydown', (e) => {
-    e.stopPropagation();
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      endEdit(true);
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      endEdit(false);
-    }
-  });
-  taskInput.addEventListener('blur', () => endEdit(true));
-  $('taskPicks')?.addEventListener('pointerdown', (e) => {
-    if ((e.target as Element).closest('.tn-pick')) e.preventDefault();
-  });
-  $('taskPicks')?.addEventListener('click', (e) => {
-    const b = (e.target as Element).closest<HTMLElement>('.tn-pick');
-    if (!b) return;
-    endEdit(false);
-    todo({ op: 'pick', id: b.dataset.id });
-  });
-  function fitInput() {
-    taskInput.style.height = '';
-    taskInput.style.height = taskInput.scrollHeight + 'px';
-  }
-  taskInput.addEventListener('input', fitInput);
-  taskNote.addEventListener('click', (e) => {
-    if (!(e.target as Element).closest('.tn-ask, .tn-edit, .tn-in, .tn-picks')) closeNote();
-  });
-  $('taskEdit')?.addEventListener('click', () => {
-    editTask();
-    closeNote();
-  });
-
-  function noteAt(x: number, y: number): Element | null {
-    if (!DESKTOP) return null;
-    const mine = (el: Element) => taskNote.contains(el) || taskMini.contains(el);
-    const hit = document.elementsFromPoint(x, y).find((el) => mine(el) || (el instanceof SVGElement && el.tagName !== 'svg'));
-    return hit && mine(hit) ? hit : null;
-  }
-  catWrap.addEventListener('click', (e) => {
-    if (taskNote.contains(e.target as Node) || taskMini.contains(e.target as Node)) return;
-    const hit = noteAt(e.clientX, e.clientY);
-    if (hit && hit === taskInput) taskInput.focus();
-    else if (hit && hit.closest('.tm-done')) finishTaskNow();
-    else if (hit) (hit.closest<HTMLElement>('button, .task-note, .task-mini'))?.click();
-  });
-
-  let promptTimer: ReturnType<typeof setTimeout> | null = null;
-  function stopPrompt() {
-    if (promptTimer) clearTimeout(promptTimer);
-    prompting = false;
-    taskMini.classList.remove('leaving');
-  }
-  function promptTask() {
-    if (!DESKTOP || task || settings.taskNote === 'off') return;
-    stopPrompt();
-    prompting = true;
-    renderTask();
-    promptTimer = setTimeout(() => {
-      taskMini.classList.add('leaving');
-      promptTimer = setTimeout(() => {
-        stopPrompt();
-        renderTask();
-      }, 300);
-    }, 6000);
-  }
-  $('taskYes')?.addEventListener('click', () => answerTask(true));
-  $('taskNo')?.addEventListener('click', () => answerTask(false));
-  $('ovTaskYes')?.addEventListener('click', () => answerTask(true));
-  $('ovTaskNo')?.addEventListener('click', () => answerTask(false));
-
-  // ---------- overlay ----------
-  let endStage = 0, endTimer: ReturnType<typeof setTimeout> | null = null;
-  function openOverlay() {
-    endStage = 0;
-    if ($('ovSkip')) $('ovSkip')!.textContent = 'Skip break';
-    if ($('endBreakBtn')) $('endBreakBtn')!.textContent = 'End break early';
-    if ($('ovNote')) $('ovNote')!.textContent = 'Press and hold the cat to pat it.';
-    overlay.classList.remove('oneeye');
-    const long = S.mode === 'long';
-    if ($('ovTitle')) $('ovTitle')!.textContent = long ? 'Long break' : 'Break time';
-    if ($('ovText')) {
-      $('ovText')!.textContent = long
-        ? `You finished ${settings.every} focus sessions. The cat says you get a real rest.`
-        : 'The cat is lying on your work. Stand up, stretch, drink some water.';
-    }
-    overlay.hidden = false;
-    const wrap = overlay.querySelector<HTMLElement>('.ov-cat-wrap');
-    if (wrap) {
-      wrap.style.animation = 'none';
-      void wrap.offsetWidth;
-      wrap.style.animation = '';
-    }
-    setTimeout(() => ($('ovSkip') || $('endBreakBtn'))?.focus({ preventScroll: true }), 50);
-  }
-  const onSkipBreak = () => {
-    if (endStage === 0) {
-      endStage = 1;
-      meow(true);
-      overlay.classList.add('oneeye');
-      if ($('ovSkip')) $('ovSkip')!.textContent = 'End break anyway';
-      if ($('endBreakBtn')) $('endBreakBtn')!.textContent = 'End break anyway';
-      if ($('ovNote')) $('ovNote')!.textContent = 'The cat opens one eye. Are you sure? You need this break.';
-      if (endTimer) clearTimeout(endTimer);
-      endTimer = setTimeout(() => {
-        endStage = 0;
-        overlay.classList.remove('oneeye');
-        if ($('ovSkip')) $('ovSkip')!.textContent = 'Skip break';
-        if ($('endBreakBtn')) $('endBreakBtn')!.textContent = 'End break early';
-        if ($('ovNote')) $('ovNote')!.textContent = 'Press and hold the cat to pat it.';
-      }, 6000);
-    } else {
-      if (endTimer) clearTimeout(endTimer);
-      complete(true);
-    }
-  };
-  $('ovToggle')?.addEventListener('click', () => (S.running ? pause() : start()));
-  $('ovSkip')?.addEventListener('click', onSkipBreak);
-  $('endBreakBtn')?.addEventListener('click', onSkipBreak);
-
-  makePattable(
+  const overlayApi = createOverlay({
+    $,
+    overlay,
     lyingEl,
-    () => {
-      overlay.classList.add('ov-pat');
-      if ($('ovNote')) $('ovNote')!.textContent = 'prrrr…';
-    },
-    (held) => {
-      overlay.classList.remove('ov-pat');
-      if (held < 250) meow(true);
-      if ($('ovNote')) $('ovNote')!.textContent = 'Press and hold the cat to pat it.';
-    }
-  );
+    settings,
+    mode: () => S.mode,
+    running: () => S.running,
+    meow,
+    complete,
+    toggleTimer: () => (S.running ? pause() : start()),
+    makePattable,
+  });
 
   // ---------- settings ----------
   const fields: Record<string, [string, number, number]> = { setFocus: ['focus', 1, 120], setShort: ['short', 1, 60], setLong: ['long', 1, 90], setEvery: ['every', 2, 8] };
@@ -2103,15 +986,30 @@ void (async () => {
     P.L.pawT = P.L.armTr = P.R.pawT = P.R.armTr = '';
     document.documentElement.style.setProperty('--catScale', String(SIZES[settings.size] || 1));
     syncWalkKitSoon();
+    nextFrame(0);
   };
-  document.documentElement.dataset.cursor = 'mochi';
+  const THEMES = ['midnight', 'paper', 'ocean'];
+  const applyTheme = () => {
+    const theme = THEMES.includes(settings.theme) ? settings.theme : 'midnight';
+    settings.theme = theme;
+    document.documentElement.dataset.theme = theme;
+  };
 
   function applySetting(key: string, value: unknown) {
+    if (key === 'theme') {
+      if (THEMES.includes(String(value))) {
+        settings.theme = String(value);
+        applyTheme();
+        save();
+        render();
+      }
+      return;
+    }
     if (key === 'note') {
-      if (NOTE_STYLES.includes(String(value))) {
+      if (['classic', 'hand', 'pin', 'progress', 'stack'].includes(String(value))) {
         settings.note = String(value);
-        applyNoteLook();
-        renderTask();
+        taskApi.applyNoteLook();
+        taskApi.renderTask();
         save();
       }
       return;
@@ -2119,19 +1017,16 @@ void (async () => {
     if (key === 'taskNote') {
       if (value === 'on' || value === 'off') {
         settings.taskNote = value;
-        if (value === 'off') {
-          stopPrompt();
-          noteOpen = false;
-        }
-        renderTask();
+        if (value === 'off') taskApi.hideNote();
+        taskApi.renderTask();
         save();
       }
       return;
     }
     if (key === 'noteColor') {
-      if (NOTE_COLORS[String(value)]) {
+      if (['yellow', 'pink', 'mint', 'blue', 'peach'].includes(String(value))) {
         settings.noteColor = String(value);
-        applyNoteLook();
+        taskApi.applyNoteLook();
         save();
       }
       return;
@@ -2145,10 +1040,9 @@ void (async () => {
       }
       return;
     }
-    if (key in DESK) {
-      const table = (DESK as Record<string, Record<string, unknown>>)[key];
-      if (String(value) in table) {
-        (settings as Record<string, unknown>)[key] = String(value);
+    if (isDeskKey(key)) {
+      if (isDeskValue(key, value)) {
+        settings[key] = String(value);
         desk.apply();
         save();
         render();
@@ -2175,44 +1069,78 @@ void (async () => {
     render();
   }
 
-  // Time bar drag (with smooth Linux dragDelta fallback)
+  // Time bar drag (with smooth Linux dragDelta fallback) and click-to-toggle
   let timeDragging = false;
+  let timeDragStarted = false;
   let timeStartX = 0, timeStartY = 0;
   let timeDragRaf = 0, timeDx = 0, timeDy = 0;
+  let timeLastScreenX = 0, timeLastScreenY = 0;
+  const resetTimeDrag = () => {
+    timeDx = timeDy = 0;
+    if (timeDragRaf) {
+      cancelAnimationFrame(timeDragRaf);
+      timeDragRaf = 0;
+    }
+  };
   $('time')?.addEventListener('pointerdown', (e) => {
     if (!DESKTOP) return;
     const pe = e as PointerEvent;
+    if (pe.button !== 0) return;
     timeDragging = true;
+    timeDragStarted = false;
     timeStartX = pe.clientX;
     timeStartY = pe.clientY;
-    timeDx = timeDy = 0;
+    timeLastScreenX = pe.screenX;
+    timeLastScreenY = pe.screenY;
+    resetTimeDrag();
     try {
       $('time')?.setPointerCapture(pe.pointerId);
     } catch {}
-    document.documentElement.classList.add('carrying', 'grabbing');
-    sendPc({ type: 'drag', on: true });
   });
   $('time')?.addEventListener('pointermove', (e) => {
     if (!timeDragging || !DESKTOP) return;
     const pe = e as PointerEvent;
-    timeDx = Math.round(pe.clientX - timeStartX);
-    timeDy = Math.round(pe.clientY - timeStartY);
+    const screenDx = pe.screenX - timeLastScreenX;
+    const screenDy = pe.screenY - timeLastScreenY;
+    timeLastScreenX = pe.screenX;
+    timeLastScreenY = pe.screenY;
+    const stepX = typeof pe.movementX === 'number' && (pe.movementX !== 0 || pe.movementY !== 0) ? pe.movementX : screenDx;
+    const stepY = typeof pe.movementY === 'number' && (pe.movementX !== 0 || pe.movementY !== 0) ? pe.movementY : screenDy;
+    if (!timeDragStarted) {
+      if (Math.hypot(pe.clientX - timeStartX, pe.clientY - timeStartY) <= 5) return;
+      timeDragStarted = true;
+      resetTimeDrag();
+      document.documentElement.classList.add('carrying', 'grabbing');
+      sendPc({ type: 'drag', on: true });
+      return;
+    }
+    timeDx += stepX;
+    timeDy += stepY;
     if (timeDragRaf) return;
     timeDragRaf = requestAnimationFrame(() => {
       timeDragRaf = 0;
-      if (timeDragging && (timeDx !== 0 || timeDy !== 0)) {
-        sendPc({ type: 'dragDelta', dx: timeDx, dy: timeDy });
+      const dx = Math.round(timeDx), dy = Math.round(timeDy);
+      timeDx = timeDy = 0;
+      if (timeDragging && timeDragStarted && (dx !== 0 || dy !== 0)) {
+        sendPc({ type: 'dragDelta', dx, dy });
       }
     });
   });
-  const endTimeDrag = () => {
+  const endTimeDrag = (cancelled: boolean) => {
     if (!timeDragging) return;
     timeDragging = false;
+    const wasDrag = timeDragStarted;
+    timeDragStarted = false;
+    resetTimeDrag();
     document.documentElement.classList.remove('carrying', 'grabbing');
-    if (DESKTOP) sendPc({ type: 'drag', on: false });
+    if (wasDrag && DESKTOP) sendPc({ type: 'drag', on: false });
+    if (!cancelled && !wasDrag) {
+      if (S.running) pause();
+      else start();
+    }
   };
-  window.addEventListener('pointerup', endTimeDrag);
-  window.addEventListener('pointercancel', endTimeDrag);
+  window.addEventListener('pointerup', () => endTimeDrag(false));
+  window.addEventListener('pointercancel', () => endTimeDrag(true));
 
   window.PC = {
     toggle() {
@@ -2238,15 +1166,13 @@ void (async () => {
       render();
     },
     set: applySetting,
-    setTask,
-    answerTask,
-    todo,
-    quickAdd() {
-      if (DESKTOP) startEdit('todo');
-    },
+    setTask: taskApi.setTask,
+    answerTask: taskApi.answerTask,
+    todo: taskApi.todo,
+    quickAdd: taskApi.quickAdd,
     done() {
-      if (ask != null && log.some((e) => e.at === ask)) answerTask(true);
-      else if (task) finishTaskNow();
+      if (taskState.ask != null && taskState.log.some((e) => e.at === taskState.ask)) taskApi.answerTask(true);
+      else if (taskState.task) taskApi.finishTaskNow();
       else say('No task to finish yet.', 2200);
     },
     look(x: number, y: number, inside: boolean, nx?: number, ny?: number) {
@@ -2257,15 +1183,16 @@ void (async () => {
       document.documentElement.classList.toggle('hover', !!inside);
       const through =
         overlay.hidden &&
-        (!inside || emptyAt(el)) &&
-        !editing &&
+        !!inside &&
+        emptyAt(el) &&
+        !taskApi.isEditing() &&
         !document.documentElement.classList.contains('carrying');
       if (through !== throughSent) {
         throughSent = through;
         sendPc({ type: 'through', on: through });
       }
-      const onNote = inside && noteAt(x, y);
-      taskMini.classList.toggle('hov', !!(onNote && taskMini.contains(onNote)));
+      const onNote = inside ? taskApi.noteAt(x, y) : null;
+      taskApi.setMiniHover(onNote);
       wake(true);
     },
     key(code: string) {
@@ -2274,10 +1201,10 @@ void (async () => {
     },
     catnip(at?: number, hold?: boolean) {
       poke();
-      nipStart(at || 0, !!hold);
+      nip.start(at || 0, !!hold);
     },
     catnipStop() {
-      nipStop();
+      nip.stop();
     },
     yawn() {
       oneShot('yawn', 2200);
@@ -2389,21 +1316,19 @@ void (async () => {
         applySetting('long', command.long);
         break;
       case 'setTask':
-        setTask(command.task);
+        taskApi.setTask(command.task);
         break;
       case 'answerTask':
-        answerTask(command.done);
+        taskApi.answerTask(command.done);
         break;
       case 'todo':
-        todo(command.todo);
+        taskApi.todo(command.todo);
         break;
       case 'swat':
         catSwat(command.stage);
         break;
       case 'swatAim':
         pc.swatAim(command.dx, command.dy);
-        break;
-      case 'ambient':
         break;
     }
   }
@@ -2429,8 +1354,18 @@ void (async () => {
     }
   }
 
-  void onCatCommand(handleCatCommand);
-  void onCatInput(handleCatInput);
+  let unlistenCat: Array<() => void> = [];
+  try {
+    unlistenCat = await Promise.all([
+      onCatCommand(handleCatCommand),
+      onCatInput(handleCatInput),
+    ]);
+  } catch (err) {
+    console.error('cat command listener failed', err);
+  }
+  window.addEventListener('pagehide', () => {
+    for (const off of unlistenCat) off();
+  });
 
   // Fallback local mouse hover when running without external tracker events
   let lastLocalPointerSent = 0;
@@ -2467,7 +1402,7 @@ void (async () => {
   document.addEventListener('keydown', (e) => {
     if (!DESKTOP && !e.repeat) catKey(e.code);
     wake();
-    if (e.code !== 'Space') return;
+    if (e.code !== 'Space' || EMBED) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON' || t.tagName === 'SUMMARY')) return;
     if (!overlay.hidden) return;
@@ -2521,11 +1456,13 @@ void (async () => {
   window.addEventListener('pointercancel', release, true);
   window.addEventListener('blur', release);
 
+  document.documentElement.dataset.cursor = 'mochi';
   applyCoat(settings.coat);
   applySize();
+  applyTheme();
   desk.apply();
-  applyNoteLook();
-  renderTask();
+  taskApi.applyNoteLook();
+  taskApi.renderTask();
   if (S.remaining !== dur('focus')) S.remaining = S.length = dur('focus');
   render();
   scheduleBlink();

@@ -1,0 +1,183 @@
+/* Sticky task note and mini note styles. */
+/* Sticky notes */
+.task-mini, .task-note { display: none; }
+html.desktop .task-mini, html.desktop .task-note {
+  --p1: #FFEC9E; --p2: #FFE27A; --p3: #F5D262; --p4: #EDC54F; --nink: #4A3B12;
+  --hand: "Caveat", "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
+}
+
+html.desktop .task-mini {
+  --rot: 6deg; display: block; position: absolute; left: 164px; top: 30px; z-index: 3;
+  width: 38px; height: 36px; border: 0; border-radius: 2px 2px 6px 2px; padding: 5px 3px 3px;
+  background: var(--p2); color: var(--nink); transform: rotate(var(--rot));
+  box-shadow: 0 1px 1px rgba(0,0,0,.12), 0 3px 7px rgba(60,45,10,.22);
+  font: 700 10px/.95 var(--hand); text-align: center; cursor: pointer;
+  animation: miniin .35s cubic-bezier(.2,1.4,.4,1) backwards; transition: transform .15s;
+}
+html.desktop .task-mini[hidden] { display: none; }
+html.desktop .task-mini:is(:hover, .hov) { transform: rotate(1deg) scale(1.08); }
+html.desktop .task-mini::before {
+  content: ""; position: absolute; left: 50%; top: -4px; width: 16px; height: 7px;
+  transform: translateX(-50%) rotate(-4deg); background: rgba(255,255,255,.6);
+}
+html.desktop .task-mini[data-style="classic"] { font: 800 7.5px/1.08 var(--font-body); }
+html.desktop .task-mini .tm-t {
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  overflow-wrap: normal; word-break: normal; hyphens: none;
+}
+.task-mini .tm-done { display: none; }
+html.desktop .task-mini:not(.prompt):not(.asking):is(:hover, .hov) .tm-done {
+  display: flex; align-items: center; justify-content: center; position: absolute; z-index: 2; left: 50%; top: -23px;
+  width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: #2f7d52; color: #fff;
+  font: 900 10px/1 var(--font-body); box-shadow: 0 1px 0 #245f3f, 0 2px 5px rgba(0,0,0,.25);
+  transform: rotate(calc(-1 * var(--rot))); cursor: pointer; animation: donein .18s ease-out;
+}
+html.desktop .task-mini .tm-done::after { content: ""; position: absolute; left: -6px; right: -6px; top: 100%; height: 9px; }
+html.desktop .task-mini .tm-done:hover { background: #276b46; }
+@keyframes donein { from { opacity: 0; translate: 0 4px; } }
+
+.task-mini .tm-pin, .task-mini .tm-bar, .task-mini .tm-count, .task-mini .tm-dot { display: none; }
+html.desktop .task-mini[data-style="pin"]::before { display: none; }
+html.desktop .task-mini[data-style="pin"] {
+  border-radius: 1px; background: linear-gradient(180deg, var(--p2), var(--p1));
+  box-shadow: 0 .5px 1px rgba(0,0,0,.12), 2px 6px 7px -4px rgba(60,45,10,.4);
+}
+html.desktop .task-mini[data-style="pin"] .tm-pin {
+  display: block; position: absolute; left: 50%; top: -4px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffb3ab 0, #ef5350 28%, #c62828 62%, #7f1616 100%);
+  box-shadow: .5px 1px 1px rgba(0,0,0,.3);
+}
+html.desktop .task-mini[data-style="progress"] .tm-bar {
+  display: block; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; overflow: hidden;
+  border-radius: 0 0 6px 2px; background: rgba(74,59,18,.12);
+}
+.task-mini .tm-bar i { display: block; height: 100%; width: 0; background: #E0663F; transition: width 1s linear; }
+html.desktop .task-mini[data-style="stack"] {
+  box-shadow: 0 1px 1px rgba(0,0,0,.12), 2px 2px 0 -.5px var(--p3), 4px 4px 0 -1px var(--p4), 4px 6px 6px -2px rgba(60,45,10,.25);
+}
+html.desktop .task-mini[data-style="stack"]:not([data-done="0"]) .tm-count {
+  display: block; position: absolute; right: -6px; top: -6px; min-width: 13px; height: 13px; padding: 0 3px; border-radius: 99px;
+  background: #E0663F; color: #fff; font: 900 7.5px/13px var(--font-body); box-shadow: 0 1px 2px rgba(0,0,0,.25);
+}
+html.desktop .task-mini.prompt {
+  font: 800 8px/1.1 var(--font-body); padding-top: 6px;
+  animation: miniin .35s cubic-bezier(.2,1.4,.4,1) backwards, wig 1.6s .5s ease-in-out 2;
+}
+html.desktop .task-mini.leaving { animation: miniout .3s ease-in both; }
+html.desktop .task-mini.asking {
+  animation: miniin .35s cubic-bezier(.2,1.4,.4,1) backwards, wig 2.4s .4s ease-in-out infinite;
+}
+html.desktop .task-mini.asking .tm-dot {
+  display: block; position: absolute; right: -4px; top: -4px; width: 9px; height: 9px; border-radius: 50%;
+  background: #E5484D; box-shadow: 0 0 0 1.5px #fff; animation: ping 1.4s ease-in-out infinite;
+}
+
+@keyframes miniin { from { opacity: 0; transform: rotate(var(--rot)) scale(.5); } to { opacity: 1; transform: rotate(var(--rot)); } }
+@keyframes miniout { from { opacity: 1; transform: rotate(var(--rot)); } to { opacity: 0; transform: rotate(var(--rot)) scale(.45); } }
+@keyframes wig { 0%, 100% { transform: rotate(var(--rot)); } 15% { transform: rotate(-2deg); } 30% { transform: rotate(10deg); } 45% { transform: rotate(2deg); } 60% { transform: rotate(var(--rot)); } }
+@keyframes ping { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.28); } }
+@keyframes noteopen { from { opacity: 0; transform: rotate(var(--rot)) scale(.45); } to { opacity: 1; transform: rotate(var(--rot)); } }
+@keyframes noteclose { from { opacity: 1; transform: rotate(var(--rot)); } to { opacity: 0; transform: rotate(var(--rot)) scale(.45); } }
+@keyframes stamp { from { opacity: 0; transform: rotate(-18deg) scale(2.2); } to { opacity: 1; transform: rotate(-11deg); } }
+
+html.desktop .task-note {
+  --rot: 3deg; position: absolute; left: 140px; top: 10px; z-index: 4; width: 74px;
+  padding: 6px 7px 7px; background: var(--p2); color: var(--nink); border-radius: 3px 3px 9px 3px;
+  box-shadow: 0 1px 1px rgba(0,0,0,.12), 0 4px 10px rgba(60,45,10,.18);
+  transform: rotate(var(--rot)); transform-origin: 85% 10%;
+  font: 700 10.5px/1.25 var(--font-body); cursor: pointer;
+}
+html.desktop .task-note.open, html.desktop .task-note.finished {
+  display: block; animation: noteopen .3s cubic-bezier(.2,1.3,.4,1) both;
+}
+html.desktop .task-note.leaving { animation: noteclose .3s ease-in both; }
+html.desktop .task-note.editing.has-picks { width: 104px; margin-left: -30px; }
+html.desktop .task-note::before {
+  content: ""; position: absolute; left: 50%; top: -5px; width: 26px; height: 10px;
+  transform: translateX(-50%) rotate(3deg); background: rgba(255,255,255,.55);
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.06);
+}
+.task-note .tn-edit {
+  position: absolute; z-index: 2; right: -7px; top: -7px; width: 17px; height: 17px; padding: 0; border: 0;
+  border-radius: 50%; background: #fff; color: #4A3B12; font: 700 9px/17px var(--font-body);
+  cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.25);
+}
+.task-note .tn-edit:hover { transform: scale(1.12); }
+.task-note.finished .tn-edit, .task-note.asking .tn-edit,
+.task-note.editing .tn-edit, .task-note.editing .tn-ask, .task-note.editing .tn-meta { display: none !important; }
+.task-note .tn-k {
+  display: block; font-size: 6px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+  opacity: .55; margin-bottom: 1px;
+}
+.task-note .tn-t { display: block; overflow-wrap: anywhere; max-height: 5.2em; overflow: hidden; }
+.task-note.finished .tn-t span {
+  background: linear-gradient(transparent 46%, currentColor 46%, currentColor 58%, transparent 58%);
+  box-decoration-break: clone; -webkit-box-decoration-break: clone;
+}
+.task-note .tn-stamp { display: none; }
+.task-note.finished .tn-stamp {
+  display: block; position: absolute; left: 50%; top: 50%; margin: -9px 0 0 -22px; padding: 2px 5px;
+  border: 1.8px solid #2f7d52; border-radius: 3px; background: rgba(255,255,255,.92); color: #2f7d52;
+  font: 900 8.5px/1 var(--font-body); letter-spacing: .08em; transform: rotate(-11deg);
+  animation: stamp .28s cubic-bezier(.2,1.6,.5,1) both;
+}
+.task-note .tn-ask { display: none; gap: 5px; margin-top: 6px; }
+.task-note.asking .tn-ask { display: flex; }
+.task-note .tn-ask button {
+  flex: 1; height: 20px; border: 0; border-radius: 5px; font: 800 10.5px/1 var(--font-body);
+  cursor: pointer; transition: transform .1s, background .15s;
+}
+.task-note .tn-ask button:active { transform: scale(.94); }
+.task-note .tn-yes { background: #2f7d52; color: #fff; }
+.task-note .tn-no { background: rgba(74,59,18,.12); color: var(--nink); }
+
+.task-note .tn-in {
+  display: none; width: 100%; border: 0; outline: 0; padding: 0; background: none; color: inherit;
+  font: inherit; line-height: 1.2; resize: none; overflow: hidden; user-select: text; -webkit-user-select: text; cursor: text;
+}
+.task-note.editing .tn-in { display: block; }
+.task-note.editing .tn-t { display: none; }
+.task-note .tn-picks { display: none; flex-direction: column; gap: 1px; margin: 2px 0 3px; padding-bottom: 4px; border-bottom: 1px dashed rgba(74,59,18,.18); }
+.task-note.editing.has-picks .tn-picks { display: flex; }
+.task-note .tn-picks .tn-pick {
+  display: flex; align-items: center; width: 100%; border: 0; padding: 2.5px 4px; border-radius: 4px;
+  background: none; color: var(--nink); font: 700 8.5px/1.15 var(--font-body); text-align: left; cursor: pointer;
+}
+.task-note .tn-picks .tn-pick:hover { background: rgba(74,59,18,.1); }
+.task-note .tn-picks .tn-pick span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-note .tn-picks .tn-or { display: block; padding: 2px 4px 0; font: 700 6.5px/1.2 var(--font-body); opacity: .48; }
+
+.task-note:is([data-style="hand"], [data-style="pin"], [data-style="progress"], [data-style="stack"]) :is(.tn-t, .tn-in) {
+  font: 700 13.5px/1 var(--hand);
+}
+.task-note .tn-pin, .task-note .tn-bar, .task-note .tn-meta, .task-note .tn-sheet, .task-note .tn-count { display: none; }
+html.desktop .task-note[data-style="pin"] {
+  top: 15px; border-radius: 1px; background: linear-gradient(180deg, var(--p2), var(--p1));
+  box-shadow: 0 .5px 1px rgba(0,0,0,.12), 2px 8px 9px -5px rgba(60,45,10,.36);
+}
+html.desktop .task-note[data-style="pin"]::before { display: none; }
+html.desktop .task-note[data-style="pin"] .tn-pin {
+  display: block; position: absolute; left: 50%; top: -5px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffb3ab 0, #ef5350 28%, #c62828 62%, #7f1616 100%);
+  box-shadow: 1px 1.5px 1.5px rgba(0,0,0,.32);
+}
+html.desktop .task-note[data-style="progress"] .tn-bar {
+  display: block; position: absolute; left: 0; right: 0; bottom: 0; height: 3.5px;
+  overflow: hidden; border-radius: 0 0 9px 3px; background: rgba(74,59,18,.12);
+}
+.task-note .tn-bar i { display: block; height: 100%; width: 0; background: #E0663F; transition: width 1s linear; }
+html.desktop .task-note:is(.asking, .finished) .tn-bar i { width: 100% !important; background: #3F8C4D; }
+html.desktop .task-note[data-style="progress"].running:not(.asking):not(.finished) .tn-meta {
+  display: flex; justify-content: space-between; margin-top: 4px; font-size: 6.5px; font-weight: 800; opacity: .62;
+}
+html.desktop .task-note[data-style="stack"] .tn-sheet {
+  display: block; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 1px 1px rgba(0,0,0,.1);
+}
+html.desktop .task-note[data-style="stack"] .tn-sheet.s1 { z-index: -1; background: var(--p3); transform: translate(2.5px, 2.5px) rotate(-2deg); }
+html.desktop .task-note[data-style="stack"] .tn-sheet.s2 { z-index: -2; background: var(--p4); transform: translate(5px, 5px) rotate(-4deg); }
+html.desktop .task-note[data-style="stack"]:not([data-done="0"]) .tn-count {
+  display: block; position: absolute; right: -5px; top: -5px; min-width: 14px; height: 14px; padding: 0 3px;
+  border-radius: 99px; background: #E0663F; color: #fff; font: 900 8px/14px var(--font-body); text-align: center;
+  box-shadow: 0 1px 2px rgba(0,0,0,.22);
+}

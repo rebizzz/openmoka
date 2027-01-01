@@ -1,0 +1,56 @@
+/* Break takeover overlay. */
+/* Break takeover overlay */
+.overlay {
+  position: fixed; inset: 0; z-index: 40; overflow: hidden;
+  background:
+    radial-gradient(60% 50% at 50% 30%, color-mix(in srgb, var(--leaf) 14%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--bg) 97%, transparent), color-mix(in srgb, var(--bg) 99%, var(--leaf)));
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 18px; padding: max(6vh, 32px) 24px max(5vh, 28px); text-align: center;
+}
+.overlay[hidden] { display: none; }
+.overlay p#ovText { margin: 0; color: var(--muted); max-width: 40ch; text-wrap: balance; font-size: 17px; line-height: 1.45; }
+.ov-chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 12px;
+  border-radius: 99px; background: color-mix(in srgb, var(--leaf) 16%, transparent); color: var(--leaf);
+  font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase;
+}
+.ov-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--leaf); animation: pulse 2.4s ease-in-out infinite; }
+.ov-time { font-family: var(--font-display); font-size: clamp(56px, 10vw, 112px); font-weight: 600; font-variant-numeric: tabular-nums; line-height: .95; margin: 10px 0; }
+.ov-bar { width: min(280px, 60vw); height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--fg) 9%, transparent); overflow: hidden; margin: 0 auto; }
+.ov-bar span { display: block; height: 100%; background: var(--leaf); width: 100%; transition: width 1s linear; }
+.ov-cat-wrap { width: min(440px, 80vw, max(240px, calc((100vh - 470px) * 1.45))); flex: 0 0 auto; margin: 6px 0; }
+#lyingCat { width: 100%; height: auto; display: block; overflow: visible; cursor: grab; touch-action: none; }
+#lyBody { transform-box: view-box; transform-origin: 228px 206px; animation: breathe 4.2s ease-in-out infinite; }
+.oneeye .one-eye { display: inline; }
+.oneeye .closed-right { display: none; }
+.ly-head { transform-box: view-box; transform-origin: 146px 220px; transition: transform .35s; }
+.ov-pat .ly-head { transform: rotate(-4deg); }
+.ov-task {
+  background: var(--surface); border-radius: 16px; padding: 12px 18px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column; gap: 8px; align-items: center;
+}
+.ov-task[hidden] { display: none; }
+.ov-task p { margin: 0; font-weight: 800; font-size: 14px; }
+.ov-task div { display: flex; gap: 8px; }
+.ov-task button {
+  border: 0; border-radius: 99px; padding: 7px 14px; font: inherit; font-weight: 800; cursor: pointer;
+}
+.ov-task .yes { background: var(--leaf); color: var(--leaf-fg); }
+.ov-task .no { background: var(--line); color: var(--fg); }
+.ov-ideas {
+  list-style: none; margin: 0; padding: 0; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+}
+.ov-ideas li span {
+  display: flex; align-items: center; gap: 8px; padding: 9px 15px 9px 11px; border-radius: 14px;
+  background: var(--surface); box-shadow: var(--shadow); font-weight: 700; font-size: 14px; color: var(--fg);
+}
+.ov-ideas b { font-size: 17px; line-height: 1; }
+.ov-note { color: var(--muted); font-size: 13px; min-height: 1.5em; margin: 0; }
+.ov-actions { display: flex; gap: 10px; }
+.ov-btn {
+  border: 1px solid var(--line); border-radius: 99px; padding: 10px 18px; font: inherit; font-weight: 700;
+  cursor: pointer; background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--muted);
+}
+.ov-btn.primary { background: var(--fg); color: var(--bg); border-color: transparent; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }

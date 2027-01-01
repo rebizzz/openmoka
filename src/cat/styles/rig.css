@@ -1,0 +1,130 @@
+/* Cat rig, coats, expression states, clock and keyboard animations. */
+#cat {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+  will-change: transform;
+  touch-action: none;
+  transform-origin: 50% 89.1%;
+  animation: breathe 3.8s ease-in-out infinite;
+}
+#layerArmL, #layerArmR, #layerPawL, #layerPawR { transform-origin: 0 0; }
+.catLayer.extra { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; will-change: transform; pointer-events: none; }
+.catLayer.extra > :not([pointer-events]) { pointer-events: visiblePainted; }
+
+/* Coat customization rules */
+[data-coat="calico"] { --patch-warm: #D18B4D; --patch-dark: #30282B; }
+[data-coat="tortoiseshell"] { --patch-warm: #B87545; --patch-dark: #885339; }
+:is([data-coat="calico"], [data-coat="tortoiseshell"]) .coat-patches,
+[data-coat="longhair"] .long-fur { display: inline; }
+:is([data-coat="calico"], [data-coat="tortoiseshell"]) .warm-fur { fill: var(--patch-warm) !important; }
+[data-coat="longhair"] #tailShape { stroke: var(--c-tail); stroke-width: 9; }
+[data-coat="longhair"] #napTailShape { stroke: var(--c-tail); stroke-width: 12; stroke-linejoin: round; }
+[data-coat="longhair"] #napTailFur { stroke: url(#furTex); stroke-width: 12; stroke-linejoin: round; }
+:is([data-coat="tabby"], [data-coat="blue"], [data-coat="longhair"]) { --shades-frame: #2b333b; }
+
+/* Cat expression states */
+.eyes-squint, .eyes-sleep, .mouth-open, .ahh-face, .long-fur, .coat-patches, #zzz, .one-eye { display: none; }
+.pat .eyes-open, .yawn .eyes-open, .sleep .eyes-open { display: none; }
+.pat .eyes-squint, .yawn .eyes-squint { display: inline; }
+.sleep .eyes-sleep, .sleep #zzz { display: inline; }
+.yawn .mouth { display: none; }
+.yawn .mouth-open { display: inline; }
+.yawn #bodyG { animation: stretch 2.2s ease-in-out; }
+.ahh .ahh-face { display: inline; }
+.ahh .mouth, .ahh .mouth-open, .ahh .lid, .ahh .eyes-squint, .ahh .eyes-sleep { display: none !important; }
+.ahh .eyes-open { display: inline !important; }
+.ahh .pupil { transform-box: fill-box; transform-origin: center; transform: scale(.6, .7); }
+.ahh .ahh-mouth { transform-box: fill-box; transform-origin: 50% 0; animation: ahhJaw .16s ease-in-out infinite alternate; }
+@keyframes ahhJaw { from { transform: scaleY(.92); } to { transform: scaleY(1.06); } }
+
+.eyes-open .eye { transform-box: fill-box; transform-origin: center; transition: transform .07s; }
+.blink .eyes-open .eye { transform: scaleY(.08); }
+.wear-shades .eyes-open, html.shades-on .eyes-open { clip-path: url(#shadesClip); }
+
+#tomatoBody { transform-box: view-box; transform-origin: 28px 287px; transition: transform .6s cubic-bezier(.3,1.5,.5,1); }
+#tomato.ringing #tomatoBody { animation: ring .12s linear 10; }
+#tomato.knocked #tomatoBody { transform: rotate(78deg) translate(6px, 6px); }
+#tomato.tapped #tomatoBody { animation: squish .32s ease-out; }
+@keyframes squish { 0% { transform: scale(1, 1); } 35% { transform: scale(1.07, .91); } 70% { transform: scale(.97, 1.04); } 100% { transform: scale(1, 1); } }
+@keyframes ring { 0% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } 100% { transform: rotate(-7deg); } }
+
+#layerTail { transform-origin: 66.46% 83.97%; animation: sway 3.4s ease-in-out infinite; }
+.sleep #layerTail { animation-duration: 8s; }
+#bodyG { transform-box: view-box; transform-origin: 160px 278px; }
+.fitted-hat :is(#earL, #earR, .nap-ears) { visibility: hidden; }
+.fitted-hat #lyingCat [data-wear="headwear"] { transform: translate(159px, 96px) scale(1.17) translate(-159px, -96px); }
+#earL, #earR { transform-box: view-box; transition: transform .12s; }
+#earL { transform-origin: 128px 60px; }
+#earR { transform-origin: 188px 60px; }
+.twitch #earR { transform: rotate(12deg); }
+.pat #earL { transform: rotate(-10deg); }
+.pat #earR { transform: rotate(10deg); }
+.angry #earL { transform: rotate(-32deg) translate(-4px, 10px); }
+.angry #earR { transform: rotate(32deg) translate(4px, 10px); }
+.lid { transform: translateY(-22px); transition: transform .14s ease-out; }
+.angry .lid { transform: translateY(0); }
+.angry #layerTail { animation-duration: .7s; }
+#catG, #catGHead, #neckwearPose, #armL, #armLt, #armLo, #armR, #armRt, #armRo, #pawL, #pawR { transition: opacity .16s; }
+.reach #armR, .reach #armRt, .reach #armRo, .reach #pawR,
+.reachL #armL, .reachL #armLt, .reachL #armLo, .reachL #pawL { opacity: 0; transition: none; }
+#layerHead, #layerEyes, #layerNeckwear { transform-origin: 50% 62.82%; }
+.nono #layerHead, .nono #layerEyes, .nono #layerNeckwear { animation: nono .9s ease-in-out; }
+@keyframes nono {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  15% { translate: -7px 0; rotate: -7deg; }
+  35% { translate: 7px 0; rotate: 7deg; }
+  55% { translate: -6px 0; rotate: -6deg; }
+  75% { translate: 5px 0; rotate: 4deg; }
+}
+.away #catG, .away #catGHead, .away #neckwearPose,
+.away #armL, .away #armLt, .away #armLo, .away #armR, .away #armRt, .away #armRo, .away #pawL, .away #pawR { opacity: 0; }
+
+#zzz text, #zzz2 text { animation: zfloat 2.4s ease-in infinite; opacity: 0; }
+#zzz text:nth-child(2), #zzz2 text:nth-child(2) { animation-delay: .8s; }
+#zzz text:nth-child(3), #zzz2 text:nth-child(3) { animation-delay: 1.6s; }
+.still #layerTail, .still #cat { animation-play-state: paused; }
+
+/* Keyboard 3D caps */
+.key .cap { transition: transform 75ms ease-out; }
+.key .top { fill: url(#gKey); }
+.key.accent .top { fill: url(#gAccentKey); }
+.key .wall { fill: #B4AA9B; }
+.key.accent .wall { fill: #AD701C; }
+.key text { font: 600 3.3px system-ui, sans-serif; fill: #756D62; text-anchor: middle; }
+.key.down .cap { transform: translateY(1.35px); }
+.key.down .top { fill: #F2A33A; }
+.key.accent.down .top { fill: #FFE2A6; }
+.key.down .wall { fill: #C98326; }
+.key.accent.down .wall { fill: #D9A64E; }
+
+/* Catnip animation hooks */
+#cat { scale: var(--nip-bsx, 1) var(--nip-bsy, 1); translate: calc(var(--nip-bx, 0) * var(--nip-k, 1) * 1px) calc(var(--nip-by, 0) * var(--nip-k, 1) * 1px); rotate: var(--nip-br, 0deg); }
+#layerTail { scale: var(--nip-ts, 1); translate: calc(var(--nip-bx, 0) * var(--nip-k, 1) * 1px) calc(var(--nip-by, 0) * var(--nip-k, 1) * 1px); rotate: var(--nip-tr, 0deg); }
+#layerHead, #layerEyes, #layerNeckwear { translate: calc(var(--nip-hx, 0) * var(--nip-k, 1) * 1px) calc(var(--nip-hy, 0) * var(--nip-k, 1) * 1px); rotate: var(--nip-hr, 0deg); }
+#earL { rotate: var(--nip-eL, 0deg); translate: 0 calc(var(--nip-eLy, 0) * 1px); }
+#earR { rotate: var(--nip-eR, 0deg); translate: 0 calc(var(--nip-eRy, 0) * 1px); }
+.catLayer .pupil { transform-box: fill-box; transform-origin: center; scale: var(--nip-pup, 1); }
+.nip-lid { translate: 0 calc((var(--nip-lid, 0) - 9) * 1px); }
+html:not(.nip) .nip-lid { display: none; }
+.nip-spark { opacity: var(--nip-spk, 0); transform-box: fill-box; transform-origin: center; scale: var(--nip-spks, 1); }
+.nip-blush { opacity: var(--nip-blush, 0); }
+.nip-m { display: none; }
+html.nip #layerTail { animation: none; }
+html.nip .eyes-open .eye { scale: 1 var(--nip-blink, 1); }
+html.nip-gaze .catLayer .look { transform: translate(calc(var(--nip-gx, 0) * 1px), calc(var(--nip-gy, 0) * 1px)) !important; }
+html[data-nip-mouth] .mouth, html[data-nip-mouth] .mouth-open { display: none; }
+html[data-nip-mouth="o"] .nip-o, html[data-nip-mouth="open"] .nip-open, html[data-nip-mouth="w"] .nip-w { display: inline; }
+.nip-open .jaw { transform-box: view-box; transform-origin: 159px 119.5px; scale: 1 var(--nip-jaw, 1); }
+html.nip-happy .eyes-open, html.nip-sleep .eyes-open, html.nip-sleep .eyes-squint { display: none !important; }
+html.nip-happy .eyes-squint { display: inline !important; }
+html.nip-sleep .eyes-sleep { display: inline !important; }
+html.nip-front #layerHead, html.nip-front #layerEyes, html.nip-front #layerNeckwear { z-index: 3; }
+html.nip .blink .eyes-open .eye, html.nip .twitch #earR { transform: none; }
+#layerNip { z-index: 4; }
+
+@keyframes sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(7deg); } }
+@keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.01, 1.022); } }
+@keyframes stretch { 0% { transform: scale(1, 1); } 30% { transform: scale(.95, 1.08); } 60% { transform: scale(.97, 1.06); } 100% { transform: scale(1, 1); } }
+@keyframes zfloat { 0% { opacity: 0; transform: translate(0, 6px); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(14px, -26px); } }

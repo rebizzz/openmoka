@@ -1,0 +1,81 @@
+/* Theme variables for the cat window. */
+:root {
+  --bg: #EDF1EA;
+  --surface: #F9FBF7;
+  --fg: #22302A;
+  --muted: #64746A;
+  --line: #D3DCD1;
+  --accent: #DF513B;
+  --accent-fg: #FFFFFF;
+  --leaf: #3F8C4D;
+  --leaf-fg: #FFFFFF;
+  --bubble: #FFFFFF;
+  --overlay: rgba(233, 239, 230, 0.94);
+  --shadow: 0 1px 2px rgba(34, 48, 42, .08), 0 6px 18px rgba(34, 48, 42, .07);
+  --font-display: "Fredoka", "Nunito", ui-rounded, system-ui, sans-serif;
+  --font-body: "Nunito", ui-rounded, system-ui, -apple-system, sans-serif;
+
+  --c-coat: #141318;
+  --c-belly: #141318;
+  --c-mask: #141318;
+  --c-paw: #141318;
+  --c-earout: #141318;
+  --c-earin: #3A2A30;
+  --c-tail: #141318;
+  --c-leg: #141318;
+  --c-lid: #050407;
+  --c-rim: rgba(255, 255, 255, .2);
+  --c-iris: #C6EE3A;
+  --c-iris-light: #F1FFA8;
+  --c-iris-dark: #5E8A0C;
+  --c-pupil: #0B0A0D;
+  --c-nose: #2A2830;
+  --c-line: #F2EFE9;
+  --c-stripe: #141318;
+  --c-stripe-o: 0;
+  --c-sheen: rgba(255, 255, 255, .14);
+  --patch-warm: transparent;
+  --patch-dark: transparent;
+}
+html[data-theme="midnight"] {
+  --bg: #0b0f15;
+  --surface: #172231;
+  --fg: #f2f6fb;
+  --muted: #a7b0c0;
+  --line: #2a3749;
+  --accent: #ff8a63;
+  --accent-fg: #1a0d08;
+  --leaf: #3ddc97;
+  --leaf-fg: #042015;
+  --bubble: #182331;
+  --overlay: rgba(7, 11, 17, 0.96);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+html[data-theme="ocean"] {
+  --bg: #061018;
+  --surface: #122636;
+  --fg: #eaf6ff;
+  --muted: #9bb4c8;
+  --line: #1f3a4f;
+  --accent: #38bdf8;
+  --accent-fg: #04202e;
+  --leaf: #5eead4;
+  --leaf-fg: #03201c;
+  --bubble: #102838;
+  --overlay: rgba(3, 10, 16, 0.96);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+html[data-theme="paper"] {
+  --bg: #fffaf6;
+  --surface: #ffffff;
+  --fg: #2b2320;
+  --muted: #7a6d66;
+  --line: #ebe2d9;
+  --accent: #ff7a3d;
+  --accent-fg: #ffffff;
+  --leaf: #2f7d52;
+  --leaf-fg: #ffffff;
+  --bubble: #ffffff;
+  --overlay: rgba(255, 250, 246, 0.96);
+  --shadow: 0 1px 2px rgba(43, 35, 32, 0.08), 0 6px 18px rgba(43, 35, 32, 0.07);
+}
