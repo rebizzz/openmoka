@@ -2,6 +2,7 @@ name: Release
 
 on:
   push:
+    branches: [main]
     tags:
       - 'v*'
   workflow_dispatch:
@@ -142,23 +143,59 @@ jobs:
           path: all-artifacts
           merge-multiple: true
 
+      - name: Normalize latest asset names
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p latest
+          shopt -s nullglob
+          for f in all-artifacts/*; do
+            base="$(basename "$f")"
+            case "$base" in
+              *-setup.exe|*_x64-setup.exe) cp "$f" latest/latest.exe ;;
+              *.msi) cp "$f" latest/latest.msi ;;
+              *_arm64.dmg) cp "$f" latest/latest-arm64.dmg ;;
+              *_x64.dmg) cp "$f" latest/latest-x64.dmg ;;
+              *_arm64.app.tar.gz) cp "$f" latest/latest-arm64.app.tar.gz ;;
+              *_x64.app.tar.gz) cp "$f" latest/latest-x64.app.tar.gz ;;
+              *.deb) cp "$f" latest/latest.deb ;;
+              *.rpm) cp "$f" latest/latest.rpm ;;
+              *.AppImage) cp "$f" latest/latest.AppImage ;;
+              *.pkg.tar.zst) cp "$f" latest/latest.pkg.tar.zst ;;
+              *.tar.zst) cp "$f" latest/latest-linux.tar.zst ;;
+            esac
+          done
+          ls -lh latest
+
       - name: Generate SHA256SUMS
         shell: bash
         run: |
-          cd all-artifacts
+          cd latest
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - uses: actions/upload-artifact@v4
         with:
           name: openmoka-release-bundle
-          path: all-artifacts/*
+          path: latest/*
 
-      - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          name: ${{ github.ref_name }}
-          body_path: RELEASE_NOTES.md
-          generate_release_notes: true
-          files: all-artifacts/*
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            tag="${GITHUB_REF_NAME}"
+            title="${GITHUB_REF_NAME}"
+          else
+            tag="latest"
+            title="Latest build"
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --title "$title" --notes-file RELEASE_NOTES.md
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "$title" --notes-file RELEASE_NOTES.md
+          fi
+          gh release upload "$tag" latest/* --clobber
+          gh release edit "$tag" --latest

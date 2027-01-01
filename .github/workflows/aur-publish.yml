@@ -32,7 +32,7 @@ jobs:
           version="${tag#v}"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
-      - name: Update PKGBUILD version and checksum
+      - name: Update PKGBUILD version
         shell: bash
         run: |
           set -euo pipefail
@@ -40,9 +40,7 @@ jobs:
           pkgbuild="aur/openmoka/PKGBUILD"
           sed -i "s/^pkgver=.*/pkgver=${version}/" "$pkgbuild"
           sed -i 's/^pkgrel=.*/pkgrel=1/' "$pkgbuild"
-          url="https://github.com/${{ github.repository }}/archive/refs/tags/v${version}.tar.gz"
-          sum="$(curl -fsSL "$url" | sha256sum | awk '{print $1}')"
-          sed -i "s/^sha256sums=.*/sha256sums=('${sum}')/" "$pkgbuild"
+          sed -i "s/^sha256sums=.*/sha256sums=('SKIP')/" "$pkgbuild"
           grep -E '^(pkgver|pkgrel|sha256sums)=' "$pkgbuild"
 
       - name: Verify release tag matches manifests

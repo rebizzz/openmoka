@@ -3,7 +3,7 @@ pkgname=openmoka
 pkgver=1.7.0
 pkgrel=1
 pkgdesc="Open-source desktop focus cat companion and distraction guard"
-arch=('x86_64' 'aarch64')
+arch=('x86_64')
 url="https://github.com/rebizzz/openmoka"
 license=('AGPL-3.0-only')
 depends=(
@@ -27,34 +27,28 @@ optdepends=(
   'ydotool: compositor-agnostic uinput tab closing'
   'kdotool: KDE Plasma Wayland active window detection'
 )
-makedepends=('bun' 'cargo' 'rust' 'pkgconf')
-source=("${pkgname}-${pkgver}.tar.gz::https://github.com/rebizzz/openmoka/archive/refs/tags/v${pkgver}.tar.gz")
-# Run updpkgsums after tagging and pushing v1.7.0 so this matches the GitHub tarball.
+makedepends=('zstd')
+source=("latest-linux.tar.zst::https://github.com/rebizzz/openmoka/releases/latest/download/latest-linux.tar.zst")
+noextract=("latest-linux.tar.zst")
 sha256sums=('SKIP')
 
-prepare() {
-  cd "${srcdir}/${pkgname}-${pkgver}"
-  bun install --frozen-lockfile
-  cd src-tauri
-  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
-}
-
-build() {
-  cd "${srcdir}/${pkgname}-${pkgver}"
-  bun run build
-  cd src-tauri
-  cargo build --release --frozen
-}
-
 package() {
-  cd "${srcdir}/${pkgname}-${pkgver}"
-  install -Dm755 src-tauri/target/release/openmoka "${pkgdir}/usr/bin/openmoka"
-  install -Dm644 packaging/openmoka.desktop "${pkgdir}/usr/share/applications/openmoka.desktop"
-  install -Dm644 packaging/org.openmoka.app.metainfo.xml "${pkgdir}/usr/share/metainfo/org.openmoka.app.metainfo.xml"
-  install -Dm644 src-tauri/icons/openmoka.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/openmoka.svg"
-  install -Dm644 src-tauri/icons/128x128.png "${pkgdir}/usr/share/icons/hicolor/128x128/apps/openmoka.png"
-  install -Dm644 src-tauri/icons/128x128@2x.png "${pkgdir}/usr/share/icons/hicolor/256x256/apps/openmoka.png"
-  install -Dm644 src-tauri/icons/icon.png "${pkgdir}/usr/share/icons/hicolor/512x512/apps/openmoka.png"
-  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
-  install -Dm644 NOTICE "${pkgdir}/usr/share/licenses/${pkgname}/NOTICE"
+  local archive="${srcdir}/latest-linux.tar.zst"
+  local work="${srcdir}/pkgroot"
+  rm -rf "$work"
+  mkdir -p "$work"
+  zstd -dc "$archive" | tar -xf - -C "$work"
+  local bundle
+  bundle="$(find "$work" -maxdepth 1 -type d -name 'openmoka-*-linux-*' | head -n1)"
+  if [ -z "$bundle" ]; then
+    echo "error: prebuilt archive did not contain an OpenMoka bundle" >&2
+    exit 1
+  fi
+  install -Dm755 "$bundle/openmoka" "${pkgdir}/usr/bin/openmoka"
+  install -Dm644 "$bundle/openmoka.desktop" "${pkgdir}/usr/share/applications/openmoka.desktop"
+  install -Dm644 "$bundle/org.openmoka.app.metainfo.xml" "${pkgdir}/usr/share/metainfo/org.openmoka.app.metainfo.xml"
+  install -Dm644 "$bundle/openmoka.svg" "${pkgdir}/usr/share/icons/hicolor/scalable/apps/openmoka.svg"
+  install -Dm644 "$bundle/openmoka.png" "${pkgdir}/usr/share/icons/hicolor/512x512/apps/openmoka.png"
+  install -Dm644 "$bundle/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  install -Dm644 "$bundle/NOTICE" "${pkgdir}/usr/share/licenses/${pkgname}/NOTICE"
 }
