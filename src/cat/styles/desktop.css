@@ -9,9 +9,7 @@ html.desktop .app {
 }
 html.desktop .stage { gap: 2px; }
 html.desktop .cat-area { width: 204px; margin-top: 0; }
-html.desktop .time-bar { margin-top: -6px; position: relative; z-index: 2; cursor: pointer; }
-html.desktop .time:hover { filter: brightness(1.04); }
-html.desktop .time { font-size: 15px; padding: 3px 9px; }
+html.desktop .time-bar { display: none; }
 html.desktop .task-mini { left: 164px; top: 30px; }
 html.desktop .task-note { left: 140px; top: 10px; }
 html.desktop.expanded .app,

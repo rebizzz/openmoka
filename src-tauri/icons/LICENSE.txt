@@ -1,0 +1,5 @@
+OpenMoka app icons
+
+openmoka.svg and the derived PNG, ICO and ICNS files in this directory were
+created for OpenMoka and are licensed under AGPL-3.0-only. See the repository
+root LICENSE file for the full license text.

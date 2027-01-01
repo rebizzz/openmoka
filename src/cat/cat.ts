@@ -172,8 +172,11 @@ void (async () => {
   splitCatLayers(catEl);
   // ---------- cat ----------
   const catWrap = $('catWrap')!, bubble = $('bubble')!;
-  let bubbleTimer: ReturnType<typeof setTimeout> | null = null, lastActivity = Date.now(), lastYawn = 0, lastLine = 0;
+  let bubbleTimer: ReturnType<typeof setTimeout> | null = null;
+  let bubbleHideTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastActivity = Date.now(), lastYawn = 0, lastLine = 0;
   function say(text: string, ms?: number) {
+    if (bubbleHideTimer) clearTimeout(bubbleHideTimer);
     bubble.classList.add('fade');
     setTimeout(() => {
       bubble.textContent = text;
@@ -181,6 +184,7 @@ void (async () => {
     }, 160);
     if (bubbleTimer) clearTimeout(bubbleTimer);
     if (ms) bubbleTimer = setTimeout(() => say(restingLine()), ms);
+    bubbleHideTimer = setTimeout(() => bubble.classList.add('fade'), ms ? ms + 2600 : 4200);
   }
   function restingLine() {
     if (S.mode === 'focus') {
@@ -558,7 +562,10 @@ void (async () => {
       setCat('pat', false);
       say('Hey! Put me down.');
     },
-    (e) => !!(e.target as Element | null)?.closest('.pattable')
+    (e) => {
+      const target = e.target as Element | null;
+      return !!(target && (target.closest('.pattable') || (target instanceof SVGElement && target.tagName !== 'svg')));
+    }
   );
 
   // ---------- coat & accessories ----------
@@ -1329,6 +1336,9 @@ void (async () => {
         break;
       case 'swatAim':
         pc.swatAim(command.dx, command.dy);
+        break;
+      case 'catnip':
+        pc.catnip();
         break;
     }
   }

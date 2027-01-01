@@ -326,4 +326,16 @@ export function splitCatLayers(catEl: SVGSVGElement): void {
     [...base.children].filter((el) => el.matches('#keyPop, #zzz')).forEach((el) => top.append(el));
     [...base.children].filter((el) => el.matches('g[pointer-events="none"]') && !el.children.length).forEach((el) => el.remove());
     base.after(head, eyes, desk, keysL, mouse, ...limbs, neckwear, top);
+
+    // Silhouette outline: filter only the fur layers, so shadows and whiskers stay outside it.
+    const shadows = mk('layerShadow');
+    shadows.append(...Array.from(base.querySelectorAll(':scope > ellipse')));
+    const whiskers = document.createElementNS(SVGNS, 'g');
+    whiskers.setAttribute('pointer-events', 'none');
+    whiskers.append(...Array.from(headG.querySelectorAll('#head > .whiskers')));
+    eyesG.prepend(whiskers);
+    const outline = document.createElement('div');
+    outline.className = 'catOutline';
+    tailL.before(shadows, outline);
+    outline.append(tailL, base, head);
 }

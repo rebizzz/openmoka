@@ -1,0 +1,6 @@
+OpenMoka installer artwork
+
+The installer images in this directory (dmg-background.png, header.bmp,
+sidebar.bmp, wix-banner.bmp, wix-dialog.bmp) were created for OpenMoka and are
+licensed under AGPL-3.0-only. installer.nsh is source code under the same
+license. See the repository root LICENSE file for the full license text.

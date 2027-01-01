@@ -231,8 +231,7 @@ export function createTask(ctx: TaskContext) {
       stopPrompt();
       renderTask();
     }
-    if (ctx.desktop) startEdit();
-    else editTask();
+    editTask();
   });
 
   const taskInput = $('taskInput') as HTMLTextAreaElement;
@@ -391,7 +390,10 @@ export function createTask(ctx: TaskContext) {
     finishTaskNow,
     answerTask,
     todo,
-    quickAdd: () => startEdit('todo'),
+    quickAdd: () => {
+      if (ctx.desktop) ctx.sendPc({ type: 'openPanel', focus: 'todo' });
+      else startEdit('todo');
+    },
     noteAt,
     setMiniHover,
     isEditing,

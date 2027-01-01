@@ -56,7 +56,9 @@ export type PanelMessage =
   | { type: 'ambientMix'; ambientMix: Record<string, number> }
   | { type: 'guardSites'; guardSites: string[] }
   | { type: 'refreshDoctor' }
-  | { type: 'open'; target: string };
+  | { type: 'open'; target: string }
+  | { type: 'catnip' }
+  | { type: 'onboarded' };
 
 export type WalkMessage = { type: 'left' | 'hit' | 'back' | 'done' };
 
@@ -76,7 +78,8 @@ export type CatCommand =
   | { type: 'todo'; todo: TodoOp }
   | { type: 'swat'; stage: SwatStage }
   | { type: 'swatAim'; dx: number; dy: number }
-  | { type: 'ambient'; levels: Record<string, number>; play: boolean };
+  | { type: 'ambient'; levels: Record<string, number>; play: boolean }
+  | { type: 'catnip' };
 
 export type SwatStage = 'warn' | 'nono' | 'hit' | 'leave' | 'back' | 'done';
 
