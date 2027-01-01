@@ -1,6 +1,6 @@
 ---
 import { FAVS } from '../../data/favs';
-import { base, SITE } from '../../data/site';
+import { base, url } from '../../data/site';
 const catDemo = `${base}/cat-demo/index.html?embed=1`;
 const mark = `${base}/assets/mark.webp`;
 
@@ -74,7 +74,7 @@ const TRASH_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true">
             guard that closes distracting tabs. All of it runs locally.
           </p>
           <div class="hero-actions">
-            <a class="button big" href={SITE.releases} target="_blank" rel="noopener noreferrer">
+            <a class="button big" href={url('/download/')}>
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3v11.2l3.6-3.6 1.5 1.5L12 17.2l-5.1-5.1 1.5-1.5L12 14.2V3zm-7 15h14v2H5v-2z"/></svg>
               Download free
             </a>
