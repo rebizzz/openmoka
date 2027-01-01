@@ -1,19 +1,24 @@
 import { esc, type PanelViewContext } from '../context';
 
 export function renderSettingsPage(ctx: PanelViewContext): string {
-  const { state, modeName, time, extra, reset, skip, sw, find, sub, toggleRow, lengthRow, pillRow, aicon, deskSvg } = ctx;
+  const { state, find, toggleRow, pillRow } = ctx;
   const P = (path: number[]): string => `data-p="${path.join('.')}"`;
-  void P;
-  const { diary, history, info } = state;
-  let { doneDay, calOff, wardTab, deskTab } = state;
-  void [modeName, time, extra, reset, skip, sw, find, sub, toggleRow, lengthRow, pillRow, aicon, deskSvg, diary, history, info, doneDay, calOff, wardTab, deskTab];
+  const { info } = state;
   let h = '';
       const pm = find('Permissions');
       const ks = find('Keyboard shortcuts');
       h += `<h1>Settings</h1><p class="lead">How OpenMoka starts, permissions, and links.</p>`;
-      h += `<div class="card row about"><img src="mark.webp" onerror="this.src='mark.svg'" alt=""><div class="lbl"><b>OpenMoka</b><span>Version ${esc(
+      h += `<div class="card row about"><img src="mark.webp" data-fallback="mark" alt=""><div class="lbl"><b>OpenMoka</b><span>Version ${esc(
         info.version || '1.7.0'
       )} (${esc(info.platform || 'desktop')}) · Open Source AGPL-3.0 · Free Forever</span></div></div>`;
+      const themeField = find('Theme');
+      if (themeField) {
+        h += `<div class="sec">Appearance</div><div class="card">${pillRow(
+          themeField,
+          'Theme',
+          'Pick a palette for the panel and cat'
+        )}</div>`;
+      }
       h += `<div class="sec">General</div><div class="card">${toggleRow(
         find('Open at login'),
         'Start with your computer',
@@ -72,7 +77,7 @@ export function renderSettingsPage(ctx: PanelViewContext): string {
               ? `<span class="okpill">Allowed</span>`
               : `<button class="btn small primary" aria-label="${label} ${t}" ${P([...pm.p, j])}>${label}</button>`
           }</div>`;
-        }).join('')}</div><p class="note">Nothing you type or browse is recorded or sent anywhere — OpenMoka is open-source, runs locally, and you can turn permissions off any time in your system settings.</p>`;
+        }).join('')}</div><p class="note">Nothing you type or browse is recorded or sent anywhere. OpenMoka is open-source, runs locally, and you can turn permissions off any time in your system settings.</p>`;
       }
       if (info && info.doctor) {
         const doc = info.doctor;
@@ -112,9 +117,5 @@ export function renderSettingsPage(ctx: PanelViewContext): string {
         ([k, i, t, d]) => `<button class="row link" data-open="${k}">${i}<div class="lbl"><b>${t}</b><span>${d}</span></div>${go}</button>`
       ).join('')}</div>`;
       h += `<div class="foot"><button data-open="site">github.com/rebizzz/openmoka</button>·<button data-open="releases">Releases</button>·<button data-open="privacy">Privacy</button>·<button data-open="license">AGPL-3.0</button></div>`;
-  state.doneDay = doneDay;
-  state.calOff = calOff;
-  state.wardTab = wardTab;
-  state.deskTab = deskTab;
   return h;
 }

@@ -1,17 +1,13 @@
 import { esc, type PanelViewContext } from '../context';
 
 export function renderTimerPage(ctx: PanelViewContext): string {
-  const { state, modeName, time, extra, go, reset, skip, sw, find, sub, toggleRow, lengthRow, pillRow, aicon, deskSvg } = ctx;
+  const { state, modeName, time, extra, go, reset, skip, sw, find, toggleRow, lengthRow, pillRow } = ctx;
   const P = (path: number[]): string => `data-p="${path.join('.')}"`;
-  void P;
-  const { diary, history, info } = state;
-  let { doneDay, calOff, wardTab, deskTab } = state;
-  void [modeName, time, extra, go, reset, skip, sw, find, sub, toggleRow, lengthRow, pillRow, aicon, deskSvg, diary, history, info, doneDay, calOff, wardTab, deskTab];
+  const { diary } = state;
   let h = '';
-      const len = find(modeName + ':');
       const [mm, ss] = time.split(':').map(Number);
       const left = (mm || 0) * 60 + (ss || 0);
-      const total = len ? (parseInt(len.it.t.split(':')[1], 10) || 25) * 60 : left || 1;
+      const total = ctx.total || left || 1;
       const frac = Math.max(0, Math.min(1, left / total));
       const R = 76;
       const C = 2 * Math.PI * R;
@@ -37,7 +33,7 @@ export function renderTimerPage(ctx: PanelViewContext): string {
         open
           .map(
             (x) =>
-              `<div class="td" data-todo-pick="${esc(x.id)}" title="Work on this now"><button class="tck" data-todo-done="${esc(
+              `<div class="td" role="button" tabindex="0" data-todo-pick="${esc(x.id)}" aria-label="Work on ${esc(x.t)} now" title="Work on this now"><button class="tck" data-todo-done="${esc(
                 x.id
               )}" title="Done" aria-label="Mark “${esc(x.t)}” done">✓</button><span class="tt">${esc(x.t)}</span><span class="wk">Work on it</span><button class="tx" data-todo-del="${esc(
                 x.id
@@ -82,7 +78,23 @@ export function renderTimerPage(ctx: PanelViewContext): string {
 
       const pre = find('Timer preset');
       h += `<div class="sec">Session lengths</div><div class="card">`;
-      if (pre) h += pillRow(pre, 'Preset', 'Pick a ready-made rhythm', (t) => t.split(' · ')[0]);
+      if (pre) {
+        h += pillRow(pre, 'Preset', 'Pick a ready-made rhythm', (t) => t.split(' · ')[0]);
+        const actions = (pre.it.sub || [])
+          .map((o, j) => ({ o, j }))
+          .filter(({ o }) => !o.sep && /^(Save|Remove)/.test(o.t));
+        if (actions.length) {
+          h += `<div class="row"><div class="lbl"><b>Custom presets</b><span>Save or clear your own lengths</span></div><div class="pills">${actions
+            .map(
+              ({ o, j }) =>
+                `<button class="${o.en ? '' : 'off'}"${o.en ? '' : ' disabled'} aria-label="${esc(o.t)}" ${P([
+                  ...pre.p,
+                  j,
+                ])}>${esc(o.t.replace(' current lengths as preset', '').replace(' saved presets', ''))}</button>`
+            )
+            .join('')}</div></div>`;
+        }
+      }
       h += lengthRow('Focus:', 'Focus', 'Minutes per session');
       h += lengthRow('Short break:', 'Short break', 'Minutes');
       h += lengthRow('Long break:', 'Long break', 'Minutes');
@@ -93,9 +105,5 @@ export function renderTimerPage(ctx: PanelViewContext): string {
         'Nap breaks take over the screen',
         'The cat lies across your screen so you step away'
       )}${toggleRow(find('Start next focus'), 'Start the next focus on its own', 'No click needed when a break ends')}</div>`;
-  state.doneDay = doneDay;
-  state.calOff = calOff;
-  state.wardTab = wardTab;
-  state.deskTab = deskTab;
   return h;
 }

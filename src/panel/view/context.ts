@@ -7,6 +7,7 @@ export interface PanelViewContext {
   modeName: string;
   time: string;
   extra: string;
+  total: number;
   go: MenuSubItem | undefined;
   reset: MenuField | null;
   skip: MenuField | null;
@@ -187,12 +188,22 @@ export function createPanelViewContext(state: PanelViewState): PanelViewContext 
   };
 
   const [modeName = 'Focus', time = '25:00', extra = ''] = (model[0]?.t || '').split(' · ');
+  const settingLength = find(modeName + ':');
+  const fallbackTotal =
+    (settingLength ? (parseInt(settingLength.it.t.split(':')[1], 10) || 25) * 60 : 0) ||
+    (() => {
+      const [mm, ss] = time.split(':').map(Number);
+      return (mm || 0) * 60 + (ss || 0) || 1;
+    })();
+  const total =
+    typeof model[0]?.total === 'number' && model[0].total > 0 ? model[0].total : fallbackTotal;
 
   return {
     state,
     modeName,
     time,
     extra,
+    total,
     go: model[1],
     reset: find('Reset'),
     skip: find('Skip to'),

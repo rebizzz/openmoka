@@ -2,12 +2,10 @@ import { ACC_IDS, COAT_FALLBACK, COAT_IMG, NOTE_COLORS, NOTE_STYLES } from '../.
 import { esc, type MenuField, type PanelViewContext } from '../context';
 
 export function renderCatPage(ctx: PanelViewContext): string {
-  const { state, modeName, time, extra, go, reset, skip, sw, find, sub, toggleRow, lengthRow, pillRow, aicon, deskSvg } = ctx;
+  const { state, find, toggleRow, pillRow, deskSvg } = ctx;
   const P = (path: number[]): string => `data-p="${path.join('.')}"`;
-  void P;
-  const { diary, history, info } = state;
-  let { doneDay, calOff, wardTab, deskTab } = state;
-  void [modeName, time, extra, go, reset, skip, sw, find, sub, toggleRow, lengthRow, pillRow, aicon, deskSvg, diary, history, info, doneDay, calOff, wardTab, deskTab];
+  const { diary } = state;
+  let { wardTab, deskTab } = state;
   let h = '';
       const coat = find('Coat');
       h += `<h1>Your cat</h1><p class="lead">Pick a coat, dress your cat up, and choose how it behaves.</p><div class="sec" style="margin-top:4px">Coat</div>`;
@@ -19,7 +17,7 @@ export function renderCatPage(ctx: PanelViewContext): string {
             return `<button class="coat${o.on ? ' on' : ''}" aria-pressed="${!!o.on}" aria-label="Coat ${esc(o.t)}" ${P([
               ...coat.p,
               j,
-            ])}><img src="coats/${img}.webp" alt="" onerror="this.outerHTML='<svg class=coat-fallback viewBox=\\'0 0 64 56\\'><circle cx=32 cy=32 r=18 fill=\\'${fill}\\' stroke=\\'#2b232022\\'/><polygon points=18,22 20,8 29,18 fill=\\'${fill}\\'/><polygon points=46,22 44,8 35,18 fill=\\'${fill}\\'/></svg>'"><span>${esc(
+            ])}><img src="coats/${img}.webp" alt="" data-coat-fallback="${esc(fill)}"><span>${esc(
               o.t
             )}</span></button>`;
           })
@@ -158,8 +156,6 @@ export function renderCatPage(ctx: PanelViewContext): string {
           mv.p
         )}>Move to corner</button></div>`;
       h += `</div>`;
-  state.doneDay = doneDay;
-  state.calOff = calOff;
   state.wardTab = wardTab;
   state.deskTab = deskTab;
   return h;

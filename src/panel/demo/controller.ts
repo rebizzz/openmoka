@@ -11,18 +11,22 @@ export interface DemoController {
   ambientToggle: (id: string) => void;
   setAmbientLevel: (id: string, value: number) => void;
   mix: (index: number) => void;
+  refreshDoctor: () => void;
 }
 
 export function createDemoController(
   onUpdate: () => void,
-  onOpenSitesEditor: () => void
+  onOpenSitesEditor: () => void,
+  onShowPermHelp: (kind: string) => void = () => {}
 ): DemoController {
   let demoAction: (path: number[]) => void = () => {};
   let demoAmbientToggle: (id: string) => void = () => {};
   let demoSetAmbientLevel: (id: string, value: number) => void = () => {};
   let demoMix: (index: number) => void = () => {};
+  let demoRefreshDoctor: () => void = () => {};
   const render = onUpdate;
   const openSitesEditor = onOpenSitesEditor;
+  const showPermHelp = onShowPermHelp;
   const { model, history, info, diary } = createDemoData();
 
   let running = false;
@@ -30,7 +34,37 @@ export function createDemoController(
   let focusLen = 25;
   let shortLen = 5;
   let longLen = 15;
+  const builtinPresets: Array<[string, number, number, number]> = [
+    ['Classic', 25, 5, 15],
+    ['Deep work', 50, 10, 20],
+    ['Flow', 90, 20, 30],
+  ];
+  let customPresets: Array<[string, number, number, number]> = [];
+
+  const syncPresetMenu = (): void => {
+    const opts: MenuSubItem[] = builtinPresets.map(([name, f, s, l]) => ({
+      t: `${name} · ${f} / ${s} min (long ${l})`,
+      on: f === focusLen && s === shortLen && l === longLen,
+      en: true,
+    }));
+    opts.push({ t: '', sep: true });
+    for (const [name, f, s, l] of customPresets) {
+      opts.push({
+        t: `${name} · ${f} / ${s} min (long ${l})`,
+        on: f === focusLen && s === shortLen && l === longLen,
+        en: true,
+      });
+    }
+    const matches = [...builtinPresets, ...customPresets].some(
+      ([, f, s, l]) => f === focusLen && s === shortLen && l === longLen
+    );
+    opts.push({ t: 'Save current lengths as preset', en: !matches });
+    if (customPresets.length) opts.push({ t: 'Remove saved presets', en: true });
+    if (model[21]) model[21].sub = opts;
+  };
+  syncPresetMenu();
   let secondsLeft = focusLen * 60;
+  let sessionLen = secondsLeft;
   let tickId: number | null = null;
   const modeName = (): string => (mode === 'focus' ? 'Focus' : mode === 'short' ? 'Short break' : 'Long break');
   const activeLength = (): number => (mode === 'focus' ? focusLen : mode === 'short' ? shortLen : longLen);
@@ -52,17 +86,24 @@ export function createDemoController(
         stopTick();
         return;
       }
-      secondsLeft = secondsLeft > 1 ? secondsLeft - 1 : activeLength() * 60;
+      if (secondsLeft > 1) secondsLeft -= 1;
+      else {
+        sessionLen = activeLength() * 60;
+        secondsLeft = sessionLen;
+      }
       refreshStatus();
       render();
     }, 1000);
   };
   const resetTime = (): void => {
-    secondsLeft = activeLength() * 60;
+    sessionLen = activeLength() * 60;
+    secondsLeft = sessionLen;
   };
   const refreshStatus = (): void => {
     model[0].t = `${modeName()} · ${formatTime(secondsLeft)} · ${running ? 'running' : 'paused'}`;
+    model[0].total = sessionLen;
     model[1].t = running ? 'Pause' : 'Start';
+    if (model[3]) model[3].t = mode === 'focus' ? 'Skip to break' : 'Skip to focus';
   };
   const field = (prefix: string): MenuSubItem | null =>
     model.find((item) => !item.sep && item.t.startsWith(prefix)) ?? null;
@@ -110,6 +151,7 @@ export function createDemoController(
     } else {
       f.t = `Daily goal: ${value} sessions`;
     }
+    if (kind === 'focus' || kind === 'short' || kind === 'long') syncPresetMenu();
     return true;
   };
   const setLengthValue = (kind: 'focus' | 'short' | 'long', value: number): void => {
@@ -178,6 +220,24 @@ export function createDemoController(
       render();
       return;
     }
+    if (a === 26 && typeof b === 'number') {
+      const option = model[26]?.sub?.[b];
+      if (!option || option.t.endsWith('…')) return;
+      choose(model[26] ?? null, b);
+      render();
+      return;
+    }
+    if (a === 27 && typeof b === 'number') {
+      const bg = model[27];
+      if (b === 3) {
+        const focusOnly = bg?.sub?.[3];
+        if (focusOnly) focusOnly.on = !focusOnly.on;
+      } else if (b === 4) {
+        for (const entry of ambientEntries()) setAmbientLabel(entry.item, entry.id, 0);
+      }
+      render();
+      return;
+    }
     if ((a === 7 || a === 9 || a === 14 || a === 15 || a === 16) && typeof b === 'number') {
       choose(model[a] ?? null, b);
       render();
@@ -213,24 +273,44 @@ export function createDemoController(
       return;
     }
     if (a === 21 && typeof b === 'number') {
-      const presets: Array<[number, number, number]> = [
-        [25, 5, 15],
-        [50, 10, 20],
-        [90, 20, 30],
-      ];
-      const preset = presets[b];
+      const option = model[21]?.sub?.[b];
+      if (!option || option.sep) return;
+      if (option.t.startsWith('Save current')) {
+        if (!option.en) return;
+        const name = `Custom ${customPresets.length + 1}`;
+        customPresets.push([name, focusLen, shortLen, longLen]);
+        syncPresetMenu();
+        render();
+        return;
+      }
+      if (option.t.startsWith('Remove saved')) {
+        customPresets = [];
+        syncPresetMenu();
+        render();
+        return;
+      }
+      const preset =
+        customPresets.find(([name]) => option.t.startsWith(`${name} · `)) ||
+        builtinPresets.find(([name]) => option.t.startsWith(`${name} · `));
       if (!preset) return;
-      setLengthValue('focus', preset[0]);
-      setLengthValue('short', preset[1]);
-      setLengthValue('long', preset[2]);
-      const presetField = model[21];
-      presetField?.sub?.forEach((option, i) => {
-        if (!option.sep && i < 3) option.on = i === b;
-      });
+      setLengthValue('focus', preset[1]);
+      setLengthValue('short', preset[2]);
+      setLengthValue('long', preset[3]);
+      syncPresetMenu();
       running = false;
       stopTick();
       resetTime();
       refreshStatus();
+      render();
+      return;
+    }
+    if (a === 34 && typeof b === 'number') {
+      const item = model[34];
+      if (item?.sub) {
+        item.sub.forEach((option, i) => {
+          if (!option.sep) option.on = i === b;
+        });
+      }
       render();
       return;
     }
@@ -251,7 +331,10 @@ export function createDemoController(
     }
     if (a === 31 && typeof b === 'number') {
       const option = model[31]?.sub?.[b];
-      if (option) option.on = true;
+      if (option) {
+        option.on = true;
+        showPermHelp(b === 0 ? 'input' : 'browser');
+      }
       render();
     }
   };
@@ -271,6 +354,15 @@ export function createDemoController(
     for (const entry of ambientEntries()) setAmbientLabel(entry.item, entry.id, mix[1][entry.id] ?? 0);
     render();
   };
+  demoRefreshDoctor = () => {
+    info.doctor = {
+      ...(info.doctor || {}),
+      placement: info.doctor?.placement || 'layer-shell',
+      inputOk: info.doctor?.inputOk ?? true,
+      guard: info.doctor?.guard || 'wlr-foreign-toplevel',
+      audioOk: info.doctor?.audioOk ?? true,
+    };
+  };
 
   return {
     model,
@@ -281,5 +373,6 @@ export function createDemoController(
     ambientToggle: (id) => demoAmbientToggle(id),
     setAmbientLevel: (id, value) => demoSetAmbientLevel(id, value),
     mix: (index) => demoMix(index),
+    refreshDoctor: () => demoRefreshDoctor(),
   };
 }

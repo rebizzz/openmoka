@@ -2,12 +2,9 @@ import type { HistoryEntry } from '../../data';
 import { esc, type PanelViewContext } from '../context';
 
 export function renderStatsPage(ctx: PanelViewContext): string {
-  const { state, modeName, time, extra, go, reset, skip, sw, find, sub, toggleRow, lengthRow, pillRow, aicon, deskSvg } = ctx;
-  const P = (path: number[]): string => `data-p="${path.join('.')}"`;
-  void P;
-  const { diary, history, info } = state;
-  let { doneDay, calOff, wardTab, deskTab } = state;
-  void [modeName, time, extra, go, reset, skip, sw, find, sub, toggleRow, lengthRow, pillRow, aicon, deskSvg, diary, history, info, doneDay, calOff, wardTab, deskTab];
+  const { state, find, lengthRow } = ctx;
+  const { diary, history } = state;
+  let { doneDay, calOff } = state;
   let h = '';
       const iso = (d: Date): string =>
         `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
@@ -58,8 +55,8 @@ export function renderStatsPage(ctx: PanelViewContext): string {
       const frac = Math.min(1, t.count / goal);
       const R = 22;
       const C = 2 * Math.PI * R;
-      h += `<h1>Your stats</h1><p class="lead">${lead}</p>`;
-      h += `<div class="sec">Focus</div><div class="tiles3">
+      const header = `<h1>Your stats</h1><p class="lead">${lead}</p>`;
+      const focusTiles = `<div class="sec">Focus</div><div class="tiles3">
         <div class="tile3"><span class="k">Streak</span><b>${streak}<small> day${streak === 1 ? '' : 's'}</small></b><span class="s">${
         streak && streak >= best ? '🔥 Your best yet' : `Best: ${best} day${best === 1 ? '' : 's'}`
       }</span></div>
@@ -202,10 +199,8 @@ export function renderStatsPage(ctx: PanelViewContext): string {
         best === 1 ? '' : 's'
       }</b><span>Best streak</span></div></div>`;
 
-      h = h.replace('<div class="sec">Focus</div><div class="tiles3">', doneHtml + sWeek + calHtml + sBest + totalsHtml + sGoal + '<div class="sec">Focus</div><div class="tiles3">');
+      h = header + doneHtml + focusTiles + sWeek + calHtml + sBest + totalsHtml + sGoal;
   state.doneDay = doneDay;
   state.calOff = calOff;
-  state.wardTab = wardTab;
-  state.deskTab = deskTab;
   return h;
 }

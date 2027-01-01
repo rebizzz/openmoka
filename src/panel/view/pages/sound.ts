@@ -2,12 +2,8 @@ import { AMBG, AMBI, MIXES } from '../../data';
 import { esc, type PanelViewContext } from '../context';
 
 export function renderSoundPage(ctx: PanelViewContext): string {
-  const { state, modeName, time, extra, go, reset, skip, sw, find, sub, toggleRow, lengthRow, pillRow, aicon, deskSvg } = ctx;
+  const { find, sub, toggleRow, aicon } = ctx;
   const P = (path: number[]): string => `data-p="${path.join('.')}"`;
-  void P;
-  const { diary, history, info } = state;
-  let { doneDay, calOff, wardTab, deskTab } = state;
-  void [modeName, time, extra, go, reset, skip, sw, find, sub, toggleRow, lengthRow, pillRow, aicon, deskSvg, diary, history, info, doneDay, calOff, wardTab, deskTab];
   let h = '';
       h += `<h1>Sounds</h1><p class="lead">Cat sounds, keyboard clicks and background mixes.</p><div class="card">${toggleRow(
         find('Sounds'),
@@ -98,9 +94,5 @@ export function renderSoundPage(ctx: PanelViewContext): string {
           )
           .join('')}</div></div>`;
       }
-  state.doneDay = doneDay;
-  state.calOff = calOff;
-  state.wardTab = wardTab;
-  state.deskTab = deskTab;
   return h;
 }

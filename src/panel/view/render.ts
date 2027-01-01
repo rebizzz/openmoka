@@ -25,6 +25,10 @@ export function buildPanelHtml(state: PanelViewState): string {
   const activeCoat = COAT_IMG[activeCoatName] || 'cat';
   document.documentElement.dataset.coat = activeCoat === 'cat' ? 'black' : activeCoat;
   document.documentElement.dataset.cursor = 'mochi';
+  const activeTheme = (find('Theme')?.it.sub || []).find((o) => o.on)?.t || 'Midnight';
+  const normalizedTheme = activeTheme.toLowerCase();
+  document.documentElement.dataset.modelTheme = normalizedTheme;
+  document.documentElement.dataset.theme = normalizedTheme;
 
   let h = '';
   if (page === 'timer') h = renderTimerPage(ctx);
@@ -41,7 +45,7 @@ export function buildPanelHtml(state: PanelViewState): string {
   const P = (path: number[]): string => `data-p="${path.join('.')}"`;
 
   return (
-    `<aside><div class="brand"><img src="mark.webp" onerror="this.src='mark.svg'" alt="">OpenMoka</div><nav>${PAGES.map(
+    `<aside><div class="brand"><img src="mark.webp" data-fallback="mark" alt="">OpenMoka</div><nav>${PAGES.map(
       ([k, n]) =>
         `<button class="${page === k ? 'on' : ''}" data-page="${k}">${tile(k)}${n}${
           k === 'settings' && needsAccess ? '<i class="attn"></i>' : ''

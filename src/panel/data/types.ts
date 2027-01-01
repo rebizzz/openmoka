@@ -5,6 +5,8 @@ export interface MenuSubItem {
   toggle?: boolean;
   sep?: boolean;
   sub?: MenuSubItem[];
+  /** Active session length in seconds (carried on the first model item). */
+  total?: number;
 }
 
 export type MenuItem = MenuSubItem;

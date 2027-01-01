@@ -1,0 +1,60 @@
+/* Cat wardrobe and notes */
+.coats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 14px; }
+.coat {
+  border-radius: 16px; background: var(--white); padding: 8px 4px 7px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  font-size: 11.5px; font-weight: 600; color: var(--soft);
+  box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .15s, transform .15s;
+}
+.coat img, .coat svg.coat-fallback { width: 62px; height: 56px; object-fit: contain; }
+.coat:hover { transform: translateY(-2px); }
+.coat.on { box-shadow: inset 0 0 0 2.5px var(--accent); color: var(--ink); }
+.coat span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding: 0 4px; }
+
+.ward { padding: 12px; }
+.ward-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.ward-top .pills { flex: 1; }
+.ward-top .pills button { flex: 1; }
+.ward-pane { display: none; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ward-pane.show { display: grid; }
+.acc {
+  border-radius: 11px; background: var(--white); padding: 7px 4px 6px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-size: 10.5px; font-weight: 600; color: var(--soft);
+  box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow .15s, transform .15s;
+}
+.acc:hover { transform: translateY(-1px); color: var(--ink); }
+.acc .accart { width: 44px; height: 30px; overflow: visible; }
+.acc .deskart { width: 56px; height: 38px; }
+.acc span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding: 0 2px; }
+.acc.on { box-shadow: inset 0 0 0 2px var(--accent); color: var(--ink); }
+
+.notes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 14px 14px 8px; }
+.nt {
+  background: var(--white); border-radius: 16px; padding: 12px 4px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  font-size: 11.5px; font-weight: 600; color: var(--soft);
+  box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .15s, transform .15s; min-width: 0;
+}
+.nt:hover { transform: translateY(-2px); }
+.nt.on { box-shadow: inset 0 0 0 2.5px var(--accent); color: var(--ink); }
+.nt .stage { height: 62px; display: grid; place-items: center; }
+.mn {
+  --rot: -4deg; position: relative; width: 56px; padding: 6px 6px 7px;
+  background: var(--p2); color: var(--nink); transform: rotate(var(--rot)); text-align: left;
+  border-radius: 2px 2px 7px 2px; box-shadow: 0 1px 1px #0000001f, 0 3px 7px #3c2d0a2e;
+  font: 700 8.5px/1.2 ui-rounded, system-ui, sans-serif;
+}
+.mn b { display: block; font-size: 5.5px; letter-spacing: .04em; text-transform: uppercase; opacity: .55; margin-bottom: 2px; font-weight: 800; }
+.mn::before { content: ""; position: absolute; left: 50%; top: -4px; width: 20px; height: 8px; transform: translateX(-50%) rotate(3deg); background: #ffffff8c; }
+.mn.hd { font: 700 11px/1 "Caveat", cursive; }
+.mn.v-pin { --rot: 3deg; padding-top: 8px; border-radius: 1px; background: linear-gradient(180deg, var(--p2), var(--p1)); }
+.mn.v-pin::before { width: 9px; height: 9px; top: -5px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff8a80, #d32f2f 60%, #8e1b1b); transform: translateX(-50%); }
+.mn.v-progress { padding-bottom: 9px; overflow: hidden; border-radius: 3px; }
+.mn.v-progress::after { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: 62%; background: #E0663F; }
+.mn.v-stack { border-radius: 2px; box-shadow: 0 1px 1px #0000001f, 3px 3px 0 -1px var(--p3), 6px 6px 0 -2px var(--p4); }
+.mn.v-stack::before { width: 13px; height: 13px; left: auto; right: -9px; top: -6px; border-radius: 99px; background: #E0663F; transform: none; content: "3"; color: #fff; font: 900 7px/13px ui-rounded, system-ui; text-align: center; }
+.ncolors { display: flex; align-items: center; gap: 10px; padding: 6px 16px 14px; }
+.ncolors > span { font-size: 12.5px; color: var(--soft); margin-right: 4px; }
+.ncolors button { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1px #0000001a; transition: transform .15s; }
+.ncolors button.on { box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--ink); }

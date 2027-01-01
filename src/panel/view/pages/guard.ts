@@ -1,12 +1,8 @@
 import { esc, type MenuField, type PanelViewContext } from '../context';
 
 export function renderGuardPage(ctx: PanelViewContext): string {
-  const { state, modeName, time, extra, go, reset, skip, sw, find, sub, toggleRow, lengthRow, pillRow, aicon, deskSvg } = ctx;
+  const { find, sub, toggleRow } = ctx;
   const P = (path: number[]): string => `data-p="${path.join('.')}"`;
-  void P;
-  const { diary, history, info } = state;
-  let { doneDay, calOff, wardTab, deskTab } = state;
-  void [modeName, time, extra, go, reset, skip, sw, find, sub, toggleRow, lengthRow, pillRow, aicon, deskSvg, diary, history, info, doneDay, calOff, wardTab, deskTab];
   let h = '';
       const g = find('Doom-scroll guard');
       h += `<h1>Focus guard</h1><p class="lead">While a focus session runs, your cat keeps distractions away.</p>`;
@@ -27,7 +23,7 @@ export function renderGuardPage(ctx: PanelViewContext): string {
           on,
           'Close distracting tabs',
           'YouTube, Instagram, TikTok and other sites you pick'
-        )}<div class="gbody${live ? '' : ' dim'}"><div class="row"><div class="lbl"><b>How strict</b><span>${esc(
+        )}<div class="gbody"><div class="${live ? '' : 'dim'}"><div class="row"><div class="lbl"><b>How strict</b><span>${esc(
           sel ? sel.d : ''
         )}</span></div><div class="pills">${cur
           .map(
@@ -36,7 +32,7 @@ export function renderGuardPage(ctx: PanelViewContext): string {
                 !!x.s.it.on
               }" aria-label="Strictness ${x.t}" ${P(x.s.p)}>${x.t}</button>`
           )
-          .join('')}</div></div>${
+          .join('')}</div></div></div>${
           edit
             ? `<div class="row"><div class="lbl"><b>Distracting sites</b><span>The sites your cat closes</span></div><button class="btn small" ${P(
                 edit.p
@@ -44,9 +40,5 @@ export function renderGuardPage(ctx: PanelViewContext): string {
             : ''
         }</div></div>`;
       }
-  state.doneDay = doneDay;
-  state.calOff = calOff;
-  state.wardTab = wardTab;
-  state.deskTab = deskTab;
   return h;
 }

@@ -1,0 +1,26 @@
+/* Guard and settings */
+.dim { opacity: .45; pointer-events: none; }
+.gbody { border-top: 1px solid var(--line); }
+.gbody > .row { border-top: 1px solid var(--line); }
+
+.about { display: flex; align-items: center; gap: 14px; padding: 16px; }
+.about img { width: 48px; height: 48px; border-radius: 12px; }
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 12px 18px 14px; border-top: 1px solid var(--line); transition: opacity .2s; }
+.keys.off { opacity: .4; }
+.krow { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 8px 5px 5px; border-radius: 9px; background: var(--hover); font-size: 12.5px; font-weight: 600; color: var(--soft); }
+.krow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.krow kbd { min-width: 24px; height: 24px; padding: 0 6px; border-radius: 6px; background: var(--white); box-shadow: inset 0 0 0 1px var(--line), 0 1px 0 var(--line); font: 700 12px/24px inherit; text-align: center; color: var(--ink); }
+.okpill { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); font-weight: 700; font-size: 12.5px; padding: 7px 14px; border-radius: 99px; white-space: nowrap; }
+.attn { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-left: auto; }
+.note { font-size: 12px; color: var(--soft); margin: 10px 4px 0; line-height: 1.5; }
+.foot { display: flex; justify-content: center; gap: 6px; margin-top: 18px; color: var(--faint); font-size: 12px; }
+.foot button { color: var(--soft); font: inherit; cursor: pointer; }
+.foot button:hover { color: var(--ink); text-decoration: underline; }
+button.row.link { width: 100%; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+button.row.link:hover { background: var(--hover); }
+.card > button.row.link:first-child { border-radius: 18px 18px 0 0; }
+.card > button.row.link:last-child { border-radius: 0 0 18px 18px; }
+.card > button.row.link:only-child { border-radius: 18px; }
+.row .go { width: 16px; height: 16px; color: var(--faint); flex: none; }
+.row .ico { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; color: #fff; }
+.row .ico svg { width: 17px; height: 17px; }

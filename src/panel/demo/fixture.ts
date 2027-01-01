@@ -43,7 +43,7 @@ export function createDemoData(): DemoData {
   const demoLevels: Record<string, number> = { rain: 35, ocean: 20 };
 
   const model: MenuModel = [
-    { t: 'Focus · 25:00 · paused', en: true },
+    { t: 'Focus · 25:00 · paused', total: 25 * 60, en: true },
     { t: 'Start', en: true },
     { t: 'Reset', en: true },
     { t: 'Skip to break', en: true },
@@ -139,7 +139,7 @@ export function createDemoData(): DemoData {
       t: 'Permissions',
       sub: [
         { t: 'Accessibility', on: true, en: true },
-        { t: 'Browser control', on: true, en: true },
+        { t: 'Browser control', on: false, en: true },
       ],
     },
     {
@@ -151,6 +151,14 @@ export function createDemoData(): DemoData {
       })),
     },
     { t: 'Open at login', toggle: true, on: false, en: true },
+    {
+      t: 'Theme',
+      sub: [
+        { t: 'Midnight', on: true, en: true },
+        { t: 'Paper', on: false, en: true },
+        { t: 'Ocean', on: false, en: true },
+      ],
+    },
     { t: '', sep: true },
     { t: 'Quit OpenMoka', en: true },
   ];
@@ -245,7 +253,6 @@ export function createDemoData(): DemoData {
       audioOk: true,
     },
   };
-
 
   return { model, history, info, diary };
 }
