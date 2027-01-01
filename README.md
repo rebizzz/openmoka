@@ -30,10 +30,12 @@ Each release also ships `SHA256SUMS.txt`.
 ![OpenMoka desktop preview](docs/assets/website.png)
 
 <p align="center">
-  <img src="docs/assets/panel-timer.png" alt="Timer panel" width="48%" />
-  <img src="docs/assets/panel-cat.png" alt="Cat panel" width="48%" />
-  <img src="docs/assets/panel-sounds.png" alt="Sounds panel" width="48%" />
-  <img src="docs/assets/onboarding-themes.png" alt="Welcome guide theme picker" width="48%" />
+  <img src="docs/assets/panel-timer.png" alt="Timer panel" height="500" />
+  <img src="docs/assets/panel-cat.png" alt="Cat panel" height="500" />
+</p>
+<p align="center">
+  <img src="docs/assets/panel-sounds.png" alt="Sounds panel" height="440" />
+  <img src="docs/assets/onboarding-themes.png" alt="Welcome guide theme picker" height="440" />
 </p>
 
 ## What it does
