@@ -11,13 +11,14 @@ const MISSING_BIN_TTL: Duration = Duration::from_secs(60);
 /// missing binaries so polling loops never stall or spam `fork+exec`.
 pub fn run_cmd_timeout(program: &str, args: &[&str], timeout: Duration) -> Option<Output> {
     let cache = NEGATIVE_BIN_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    let cache_key = format!("{program}\0{}", args.join("\0"));
     {
         let mut guard = cache.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(until) = guard.get(program) {
+        if let Some(until) = guard.get(&cache_key) {
             if Instant::now() < *until {
                 return None;
             }
-            guard.remove(program);
+            guard.remove(&cache_key);
         }
     }
 
@@ -34,7 +35,7 @@ pub fn run_cmd_timeout(program: &str, args: &[&str], timeout: Duration) -> Optio
                 cache
                     .lock()
                     .unwrap_or_else(|e| e.into_inner())
-                    .insert(program.to_string(), Instant::now() + MISSING_BIN_TTL);
+                    .insert(cache_key, Instant::now() + MISSING_BIN_TTL);
             }
             return None;
         }
@@ -69,7 +70,7 @@ pub fn run_cmd_timeout(program: &str, args: &[&str], timeout: Duration) -> Optio
                     cache
                         .lock()
                         .unwrap_or_else(|e| e.into_inner())
-                        .insert(program.to_string(), Instant::now() + Duration::from_secs(5));
+                        .insert(cache_key, Instant::now() + Duration::from_secs(2));
                     break None;
                 }
                 std::thread::sleep(Duration::from_millis(8));
@@ -82,10 +83,11 @@ pub fn run_cmd_timeout(program: &str, args: &[&str], timeout: Duration) -> Optio
         }
     };
 
+    let status = status?;
     let stdout = out_handle.join().unwrap_or_default();
     let stderr = err_handle.join().unwrap_or_default();
-    status.map(|st| Output {
-        status: st,
+    Some(Output {
+        status,
         stdout,
         stderr,
     })

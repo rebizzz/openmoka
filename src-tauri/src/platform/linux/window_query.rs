@@ -9,15 +9,18 @@ pub fn active_window_rect() -> Option<(i32, i32, i32, i32)> {
     if std::env::var("HYPRLAND_INSTANCE_SIGNATURE").is_ok()
         && let Some(out) = run_cmd_timeout("hyprctl", &["activewindow", "-j"], CMD_TIMEOUT)
         && let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout)
+        && let (Some(at), Some(sz)) = (
+            v.get("at").and_then(|x| x.as_array()),
+            v.get("size").and_then(|x| x.as_array()),
+        )
+        && let (Some(x), Some(y), Some(w), Some(h)) = (
+            at.first().and_then(|x| x.as_i64()),
+            at.get(1).and_then(|x| x.as_i64()),
+            sz.first().and_then(|x| x.as_i64()),
+            sz.get(1).and_then(|x| x.as_i64()),
+        )
     {
-        let at = v.get("at")?.as_array()?;
-        let sz = v.get("size")?.as_array()?;
-        return Some((
-            at.first()?.as_i64()? as i32,
-            at.get(1)?.as_i64()? as i32,
-            sz.first()?.as_i64()? as i32,
-            sz.get(1)?.as_i64()? as i32,
-        ));
+        return Some((x as i32, y as i32, w as i32, h as i32));
     }
     if std::env::var("SWAYSOCK").is_ok()
         && let Some(out) = run_cmd_timeout("swaymsg", &["-t", "get_tree"], CMD_TIMEOUT)
@@ -26,16 +29,59 @@ pub fn active_window_rect() -> Option<(i32, i32, i32, i32)> {
     {
         return Some(rect);
     }
-    if let Some(out) = run_cmd_timeout(
-        "kdotool",
-        &["getactivewindow", "getwindowgeometry"],
-        CMD_TIMEOUT,
-    ) && out.status.success()
-        && let Some(rect) = parse_kdotool_geom(&String::from_utf8_lossy(&out.stdout))
-    {
+    if let Some(rect) = kdotool_active_rect() {
         return Some(rect);
     }
     x11_window_rect()
+}
+
+fn kdotool_active_rect() -> Option<(i32, i32, i32, i32)> {
+    let out = run_cmd_timeout(
+        "kdotool",
+        &["getactivewindow", "getwindowgeometry"],
+        CMD_TIMEOUT,
+    )?;
+    out.status
+        .success()
+        .then(|| parse_kdotool_geom(&String::from_utf8_lossy(&out.stdout)))
+        .flatten()
+}
+
+fn kscreen_output_rects() -> Vec<(i32, i32, i32, i32)> {
+    let Some(out) = run_cmd_timeout("kscreen-doctor", &["-o"], CMD_TIMEOUT) else {
+        return Vec::new();
+    };
+    if !out.status.success() {
+        return Vec::new();
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut rects = Vec::new();
+    for line in text.lines() {
+        let Some(rest) = line.trim().strip_prefix("Geometry:") else {
+            continue;
+        };
+        let mut parts = rest.split_whitespace();
+        let Some(pos) = parts.next() else {
+            continue;
+        };
+        let Some(size) = parts.next() else {
+            continue;
+        };
+        let Some((x, y)) = pos
+            .split_once(',')
+            .and_then(|(x, y)| Some((x.parse::<i32>().ok()?, y.parse::<i32>().ok()?)))
+        else {
+            continue;
+        };
+        let Some((w, h)) = size
+            .split_once('x')
+            .and_then(|(w, h)| Some((w.parse::<i32>().ok()?, h.parse::<i32>().ok()?)))
+        else {
+            continue;
+        };
+        rects.push((x, y, w, h));
+    }
+    rects
 }
 
 pub fn is_active_window_fullscreen() -> bool {
@@ -64,6 +110,17 @@ pub fn is_active_window_fullscreen() -> bool {
     {
         return fs;
     }
+    if let Some((x, y, w, h)) = kdotool_active_rect() {
+        let outputs = kscreen_output_rects();
+        if !outputs.is_empty() {
+            return outputs.iter().any(|(ox, oy, ow, oh)| {
+                (x - ox).abs() <= 2
+                    && (y - oy).abs() <= 2
+                    && (w - ow).abs() <= 2
+                    && (h - oh).abs() <= 2
+            });
+        }
+    }
     x11_is_fullscreen()
 }
 
@@ -90,6 +147,15 @@ fn parse_kdotool_geom(text: &str) -> Option<(i32, i32, i32, i32)> {
 }
 
 fn sway_focused_rect(node: &serde_json::Value) -> Option<(i32, i32, i32, i32)> {
+    for key in ["nodes", "floating_nodes"] {
+        if let Some(arr) = node.get(key).and_then(|v| v.as_array()) {
+            for child in arr {
+                if let Some(res) = sway_focused_rect(child) {
+                    return Some(res);
+                }
+            }
+        }
+    }
     if node
         .get("focused")
         .and_then(|v| v.as_bool())
@@ -103,30 +169,10 @@ fn sway_focused_rect(node: &serde_json::Value) -> Option<(i32, i32, i32, i32)> {
             r.get("height")?.as_i64()? as i32,
         ));
     }
-    for key in ["nodes", "floating_nodes"] {
-        if let Some(arr) = node.get(key).and_then(|v| v.as_array()) {
-            for child in arr {
-                if let Some(res) = sway_focused_rect(child) {
-                    return Some(res);
-                }
-            }
-        }
-    }
     None
 }
 
 fn sway_find_focused_fullscreen(node: &serde_json::Value) -> bool {
-    if node
-        .get("focused")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false)
-    {
-        return node
-            .get("fullscreen_mode")
-            .and_then(|v| v.as_u64())
-            .unwrap_or(0)
-            > 0;
-    }
     for key in ["nodes", "floating_nodes"] {
         if let Some(arr) = node.get(key).and_then(|v| v.as_array()) {
             for child in arr {
@@ -136,7 +182,14 @@ fn sway_find_focused_fullscreen(node: &serde_json::Value) -> bool {
             }
         }
     }
-    false
+    node.get("focused")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+        && node
+            .get("fullscreen_mode")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0)
+            > 0
 }
 
 #[cfg(test)]

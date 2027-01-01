@@ -2,7 +2,9 @@ use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 use crate::ipc::events::{PanelCommand, emit_panel};
-use crate::state::{AppState, cat_window_dims, flush_store_on_exit, push_panel_render};
+use crate::state::{
+    AppState, apply_cat_visibility, cat_window_dims, flush_store_on_exit, push_panel_render,
+};
 use crate::{audio, commands, guard, input, platform, tray};
 
 pub struct SharedState(pub Arc<Mutex<AppState>>);
@@ -22,9 +24,7 @@ pub fn open_panel(app: &AppHandle, state: &Arc<Mutex<AppState>>, focus: Option<&
         let _ = win.set_focus();
         {
             let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
-            if let Some(f) = focus {
-                s.pending_panel_focus = Some(f.to_string());
-            }
+            s.pending_panel_focus = focus.map(|f| f.to_string());
         }
         push_panel_render(app, state);
         match focus {
@@ -41,15 +41,19 @@ pub fn open_panel(app: &AppHandle, state: &Arc<Mutex<AppState>>, focus: Option<&
     }
 
     let panel_url = match std::env::var("MOKA_PANEL_PAGE") {
-        Ok(p)
-            if matches!(
-                p.as_str(),
-                "timer" | "stats" | "cat" | "sounds" | "guard" | "settings"
-            ) =>
-        {
-            format!("panel.html?page={p}")
+        Ok(p) => {
+            let page = match p.as_str() {
+                "sounds" => "sound",
+                "timer" | "stats" | "cat" | "sound" | "guard" | "settings" => p.as_str(),
+                _ => "",
+            };
+            if page.is_empty() {
+                "panel.html".to_string()
+            } else {
+                format!("panel.html?page={page}")
+            }
         }
-        _ => "panel.html".to_string(),
+        Err(_) => "panel.html".to_string(),
     };
 
     let builder = WebviewWindowBuilder::new(app, "panel", WebviewUrl::App(panel_url.into()))
@@ -82,6 +86,8 @@ pub fn open_panel(app: &AppHandle, state: &Arc<Mutex<AppState>>, focus: Option<&
 pub fn run() {
     let app_state = Arc::new(Mutex::new(AppState::load()));
     let shared = SharedState(app_state.clone());
+    #[cfg(target_os = "macos")]
+    let state_for_run = app_state.clone();
 
     let app_res = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -113,11 +119,6 @@ pub fn run() {
                 cat_window_dims(&s.setting_str("size", "medium"))
             };
 
-            let show_cat = app_state
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .desktop
-                .show_cat;
             let cat_builder =
                 WebviewWindowBuilder::new(&handle, "cat", WebviewUrl::App("index.html".into()))
                     .title("OpenMoka")
@@ -128,14 +129,34 @@ pub fn run() {
                     .skip_taskbar(true)
                     .resizable(false)
                     .shadow(false)
+                    .focused(false)
                     .visible(false);
+            #[cfg(not(target_os = "linux"))]
+            let cat_builder = cat_builder.focusable(false);
             #[cfg(target_os = "windows")]
             let cat_builder = cat_builder.additional_browser_args(WIN_WEBVIEW_ARGS);
             let cat_win = cat_builder.build()?;
 
             platform::setup_cat_window(&cat_win, &app_state);
-            if show_cat {
-                let _ = cat_win.show();
+            apply_cat_visibility(&handle, &app_state);
+            {
+                let app_close = handle.clone();
+                let state_close = app_state.clone();
+                cat_win.on_window_event(move |event| {
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                        api.prevent_close();
+                        {
+                            let mut s = state_close.lock().unwrap_or_else(|e| e.into_inner());
+                            if s.desktop.show_cat {
+                                s.desktop.show_cat = false;
+                                s.save_store();
+                            }
+                        }
+                        if let Some(w) = app_close.get_webview_window("cat") {
+                            let _ = w.hide();
+                        }
+                    }
+                });
             }
 
             let walk_builder =
@@ -153,7 +174,19 @@ pub fn run() {
             #[cfg(target_os = "windows")]
             let walk_builder = walk_builder.additional_browser_args(WIN_WEBVIEW_ARGS);
             match walk_builder.build() {
-                Ok(walk_win) => platform::setup_walk_window(&walk_win),
+                Ok(walk_win) => {
+                    platform::setup_walk_window(&walk_win);
+                    let app_close = handle.clone();
+                    walk_win.on_window_event(move |event| {
+                        if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                            api.prevent_close();
+                            guard::cancel_swat(&app_close);
+                            if let Some(w) = app_close.get_webview_window("walk") {
+                                let _ = w.hide();
+                            }
+                        }
+                    });
+                }
                 Err(err) => {
                     eprintln!("[walk] failed creating walk overlay window: {err}");
                 }
@@ -173,10 +206,18 @@ pub fn run() {
         .build(tauri::generate_context!());
 
     match app_res {
-        Ok(app) => app.run(|app_handle, event| {
-            if let tauri::RunEvent::Exit = event {
-                flush_store_on_exit(app_handle);
+        Ok(app) => app.run(move |app_handle, event| match event {
+            tauri::RunEvent::Exit => flush_store_on_exit(app_handle),
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::Reopen {
+                has_visible_windows,
+                ..
+            } => {
+                if !has_visible_windows {
+                    open_panel(app_handle, &state_for_run, None);
+                }
             }
+            _ => {}
         }),
         Err(err) => {
             eprintln!("OpenMoka failed to run: {err}");

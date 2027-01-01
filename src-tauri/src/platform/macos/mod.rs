@@ -11,7 +11,7 @@ use tauri::{LogicalPosition, LogicalSize, WebviewWindow};
 use crate::state::{AppState, cat_window_dims};
 
 #[cfg(target_os = "macos")]
-pub use ffi::is_accessibility_trusted;
+pub use ffi::{is_accessibility_trusted, is_input_monitoring_trusted};
 
 pub fn is_mac_fullscreen_bounds(
     win_rect: (f64, f64, f64, f64),
@@ -27,8 +27,97 @@ pub fn is_mac_fullscreen_bounds(
 }
 
 #[cfg(target_os = "macos")]
+static PREV_FOREGROUND_PID: Mutex<Option<i32>> = Mutex::new(None);
+
+#[cfg(target_os = "macos")]
 pub fn setup_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
+    let _ = win.set_focusable(false);
     move_cat_corner(win, state);
+}
+
+#[cfg(target_os = "macos")]
+pub fn setup_walk_window(win: &WebviewWindow) {
+    let _ = win.set_always_on_top(true);
+    let _ = win.set_visible_on_all_workspaces(true);
+}
+
+#[cfg(target_os = "macos")]
+pub fn show_walk_overlay(win: &WebviewWindow) {
+    let _ = win.show();
+}
+
+#[cfg(target_os = "macos")]
+pub fn expand_cat_overlay(win: &WebviewWindow) {
+    let _ = win.set_fullscreen(true);
+}
+
+#[cfg(target_os = "macos")]
+pub fn set_typing_focus(win: &WebviewWindow, on: bool) {
+    if on {
+        if let Some(pid) = ffi::frontmost_app_pid() {
+            *PREV_FOREGROUND_PID
+                .lock()
+                .unwrap_or_else(|e| e.into_inner()) = Some(pid);
+        }
+        let _ = win.set_focusable(true);
+        let _ = win.set_focus();
+    } else {
+        let _ = win.set_focusable(false);
+        let prev = PREV_FOREGROUND_PID
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take();
+        if let Some(pid) = prev {
+            std::thread::spawn(move || {
+                let script = format!(
+                    "tell application \"System Events\" to set frontmost of (first application process whose unix id is {pid}) to true"
+                );
+                let _ = crate::util::process::run_cmd_timeout(
+                    "osascript",
+                    &["-e", script.as_str()],
+                    std::time::Duration::from_millis(350),
+                );
+            });
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub fn prepare_walk_overlay(win: &WebviewWindow) -> (f64, f64, f64, f64) {
+    let mon = win
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| win.primary_monitor().ok().flatten());
+    if let Some(mon) = mon {
+        let sf = mon.scale_factor().max(0.1);
+        let x = mon.position().x as f64 / sf;
+        let y = mon.position().y as f64 / sf;
+        let w = mon.size().width as f64 / sf;
+        let h = mon.size().height as f64 / sf;
+        let _ = win.set_position(LogicalPosition::new(x, y));
+        let _ = win.set_size(LogicalSize::new(w, h));
+        (x, y, w, h)
+    } else {
+        (0.0, 0.0, 1920.0, 1080.0)
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub fn active_window_rect() -> Option<(i32, i32, i32, i32)> {
+    ffi::frontmost_window_bounds().map(|(x, y, w, h)| {
+        (
+            x.round() as i32,
+            y.round() as i32,
+            w.max(1.0).round() as i32,
+            h.max(1.0).round() as i32,
+        )
+    })
+}
+
+#[cfg(target_os = "macos")]
+pub fn active_window_info() -> Option<(String, String)> {
+    ffi::frontmost_window_info()
 }
 
 #[cfg(target_os = "macos")]
@@ -57,6 +146,26 @@ pub fn move_cat_corner(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
 }
 
 #[cfg(target_os = "macos")]
+pub fn persist_cat_position(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
+    let Ok(Some(mon)) = win.current_monitor().or_else(|_| win.primary_monitor()) else {
+        return;
+    };
+    let sf = mon.scale_factor().max(0.1);
+    let (Ok(pos), Ok(sz)) = (win.outer_position(), win.outer_size()) else {
+        return;
+    };
+    let mon_right = (mon.position().x + mon.size().width as i32) as f64 / sf;
+    let mon_bottom = (mon.position().y + mon.size().height as i32) as f64 / sf;
+    let win_right = (pos.x + sz.width as i32) as f64 / sf;
+    let win_bottom = (pos.y + sz.height as i32) as f64 / sf;
+    let mr = (mon_right - win_right).round().max(0.0) as i32;
+    let mb = (mon_bottom - win_bottom).round().max(0.0) as i32;
+    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+    s.desktop.cat_margin_right = mr;
+    s.desktop.cat_margin_bottom = mb;
+}
+
+#[cfg(target_os = "macos")]
 pub fn cat_screen_rect(win: &WebviewWindow) -> (i32, i32, i32, i32) {
     let sf = win
         .current_monitor()
@@ -77,8 +186,22 @@ pub fn cat_screen_rect(win: &WebviewWindow) -> (i32, i32, i32, i32) {
 }
 
 #[cfg(target_os = "macos")]
-pub fn is_active_window_fullscreen() -> bool {
-    ffi::has_fullscreen_window_on_main_display()
+pub fn is_active_window_fullscreen(cat_win: &WebviewWindow) -> bool {
+    let cat_rect = cat_win
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| cat_win.primary_monitor().ok().flatten())
+        .map(|mon| {
+            let sf = mon.scale_factor().max(0.1);
+            (
+                mon.position().x as f64 / sf,
+                mon.position().y as f64 / sf,
+                mon.size().width as f64 / sf,
+                mon.size().height as f64 / sf,
+            )
+        });
+    ffi::has_fullscreen_window_at(cat_rect)
 }
 
 #[cfg(test)]

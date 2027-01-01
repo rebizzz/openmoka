@@ -1,7 +1,7 @@
 use rodio::{Decoder, OutputStreamHandle};
 use std::collections::HashMap;
 use std::fs;
-use std::io::Cursor;
+use std::io::{Cursor, Read};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::SystemTime;
@@ -22,7 +22,10 @@ pub fn validate_custom_audio(path: &Path) -> Result<(), String> {
     if !ext_ok {
         return Err("Unsupported audio format; expected WAV or MP3".into());
     }
-    let meta = fs::metadata(path).map_err(|e| format!("Cannot stat audio file: {e}"))?;
+    let file = fs::File::open(path).map_err(|e| format!("Cannot open audio file: {e}"))?;
+    let meta = file
+        .metadata()
+        .map_err(|e| format!("Cannot stat audio file: {e}"))?;
     if !meta.is_file() {
         return Err("Selected audio path is not a regular file".into());
     }
@@ -35,7 +38,16 @@ pub fn validate_custom_audio(path: &Path) -> Result<(), String> {
             MAX_CUSTOM_AUDIO_BYTES / (1024 * 1024)
         ));
     }
-    let bytes = fs::read(path).map_err(|e| format!("Cannot read audio file: {e}"))?;
+    let mut bytes = Vec::new();
+    file.take(MAX_CUSTOM_AUDIO_BYTES + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| format!("Cannot read audio file: {e}"))?;
+    if bytes.len() as u64 > MAX_CUSTOM_AUDIO_BYTES {
+        return Err(format!(
+            "Audio file exceeds {} MiB limit",
+            MAX_CUSTOM_AUDIO_BYTES / (1024 * 1024)
+        ));
+    }
     Decoder::new(Cursor::new(bytes))
         .map(|_| ())
         .map_err(|e| format!("Cannot decode audio file: {e}"))
@@ -77,7 +89,8 @@ pub fn load_custom_cached(
     path_str: &str,
 ) -> Option<Arc<[u8]>> {
     let path = Path::new(path_str);
-    let meta = fs::metadata(path).ok()?;
+    let file = fs::File::open(path).ok()?;
+    let meta = file.metadata().ok()?;
     if !meta.is_file() || meta.len() == 0 || meta.len() > MAX_CUSTOM_AUDIO_BYTES {
         return None;
     }
@@ -90,7 +103,14 @@ pub fn load_custom_cached(
     {
         return Some(Arc::clone(&cached.bytes));
     }
-    let raw: Arc<[u8]> = fs::read(path).ok()?.into();
+    let mut bytes = Vec::new();
+    file.take(MAX_CUSTOM_AUDIO_BYTES + 1)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    if bytes.is_empty() || bytes.len() as u64 > MAX_CUSTOM_AUDIO_BYTES {
+        return None;
+    }
+    let raw: Arc<[u8]> = bytes.into();
     *slot = Some(CachedCustomAudio {
         path: path_str.to_string(),
         modified,

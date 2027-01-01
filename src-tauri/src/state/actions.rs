@@ -10,6 +10,16 @@ use super::visibility::{
 use crate::ipc::events::{CatCommand, PanelCommand, emit_cat, emit_panel};
 use crate::platform;
 
+fn update_pc_setting(state: &Arc<Mutex<AppState>>, key: &str, value: Value) {
+    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+    let mut settings = s.pc_settings();
+    if let Some(map) = settings.as_object_mut() {
+        map.insert(key.to_string(), value);
+        s.store.insert("pc-settings".into(), settings.to_string());
+        s.save_store();
+    }
+}
+
 pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: MenuAction) {
     match act {
         MenuAction::ToggleTimer => emit_cat(app, CatCommand::ToggleTimer),
@@ -22,13 +32,12 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
             },
         ),
         MenuAction::ToggleShowCat => {
-            let show = {
+            {
                 let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                 s.desktop.show_cat = !s.desktop.show_cat;
                 s.save_store();
-                s.desktop.show_cat
-            };
-            apply_cat_visibility(app, state, show);
+            }
+            apply_cat_visibility(app, state);
             push_panel_render(app, state);
         }
         MenuAction::ToggleHideFullscreen => {
@@ -59,6 +68,25 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
             );
             push_panel_render(app, state);
         }
+        MenuAction::SetTheme(theme) => {
+            {
+                let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+                let mut settings = s.pc_settings();
+                if let Some(map) = settings.as_object_mut() {
+                    map.insert("theme".into(), Value::String(theme.to_string()));
+                    s.store.insert("pc-settings".into(), settings.to_string());
+                    s.save_store();
+                }
+            }
+            emit_cat(
+                app,
+                CatCommand::Set {
+                    key: "theme".into(),
+                    value: Value::String(theme.to_string()),
+                },
+            );
+            push_panel_render(app, state);
+        }
         MenuAction::MoveCatCorner => {
             {
                 let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
@@ -70,48 +98,76 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
                 platform::move_cat_corner(&win, state);
             }
         }
-        MenuAction::SetCoat(c) => emit_cat(
-            app,
-            CatCommand::Coat {
-                coat: c.to_string(),
-            },
-        ),
-        MenuAction::SetAccessory(slot, val) => emit_cat(
-            app,
-            CatCommand::Accessory {
-                slot: slot.to_string(),
-                value: val.to_string(),
-            },
-        ),
-        MenuAction::ClearAccessories => emit_cat(
-            app,
-            CatCommand::Accessory {
-                slot: "clear".into(),
-                value: String::new(),
-            },
-        ),
-        MenuAction::SetDesk(k, v) => emit_cat(
-            app,
-            CatCommand::Set {
-                key: k.to_string(),
-                value: Value::String(v.to_string()),
-            },
-        ),
-        MenuAction::SetLength(k, v) => emit_cat(
-            app,
-            CatCommand::Set {
-                key: k.to_string(),
-                value: Value::from(v),
-            },
-        ),
-        MenuAction::ApplyPreset(f, s, l) => emit_cat(
-            app,
-            CatCommand::Preset {
-                focus: f,
-                short: s,
-                long: l,
-            },
-        ),
+        MenuAction::SetCoat(c) => {
+            update_pc_setting(state, "coat", Value::String(c.to_string()));
+            emit_cat(
+                app,
+                CatCommand::Coat {
+                    coat: c.to_string(),
+                },
+            );
+            push_panel_render(app, state);
+        }
+        MenuAction::SetAccessory(slot, val) => {
+            update_pc_setting(state, slot, Value::String(val.to_string()));
+            emit_cat(
+                app,
+                CatCommand::Accessory {
+                    slot: slot.to_string(),
+                    value: val.to_string(),
+                },
+            );
+            push_panel_render(app, state);
+        }
+        MenuAction::ClearAccessories => {
+            for slot in ["headwear", "eyewear", "neckwear"] {
+                update_pc_setting(state, slot, Value::String(String::new()));
+            }
+            emit_cat(
+                app,
+                CatCommand::Accessory {
+                    slot: "clear".into(),
+                    value: String::new(),
+                },
+            );
+            push_panel_render(app, state);
+        }
+        MenuAction::SetDesk(k, v) => {
+            update_pc_setting(state, k, Value::String(v.to_string()));
+            emit_cat(
+                app,
+                CatCommand::Set {
+                    key: k.to_string(),
+                    value: Value::String(v.to_string()),
+                },
+            );
+            push_panel_render(app, state);
+        }
+        MenuAction::SetLength(k, v) => {
+            update_pc_setting(state, k, Value::from(v));
+            emit_cat(
+                app,
+                CatCommand::Set {
+                    key: k.to_string(),
+                    value: Value::from(v),
+                },
+            );
+            push_panel_render(app, state);
+        }
+        MenuAction::ApplyPreset(f, s, l) => {
+            update_pc_setting(state, "focus", Value::from(f));
+            update_pc_setting(state, "short", Value::from(s));
+            update_pc_setting(state, "long", Value::from(l));
+            emit_cat(
+                app,
+                CatCommand::Preset {
+                    focus: f,
+                    short: s,
+                    long: l,
+                },
+            );
+            push_panel_render(app, state);
+        }
         MenuAction::SavePreset => {
             {
                 let mut st = state.lock().unwrap_or_else(|e| e.into_inner());
@@ -138,6 +194,7 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
                 let s = state.lock().unwrap_or_else(|e| e.into_inner());
                 s.setting_bool(k, default_on)
             };
+            update_pc_setting(state, k, Value::Bool(!cur));
             emit_cat(
                 app,
                 CatCommand::Set {
@@ -145,6 +202,7 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
                     value: Value::Bool(!cur),
                 },
             );
+            push_panel_render(app, state);
         }
         MenuAction::SetKbSound(id) => {
             {
@@ -256,17 +314,26 @@ pub fn execute_menu_action(app: &AppHandle, state: &Arc<Mutex<AppState>>, act: M
                 .unwrap_or_else(|e| e.into_inner())
                 .desktop
                 .open_at_login;
-            match platform::set_autostart(target) {
-                Ok(()) => {
-                    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
-                    s.desktop.open_at_login = target;
-                    s.save_store();
-                }
-                Err(err) => {
-                    eprintln!("[autostart] failed updating open_at_login={target}: {err}");
-                }
+            let app_c = app.clone();
+            let state_c = state.clone();
+            if let Err(err) = std::thread::Builder::new()
+                .name("openmoka-autostart".into())
+                .spawn(move || match platform::set_autostart(target) {
+                    Ok(()) => {
+                        {
+                            let mut s = state_c.lock().unwrap_or_else(|e| e.into_inner());
+                            s.desktop.open_at_login = target;
+                            s.save_store();
+                        }
+                        push_panel_render(&app_c, &state_c);
+                    }
+                    Err(err) => {
+                        eprintln!("[autostart] failed updating open_at_login={target}: {err}");
+                    }
+                })
+            {
+                eprintln!("[autostart] failed spawning autostart worker: {err}");
             }
-            push_panel_render(app, state);
         }
         MenuAction::OpenPermissionHelp(kind) => emit_panel(
             app,

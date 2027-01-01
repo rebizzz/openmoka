@@ -7,7 +7,7 @@ use crate::state::AppState;
 use evdev::KeyCode;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 use x11rb::connection::Connection;
 use x11rb::protocol::record::{self, ConnectionExt as RecordExt};
@@ -154,8 +154,14 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
     let state_ptr = state.clone();
     std::thread::spawn(move || {
         let x11 = x11rb::connect(None).ok();
-        let mut last_x11_x = -1i32;
-        let mut last_x11_y = -1i32;
+        let mut last_x11_x = i32::MIN;
+        let mut last_x11_y = i32::MIN;
+        let mut was_shown = false;
+        let mut cached_sf = 1.0f64;
+        let mut cached_cat_rect: Option<(i32, i32, i32, i32)> = None;
+        let mut last_geometry_refresh = Instant::now()
+            .checked_sub(Duration::from_secs(10))
+            .unwrap_or_else(Instant::now);
 
         loop {
             std::thread::sleep(Duration::from_millis(33));
@@ -164,33 +170,51 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                 s.desktop.show_cat && !s.cat_hidden_by_fullscreen
             };
             if !show {
+                was_shown = false;
+                last_x11_x = i32::MIN;
+                last_x11_y = i32::MIN;
                 continue;
             }
 
             let Some(cat_win) = app_ptr.get_webview_window("cat") else {
                 continue;
             };
-            if let Some((sx, sy, sw, sh)) = plat_linux::monitor_logical_origin_and_size(&cat_win) {
-                pointer_tracker()
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .set_bounds(sx, sy, sw, sh);
-            } else if let Some((ref conn, screen_num)) = x11 {
-                let sw = conn.setup().roots[screen_num].width_in_pixels as f64;
-                let sh = conn.setup().roots[screen_num].height_in_pixels as f64;
-                pointer_tracker()
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .set_bounds(0.0, 0.0, sw, sh);
+            let force_emit = !was_shown;
+            was_shown = true;
+            if force_emit || last_geometry_refresh.elapsed() >= Duration::from_millis(300) {
+                last_geometry_refresh = Instant::now();
+                if let Some((sx, sy, sw, sh)) =
+                    plat_linux::monitor_logical_origin_and_size(&cat_win)
+                {
+                    pointer_tracker()
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .set_bounds(sx, sy, sw, sh);
+                } else if let Some((ref conn, screen_num)) = x11 {
+                    let sw = conn.setup().roots[screen_num].width_in_pixels as f64;
+                    let sh = conn.setup().roots[screen_num].height_in_pixels as f64;
+                    pointer_tracker()
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .set_bounds(0.0, 0.0, sw, sh);
+                }
+                cached_sf = cat_win
+                    .current_monitor()
+                    .or_else(|_| cat_win.primary_monitor())
+                    .ok()
+                    .flatten()
+                    .map(|m| m.scale_factor().max(0.1))
+                    .unwrap_or(1.0);
+                let new_cat_rect = plat_linux::cat_screen_rect(&cat_win, &state_ptr);
+                if cached_cat_rect != Some(new_cat_rect) {
+                    cached_cat_rect = Some(new_cat_rect);
+                    pointer_tracker()
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .dirty = true;
+                }
             }
-
-            let sf = cat_win
-                .current_monitor()
-                .or_else(|_| cat_win.primary_monitor())
-                .ok()
-                .flatten()
-                .map(|m| m.scale_factor().max(0.1))
-                .unwrap_or(1.0);
+            let sf = cached_sf;
 
             let mut x11_moved = false;
             if let Some((ref conn, screen_num)) = x11 {
@@ -200,9 +224,7 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                 {
                     let rx = rep.root_x as i32;
                     let ry = rep.root_y as i32;
-                    if (last_x11_x != -1 || last_x11_y != -1)
-                        && (rx != last_x11_x || ry != last_x11_y)
-                    {
+                    if force_emit || rx != last_x11_x || ry != last_x11_y {
                         let mut p = pointer_tracker().lock().unwrap_or_else(|e| e.into_inner());
                         p.x = (rx as f64) / sf;
                         p.y = (ry as f64) / sf;
@@ -213,6 +235,12 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                     last_x11_x = rx;
                     last_x11_y = ry;
                 }
+            }
+            if force_emit {
+                pointer_tracker()
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .dirty = true;
             }
 
             let maybe_look = {
@@ -226,7 +254,8 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
             };
 
             if let Some((px, py, sx, sy, sw, sh)) = maybe_look {
-                let (wx, wy, ww, wh) = plat_linux::cat_screen_rect(&cat_win, &state_ptr);
+                let (wx, wy, ww, wh) = cached_cat_rect
+                    .unwrap_or_else(|| plat_linux::cat_screen_rect(&cat_win, &state_ptr));
                 let lx = px - (wx as f64);
                 let ly = py - (wy as f64);
                 let inside =
@@ -239,112 +268,126 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
     });
 
     std::thread::spawn(move || {
-        let Ok((ctrl_conn, _)) = x11rb::connect(None) else {
-            return;
-        };
-        let Ok((data_conn, _)) = x11rb::connect(None) else {
-            return;
-        };
-        let Ok(rc) = ctrl_conn.generate_id() else {
-            return;
-        };
-        let keymap = build_x11_keymap(&ctrl_conn);
-        let range = record::Range {
-            core_requests: record::Range8 { first: 0, last: 0 },
-            core_replies: record::Range8 { first: 0, last: 0 },
-            ext_requests: record::ExtRange {
-                major: record::Range8 { first: 0, last: 0 },
-                minor: record::Range16 { first: 0, last: 0 },
-            },
-            ext_replies: record::ExtRange {
-                major: record::Range8 { first: 0, last: 0 },
-                minor: record::Range16 { first: 0, last: 0 },
-            },
-            delivered_events: record::Range8 { first: 0, last: 0 },
-            device_events: record::Range8 { first: 2, last: 5 },
-            errors: record::Range8 { first: 0, last: 0 },
-            client_started: false,
-            client_died: false,
-        };
-        if data_conn
-            .record_create_context(rc, 0, &[record::CS::ALL_CLIENTS.into()], &[range])
-            .is_err()
-        {
-            return;
-        }
-        let _rc_guard = RecordContextGuard {
-            conn: &ctrl_conn,
-            rc,
-        };
-        let _ = data_conn.flush();
-        let Ok(mut stream) = data_conn.record_enable_context(rc) else {
-            return;
-        };
+        loop {
+            let session: Result<(), String> = (|| {
+                let (ctrl_conn, _) =
+                    x11rb::connect(None).map_err(|e| format!("X11 connect failed: {e}"))?;
+                let (data_conn, _) =
+                    x11rb::connect(None).map_err(|e| format!("X11 data connect failed: {e}"))?;
+                let rc = ctrl_conn
+                    .generate_id()
+                    .map_err(|e| format!("X11 generate_id failed: {e}"))?;
+                let keymap = build_x11_keymap(&ctrl_conn);
+                let range = record::Range {
+                    core_requests: record::Range8 { first: 0, last: 0 },
+                    core_replies: record::Range8 { first: 0, last: 0 },
+                    ext_requests: record::ExtRange {
+                        major: record::Range8 { first: 0, last: 0 },
+                        minor: record::Range16 { first: 0, last: 0 },
+                    },
+                    ext_replies: record::ExtRange {
+                        major: record::Range8 { first: 0, last: 0 },
+                        minor: record::Range16 { first: 0, last: 0 },
+                    },
+                    delivered_events: record::Range8 { first: 0, last: 0 },
+                    device_events: record::Range8 { first: 2, last: 5 },
+                    errors: record::Range8 { first: 0, last: 0 },
+                    client_started: false,
+                    client_died: false,
+                };
+                data_conn
+                    .record_create_context(rc, 0, &[record::CS::ALL_CLIENTS.into()], &[range])
+                    .map_err(|e| format!("XRecord create_context failed: {e}"))?;
+                let _rc_guard = RecordContextGuard {
+                    conn: &ctrl_conn,
+                    rc,
+                };
+                data_conn
+                    .flush()
+                    .map_err(|e| format!("XRecord flush failed: {e}"))?;
+                let stream = data_conn
+                    .record_enable_context(rc)
+                    .map_err(|e| format!("XRecord enable_context failed: {e}"))?;
 
-        let mut ctrl_down = false;
-        let mut left_alt_down = false;
-        let mut right_alt_down = false;
-        while let Some(Ok(reply)) = stream.next() {
-            if is_evdev_keyboard_active() {
-                continue;
-            }
-            let data = &reply.data;
-            if data.len() < 32 {
-                continue;
-            }
-            let ev_type = data[0] & 0x7f;
-            let detail = data[1];
-            match ev_type {
-                2 => {
-                    let mapped = keymap.get(&detail).copied().or_else(|| {
-                        let ev_k = KeyCode::new((detail as u16).saturating_sub(8));
-                        evdev_key_to_js(ev_k).map(|js| (js, evdev_shortcut_char(ev_k)))
-                    });
-                    if let Some((code, shortcut)) = mapped {
-                        if code == "ControlLeft" || code == "ControlRight" {
-                            ctrl_down = true;
-                        } else if code == "AltLeft" {
-                            left_alt_down = true;
-                        } else if code == "AltRight" {
-                            right_alt_down = true;
-                        } else {
-                            if ctrl_down
-                                && left_alt_down
-                                && !right_alt_down
-                                && let Some(ch) = shortcut
-                            {
-                                trigger_shortcut(&app, &state, ch);
-                                continue;
+                let mut ctrl_down = false;
+                let mut left_alt_down = false;
+                let mut right_alt_down = false;
+                let mut last_release: Option<(u8, u32)> = None;
+                for reply in stream {
+                    let reply = reply.map_err(|e| format!("XRecord stream error: {e}"))?;
+                    if is_evdev_keyboard_active() {
+                        continue;
+                    }
+                    let data = &reply.data;
+                    if data.len() < 32 {
+                        continue;
+                    }
+                    let ev_type = data[0] & 0x7f;
+                    let detail = data[1];
+                    let time = u32::from_le_bytes([data[4], data[5], data[6], data[7]]);
+                    match ev_type {
+                        2 => {
+                            let repeat = last_release == Some((detail, time));
+                            if repeat {
+                                last_release = None;
                             }
-                            emit_key(code);
+                            let mapped = keymap.get(&detail).copied().or_else(|| {
+                                let ev_k = KeyCode::new((detail as u16).saturating_sub(8));
+                                evdev_key_to_js(ev_k).map(|js| (js, evdev_shortcut_char(ev_k)))
+                            });
+                            if let Some((code, shortcut)) = mapped {
+                                if code == "ControlLeft" || code == "ControlRight" {
+                                    ctrl_down = true;
+                                } else if code == "AltLeft" {
+                                    left_alt_down = true;
+                                } else if code == "AltRight" {
+                                    right_alt_down = true;
+                                } else {
+                                    let shortcut_active =
+                                        ctrl_down && left_alt_down && !right_alt_down;
+                                    if shortcut_active && let Some(ch) = shortcut {
+                                        if !repeat {
+                                            trigger_shortcut(&app, &state, ch);
+                                        }
+                                        continue;
+                                    }
+                                    emit_key(code);
+                                }
+                            }
                         }
+                        3 => {
+                            last_release = Some((detail, time));
+                            let mapped = keymap.get(&detail).copied().or_else(|| {
+                                let ev_k = KeyCode::new((detail as u16).saturating_sub(8));
+                                evdev_key_to_js(ev_k).map(|js| (js, evdev_shortcut_char(ev_k)))
+                            });
+                            if let Some((code, _)) = mapped {
+                                if code == "ControlLeft" || code == "ControlRight" {
+                                    ctrl_down = false;
+                                } else if code == "AltLeft" {
+                                    left_alt_down = false;
+                                } else if code == "AltRight" {
+                                    right_alt_down = false;
+                                }
+                            }
+                        }
+                        4 => match detail {
+                            1 => emit_click(0),
+                            2 => emit_click(1),
+                            3 => emit_click(2),
+                            4 => emit_scroll(-1),
+                            5 => emit_scroll(1),
+                            _ => {}
+                        },
+                        _ => {}
                     }
                 }
-                3 => {
-                    let mapped = keymap.get(&detail).copied().or_else(|| {
-                        let ev_k = KeyCode::new((detail as u16).saturating_sub(8));
-                        evdev_key_to_js(ev_k).map(|js| (js, evdev_shortcut_char(ev_k)))
-                    });
-                    if let Some((code, _)) = mapped {
-                        if code == "ControlLeft" || code == "ControlRight" {
-                            ctrl_down = false;
-                        } else if code == "AltLeft" {
-                            left_alt_down = false;
-                        } else if code == "AltRight" {
-                            right_alt_down = false;
-                        }
-                    }
-                }
-                4 => match detail {
-                    1 => emit_click(0),
-                    2 => emit_click(1),
-                    3 => emit_click(2),
-                    4 => emit_scroll(-1),
-                    5 => emit_scroll(1),
-                    _ => {}
-                },
-                _ => {}
+                Err("XRecord stream ended".to_string())
+            })();
+            if let Err(err) = session {
+                eprintln!("[input] {err}; retrying X11 RECORD in 2s");
             }
+            std::thread::sleep(Duration::from_secs(2));
         }
     });
 }

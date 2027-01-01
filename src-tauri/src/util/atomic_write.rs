@@ -20,14 +20,16 @@ pub fn save_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
         seq
     ));
     {
-        let mut f = fs::File::create(&tmp)?;
-        f.write_all(bytes)?;
-        f.sync_all()?;
+        let mut opts = fs::OpenOptions::new();
+        opts.write(true).create(true).truncate(true);
         #[cfg(unix)]
         {
-            use std::os::unix::fs::PermissionsExt;
-            let _ = f.set_permissions(fs::Permissions::from_mode(0o600));
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.mode(0o600);
         }
+        let mut f = opts.open(&tmp)?;
+        f.write_all(bytes)?;
+        f.sync_all()?;
     }
     if path.exists() {
         let mut bak_name = path.as_os_str().to_os_string();
@@ -35,6 +37,12 @@ pub fn save_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
         let backup = Path::new(&bak_name);
         if let Err(err) = fs::copy(path, backup) {
             eprintln!("[store] backup copy failed: {err}");
+        } else {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = fs::set_permissions(backup, fs::Permissions::from_mode(0o600));
+            }
         }
     }
     fs::rename(&tmp, path).inspect_err(|_| {

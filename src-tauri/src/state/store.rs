@@ -23,8 +23,37 @@ const STORE_ALLOWED_KEYS: &[&str] = &[
     "pc-desktop",
 ];
 
+#[cfg(test)]
 pub fn is_valid_store_entry(key: &str, value: &str) -> bool {
     STORE_ALLOWED_KEYS.contains(&key) && value.len() <= MAX_STORE_VALUE_BYTES
+}
+
+/// Validates a store save and trims append-only arrays before they exceed the limit.
+/// Returns an error only when the key is unknown or cannot be reduced under the cap.
+pub fn prepare_store_value(key: &str, value: String) -> Result<String, String> {
+    if !STORE_ALLOWED_KEYS.contains(&key) {
+        return Err(format!("unknown store key: {key}"));
+    }
+    if value.len() <= MAX_STORE_VALUE_BYTES {
+        return Ok(value);
+    }
+    if matches!(key, "pc-log" | "pc-todos") {
+        let mut arr: Vec<serde_json::Value> =
+            serde_json::from_str(&value).map_err(|e| format!("invalid array JSON: {e}"))?;
+        while !arr.is_empty() {
+            let encoded = serde_json::to_string(&arr).map_err(|e| e.to_string())?;
+            if encoded.len() <= MAX_STORE_VALUE_BYTES {
+                return Ok(encoded);
+            }
+            let remove_count = (arr.len() / 4).max(1).min(arr.len());
+            arr.drain(0..remove_count);
+        }
+        return Ok("[]".to_string());
+    }
+    Err(format!(
+        "store value for {key} exceeds {} bytes",
+        MAX_STORE_VALUE_BYTES
+    ))
 }
 
 enum StoreWriteMsg {
@@ -85,11 +114,16 @@ pub fn enqueue_store_write(path: PathBuf, bytes: Vec<u8>) {
 
 pub fn flush_store_on_exit(app: &AppHandle) {
     if let Some(shared) = app.try_state::<crate::app::SharedState>() {
-        shared
-            .0
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .sync_desktop_to_store();
+        let payload = {
+            let mut s = shared.0.lock().unwrap_or_else(|e| e.into_inner());
+            s.sync_desktop_to_store();
+            serde_json::to_string_pretty(&s.store)
+                .ok()
+                .map(|data| (s.config_path.clone(), data.into_bytes()))
+        };
+        if let Some((path, bytes)) = payload {
+            enqueue_store_write(path, bytes);
+        }
     }
     let (ack_tx, ack_rx) = mpsc::sync_channel(1);
     if store_writer_tx().send(StoreWriteMsg::Flush(ack_tx)).is_ok() {
@@ -104,16 +138,23 @@ pub fn load_store_map(config_path: &Path) -> (HashMap<String, String>, DesktopCo
     };
 
     let store_opt = load_json(config_path).or_else(|| {
-        if config_path.exists() {
-            let mut bak_name = config_path.as_os_str().to_os_string();
-            bak_name.push(".bak");
-            let bak = PathBuf::from(bak_name);
+        let mut bak_name = config_path.as_os_str().to_os_string();
+        bak_name.push(".bak");
+        let bak = PathBuf::from(bak_name);
+        if bak.exists() {
             eprintln!(
                 "[store] {} corrupt/unreadable; checking backup {}",
                 config_path.display(),
                 bak.display()
             );
-            load_json(&bak)
+            let recovered = load_json(&bak)?;
+            if let Err(err) = fs::copy(&bak, config_path) {
+                eprintln!(
+                    "[store] recovered backup but could not restore {}: {err}",
+                    config_path.display()
+                );
+            }
+            Some(recovered)
         } else {
             None
         }

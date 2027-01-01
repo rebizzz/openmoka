@@ -14,7 +14,7 @@ use crate::state::AppState;
 #[cfg(target_os = "windows")]
 pub enum WinInputEvent {
     KeyDown { vk: u32, injected: bool },
-    KeyUp { vk: u32 },
+    KeyUp { vk: u32, injected: bool },
     Click(u8),
     Scroll(i32),
 }
@@ -141,6 +141,10 @@ impl WinKeyFilter {
         self.pressed.remove(&vk);
     }
 
+    pub fn reconcile(&mut self, is_down: impl Fn(u32) -> bool) {
+        self.pressed.retain(|vk| is_down(*vk));
+    }
+
     pub fn is_ctrl(&self) -> bool {
         self.pressed.contains(&0x11) || self.pressed.contains(&0xA2) || self.pressed.contains(&0xA3)
     }
@@ -219,26 +223,36 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
     let state_ev = state.clone();
     std::thread::spawn(move || {
         let mut filter = WinKeyFilter::default();
+        let mut last_reconcile = std::time::Instant::now();
         while let Ok(ev) = rx.recv() {
+            if last_reconcile.elapsed() >= std::time::Duration::from_secs(1) {
+                last_reconcile = std::time::Instant::now();
+                filter.reconcile(windows_ffi::is_key_down);
+            }
             match ev {
                 WinInputEvent::KeyDown { vk, injected } => {
                     let kind = filter.on_down(vk, injected);
                     if kind == KeyDownKind::Ignored {
                         continue;
                     }
-                    if kind == KeyDownKind::First && filter.is_shortcut_combo() {
-                        let ch = match vk {
-                            0x50 => Some('P'),
-                            0x4E => Some('N'),
-                            0x44 => Some('D'),
-                            0x53 => Some('S'),
-                            0x52 => Some('R'),
-                            0x43 => Some('C'),
-                            0x4F => Some('O'),
-                            _ => None,
-                        };
-                        if let Some(c) = ch {
+                    let shortcut = match vk {
+                        0x50 => Some('P'),
+                        0x4E => Some('N'),
+                        0x44 => Some('D'),
+                        0x53 => Some('S'),
+                        0x52 => Some('R'),
+                        0x43 => Some('C'),
+                        0x4F => Some('O'),
+                        _ => None,
+                    };
+                    if filter.is_shortcut_combo() {
+                        if kind == KeyDownKind::First
+                            && let Some(c) = shortcut
+                        {
                             trigger_shortcut(&app_ev, &state_ev, c);
+                            continue;
+                        }
+                        if kind == KeyDownKind::Repeat && shortcut.is_some() {
                             continue;
                         }
                     }
@@ -246,7 +260,11 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                         emit_key(code);
                     }
                 }
-                WinInputEvent::KeyUp { vk } => filter.on_up(vk),
+                WinInputEvent::KeyUp { vk, injected } => {
+                    if !injected {
+                        filter.on_up(vk);
+                    }
+                }
                 WinInputEvent::Click(btn) => emit_click(btn),
                 WinInputEvent::Scroll(dir) => emit_scroll(dir),
             }
@@ -258,6 +276,11 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
     std::thread::spawn(move || {
         let mut last_x = i32::MIN;
         let mut last_y = i32::MIN;
+        let mut cached_mons: Vec<WinMonitorBounds> = Vec::new();
+        let mut cached_cat_rect: Option<(i32, i32, i32, i32)> = None;
+        let mut last_geometry_refresh = std::time::Instant::now()
+            .checked_sub(std::time::Duration::from_secs(10))
+            .unwrap_or_else(std::time::Instant::now);
         loop {
             std::thread::sleep(std::time::Duration::from_millis(33));
             let show = {
@@ -265,29 +288,40 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                 s.desktop.show_cat && !s.cat_hidden_by_fullscreen
             };
             if !show {
+                last_x = i32::MIN;
+                last_y = i32::MIN;
                 continue;
             }
-            if let Some((pt_x, pt_y)) = windows_ffi::get_cursor_pos() {
-                if pt_x == last_x && pt_y == last_y {
-                    continue;
-                }
+            let Some(cat_win) = app.get_webview_window("cat") else {
+                continue;
+            };
+            let mut geometry_changed = false;
+            if last_geometry_refresh.elapsed() >= std::time::Duration::from_millis(300) {
+                last_geometry_refresh = std::time::Instant::now();
+                cached_mons = cat_win
+                    .available_monitors()
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(|m| WinMonitorBounds {
+                        phys_x: m.position().x,
+                        phys_y: m.position().y,
+                        phys_w: m.size().width as i32,
+                        phys_h: m.size().height as i32,
+                        scale: m.scale_factor(),
+                    })
+                    .collect();
+                let rect = crate::platform::windows::cat_screen_rect(&cat_win);
+                geometry_changed = cached_cat_rect != Some(rect);
+                cached_cat_rect = Some(rect);
+            }
+            if let Some((pt_x, pt_y)) = windows_ffi::get_cursor_pos()
+                && (geometry_changed || pt_x != last_x || pt_y != last_y)
+            {
                 last_x = pt_x;
                 last_y = pt_y;
-                if let Some(cat_win) = app.get_webview_window("cat") {
-                    let mons: Vec<WinMonitorBounds> = cat_win
-                        .available_monitors()
-                        .unwrap_or_default()
-                        .into_iter()
-                        .map(|m| WinMonitorBounds {
-                            phys_x: m.position().x,
-                            phys_y: m.position().y,
-                            phys_w: m.size().width as i32,
-                            phys_h: m.size().height as i32,
-                            scale: m.scale_factor(),
-                        })
-                        .collect();
-                    let cat_rect = crate::platform::windows::cat_screen_rect(&cat_win);
-                    let (lx, ly, inside, nx, ny) = win_cursor_to_look(pt_x, pt_y, &mons, cat_rect);
+                if let Some(cat_rect) = cached_cat_rect {
+                    let (lx, ly, inside, nx, ny) =
+                        win_cursor_to_look(pt_x, pt_y, &cached_mons, cat_rect);
                     super::emit_look(lx, ly, inside, nx, ny);
                 }
             }
@@ -314,6 +348,11 @@ mod tests {
         assert_eq!(f.on_down(0x12, false), KeyDownKind::Ignored);
         f.on_up(0x11);
         assert!(!f.is_ctrl());
+        f.on_down(0x12, false);
+        f.reconcile(|vk| vk == 0x12);
+        assert!(f.is_left_alt());
+        f.reconcile(|_| false);
+        assert!(!f.is_left_alt());
         // AltGr arrives as Ctrl + Right Alt and must keep mirroring typed keys.
         f.on_up(0x12);
         assert_eq!(f.on_down(0xA2, false), KeyDownKind::First);

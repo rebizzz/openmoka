@@ -16,14 +16,14 @@ use windows::Win32::System::Threading::{
     QueryFullProcessImageNameW,
 };
 use windows::Win32::UI::Shell::{
-    QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
+    QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
     ShellExecuteW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect,
     GetWindowTextW, GetWindowThreadProcessId, HWND_TOPMOST, SW_SHOWNOACTIVATE, SW_SHOWNORMAL,
-    SWP_NOACTIVATE, SWP_SHOWWINDOW, SetWindowLongPtrW, SetWindowPos, ShowWindow, WS_DLGFRAME,
-    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_WINDOWEDGE, WS_THICKFRAME,
+    SWP_NOACTIVATE, SWP_SHOWWINDOW, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos,
+    ShowWindow, WS_DLGFRAME, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_THICKFRAME,
 };
 use windows::core::{PCWSTR, PWSTR};
 
@@ -203,13 +203,17 @@ pub fn foreground_fullscreen_sample() -> Option<ForegroundSample> {
         let style = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
         let ex_style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
         let has_frame = (style & (WS_DLGFRAME.0 | WS_THICKFRAME.0)) != 0;
-        let has_ext_frame = (ex_style & (WS_EX_WINDOWEDGE.0 | WS_EX_TOOLWINDOW.0)) != 0;
+        let has_ext_frame = (ex_style & WS_EX_TOOLWINDOW.0) != 0;
 
         let mut pid = 0u32;
         let _ = GetWindowThreadProcessId(hwnd, Some(&mut pid));
         let is_self = pid != 0 && pid == GetCurrentProcessId();
         let shell_fullscreen = SHQueryUserNotificationState()
-            .map(|state| state == QUNS_RUNNING_D3D_FULL_SCREEN || state == QUNS_PRESENTATION_MODE)
+            .map(|state| {
+                state == QUNS_RUNNING_D3D_FULL_SCREEN
+                    || state == QUNS_PRESENTATION_MODE
+                    || state == QUNS_BUSY
+            })
             .unwrap_or(false);
 
         let mut rect = RECT::default();
@@ -291,7 +295,6 @@ pub fn expand_overlay_to_monitor(hwnd: HWND) -> Result<(), String> {
             return Err("GetMonitorInfoW failed".into());
         }
         let m = mi.rcMonitor;
-        let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
         SetWindowPos(
             hwnd,
             Some(HWND_TOPMOST),
@@ -299,7 +302,7 @@ pub fn expand_overlay_to_monitor(hwnd: HWND) -> Result<(), String> {
             m.top,
             m.right - m.left,
             m.bottom - m.top,
-            SWP_SHOWWINDOW | SWP_NOACTIVATE,
+            SWP_NOACTIVATE,
         )
         .map_err(|e| format!("SetWindowPos expand failed: {e}"))
     }
@@ -308,14 +311,36 @@ pub fn expand_overlay_to_monitor(hwnd: HWND) -> Result<(), String> {
 pub fn restore_window_rect(hwnd: HWND, x: i32, y: i32, w: i32, h: i32) {
     // SAFETY: `hwnd` is a live top-level window owned by this process.
     unsafe {
-        let _ = SetWindowPos(
-            hwnd,
-            Some(HWND_TOPMOST),
-            x,
-            y,
-            w,
-            h,
-            SWP_NOACTIVATE | SWP_SHOWWINDOW,
-        );
+        let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), x, y, w, h, SWP_NOACTIVATE);
+    }
+}
+
+pub fn foreground_hwnd() -> Option<isize> {
+    // SAFETY: `GetForegroundWindow` takes no arguments and returns an owned-by-system handle.
+    let hwnd = unsafe { GetForegroundWindow() };
+    (!hwnd.0.is_null()).then_some(hwnd.0 as isize)
+}
+
+pub fn focus_hwnd(raw: isize) {
+    if raw == 0 {
+        return;
+    }
+    // SAFETY: The stored handle came from `GetForegroundWindow` while that window was live;
+    // `SetForegroundWindow` validates the handle and fails harmlessly if it was destroyed.
+    unsafe {
+        let _ = SetForegroundWindow(HWND(raw as *mut _));
+    }
+}
+
+pub fn foreground_window_rect() -> Option<(i32, i32, i32, i32)> {
+    // SAFETY: Queries the foreground window rect; buffers are stack-allocated.
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.0.is_null() {
+            return None;
+        }
+        let mut rect = RECT::default();
+        GetWindowRect(hwnd, &mut rect).ok()?;
+        Some((rect.left, rect.top, rect.right, rect.bottom))
     }
 }

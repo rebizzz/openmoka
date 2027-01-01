@@ -1,7 +1,10 @@
 pub mod autostart;
+mod geometry;
+mod input_region;
 mod layer_shell_ffi;
 pub mod wayland_drag;
 mod wayland_ffi;
+mod wayland_toplevel;
 pub mod window_query;
 
 use std::sync::{Arc, Mutex};
@@ -12,43 +15,23 @@ use gtk::prelude::*;
 
 use crate::state::{AppState, cat_window_dims};
 
+pub use geometry::{
+    LogicalRect, PlacementCapability, anchored_bottom_right_rect, clamp_margins_in_bounds,
+    placement_capability,
+};
+pub(crate) use geometry::{
+    monitor_logical_bounds, monitor_logical_origin_and_size, monitor_logical_rect,
+    monitor_max_margins,
+};
+pub use input_region::set_through;
+use input_region::{apply_input_region, set_through_raw};
 pub use window_query::{active_window_rect, is_active_window_fullscreen};
-
-const CAT_HITBOX_FRACS: (f64, f64, f64, f64) = (0.10, 0.24, 0.84, 0.74);
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct LogicalRect {
-    pub x: f64,
-    pub y: f64,
-    pub w: f64,
-    pub h: f64,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PlacementCapability {
-    LayerShell,
-    X11,
-    LimitedWayland,
-}
-
-pub fn placement_capability() -> PlacementCapability {
-    if is_layer_shell_active() {
-        PlacementCapability::LayerShell
-    } else if std::env::var("WAYLAND_DISPLAY")
-        .map(|v| !v.is_empty())
-        .unwrap_or(false)
-    {
-        PlacementCapability::LimitedWayland
-    } else {
-        PlacementCapability::X11
-    }
-}
 
 pub fn is_layer_shell_active() -> bool {
     layer_shell_ffi::is_active()
 }
 
-fn run_on_gtk_main<F: FnOnce() + Send + 'static>(win: &WebviewWindow, f: F) {
+pub(super) fn run_on_gtk_main<F: FnOnce() + Send + 'static>(win: &WebviewWindow, f: F) {
     if gtk::is_initialized_main_thread() {
         f();
     } else if let Err(err) = win.run_on_main_thread(f) {
@@ -67,79 +50,6 @@ pub fn fix_wayland_dpi() {
         && settings.gtk_xft_dpi() <= 0
     {
         settings.set_gtk_xft_dpi(96 * 1024);
-    }
-}
-
-pub fn monitor_logical_rect(win: &WebviewWindow) -> Option<LogicalRect> {
-    if let Ok(Some(mon)) = win.current_monitor().or_else(|_| win.primary_monitor()) {
-        let sf = mon.scale_factor().max(0.1);
-        return Some(LogicalRect {
-            x: mon.position().x as f64 / sf,
-            y: mon.position().y as f64 / sf,
-            w: mon.size().width as f64 / sf,
-            h: mon.size().height as f64 / sf,
-        });
-    }
-    if let Some(mon) =
-        gdk::Display::default().and_then(|d| d.primary_monitor().or_else(|| d.monitor(0)))
-    {
-        let geom = mon.geometry();
-        return Some(LogicalRect {
-            x: geom.x() as f64,
-            y: geom.y() as f64,
-            w: geom.width() as f64,
-            h: geom.height() as f64,
-        });
-    }
-    None
-}
-
-pub(crate) fn monitor_logical_bounds(win: &WebviewWindow) -> Option<(f64, f64)> {
-    monitor_logical_rect(win).map(|r| (r.w, r.h))
-}
-
-pub(crate) fn monitor_logical_origin_and_size(win: &WebviewWindow) -> Option<(f64, f64, f64, f64)> {
-    monitor_logical_rect(win).map(|r| (r.x, r.y, r.w, r.h))
-}
-
-pub fn clamp_margins_in_bounds(
-    mr: i32,
-    mb: i32,
-    mon_w: f64,
-    mon_h: f64,
-    cat_w: f64,
-    cat_h: f64,
-) -> (i32, i32) {
-    let max_mr = (mon_w - cat_w).max(0.0).round() as i32;
-    let max_mb = (mon_h - cat_h).max(0.0).round() as i32;
-    (mr.clamp(0, max_mr), mb.clamp(0, max_mb))
-}
-
-pub fn anchored_bottom_right_rect(
-    mon: LogicalRect,
-    cat_w: f64,
-    cat_h: f64,
-    mr: i32,
-    mb: i32,
-) -> (i32, i32, i32, i32) {
-    let cw = cat_w.round() as i32;
-    let ch = cat_h.round() as i32;
-    let x = (mon.x + mon.w).round() as i32 - cw - mr;
-    let y = (mon.y + mon.h).round() as i32 - ch - mb;
-    (x, y, cw, ch)
-}
-
-pub(crate) fn monitor_max_margins(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) -> (i32, i32) {
-    let (cw, ch) = {
-        let s = state.lock().unwrap_or_else(|e| e.into_inner());
-        cat_window_dims(&s.setting_str("size", "medium"))
-    };
-    match monitor_logical_bounds(win) {
-        Some((sw, sh)) => (
-            (sw - cw).max(0.0).round() as i32,
-            (sh - ch).max(0.0).round() as i32,
-        ),
-        None => (1200, 650),
     }
 }
 
@@ -204,8 +114,8 @@ pub fn setup_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
             );
         });
 
+        wayland_drag::init();
         if layer_shell_ffi::setup_cat_layer(&gw, cw_i, ch_i, mr, mb) {
-            wayland_drag::init();
             return;
         }
     }
@@ -215,6 +125,7 @@ pub fn setup_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
             "[platform/linux] wlr-layer-shell unavailable; falling back to standard window placement"
         );
     }
+    let _ = win.set_focusable(false);
     move_cat_corner(win, state);
     let _ = win.set_size(LogicalSize::new(cw, ch));
 }
@@ -250,6 +161,60 @@ pub fn resize_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
     move_cat_corner(win, state);
 }
 
+pub fn prepare_walk_overlay(
+    walk_win: &WebviewWindow,
+    cat_win: &WebviewWindow,
+) -> (f64, f64, f64, f64) {
+    let cat_rect = monitor_logical_rect(cat_win);
+    if is_layer_shell_active() {
+        let wc = walk_win.clone();
+        let (tx, rx) = std::sync::mpsc::sync_channel(1);
+        run_on_gtk_main(walk_win, move || {
+            let result = (|| {
+                let gw = wc.gtk_window().ok()?;
+                let disp = gdk::Display::default()?;
+                let mut chosen = None;
+                for i in 0..disp.n_monitors() {
+                    let Some(mon) = disp.monitor(i) else {
+                        continue;
+                    };
+                    let g = mon.geometry();
+                    let geom_matches = cat_rect
+                        .map(|r| {
+                            (r.x - g.x() as f64).abs() < 2.0
+                                && (r.y - g.y() as f64).abs() < 2.0
+                                && (r.w - g.width() as f64).abs() < 2.0
+                                && (r.h - g.height() as f64).abs() < 2.0
+                        })
+                        .unwrap_or(i == 0);
+                    if geom_matches {
+                        chosen = Some(mon);
+                        break;
+                    }
+                }
+                let mon = chosen
+                    .or_else(|| disp.primary_monitor())
+                    .or_else(|| disp.monitor(0))?;
+                layer_shell_ffi::set_monitor(&gw, &mon);
+                let g = mon.geometry();
+                Some(LogicalRect {
+                    x: g.x() as f64,
+                    y: g.y() as f64,
+                    w: g.width() as f64,
+                    h: g.height() as f64,
+                })
+            })();
+            let _ = tx.send(result);
+        });
+        if let Ok(Some(rect)) = rx.recv_timeout(Duration::from_millis(600)) {
+            return (rect.x, rect.y, rect.w, rect.h);
+        }
+    }
+    cat_rect
+        .map(|r| (r.x, r.y, r.w, r.h))
+        .unwrap_or((0.0, 0.0, 1920.0, 1080.0))
+}
+
 pub fn show_walk_overlay(win: &WebviewWindow) {
     // `show()` only queues a window message. Wait until Tauri has processed it, then let
     // the compositor map and paint the layer-shell surface before the timeline starts.
@@ -280,68 +245,15 @@ pub fn setup_walk_window(win: &WebviewWindow) {
     }
 }
 
-pub fn set_through(win: &WebviewWindow, on: bool) {
-    set_through_raw(win, on, is_layer_shell_active());
-}
-
-fn apply_input_region(
-    gw: &gtk::ApplicationWindow,
-    on: bool,
-    keep_cat_hitbox: bool,
-    target_w: i32,
-    target_h: i32,
-) {
-    if let Some(gdk_win) = gw.window() {
-        let alloc = gw.allocation();
-        let w = if target_w > 0 {
-            target_w
-        } else {
-            alloc.width()
-        };
-        let h = if target_h > 0 {
-            target_h
-        } else {
-            alloc.height()
-        };
-        if on {
-            if keep_cat_hitbox && w > 40 && h > 40 {
-                let (fx, fy, fw, fh) = CAT_HITBOX_FRACS;
-                let x = (w as f64 * fx) as i32;
-                let y = (h as f64 * fy) as i32;
-                let hw = (w as f64 * fw) as i32;
-                let hh = (h as f64 * fh) as i32;
-                let rect = gdk::cairo::RectangleInt::new(x, y, hw.max(1), hh.max(1));
-                let region = gdk::cairo::Region::create_rectangle(&rect);
-                gdk_win.input_shape_combine_region(&region, 0, 0);
-                return;
-            }
-            let empty = gdk::cairo::Region::create();
-            gdk_win.input_shape_combine_region(&empty, 0, 0);
-        } else {
-            let rect = gdk::cairo::RectangleInt::new(0, 0, w.max(1), h.max(1));
-            let full = gdk::cairo::Region::create_rectangle(&rect);
-            gdk_win.input_shape_combine_region(&full, 0, 0);
-        }
-    }
-}
-
-fn set_through_raw(win: &WebviewWindow, on: bool, keep_cat_hitbox: bool) {
-    let win_c = win.clone();
-    run_on_gtk_main(win, move || {
-        if let Ok(gw) = win_c.gtk_window() {
-            apply_input_region(&gw, on, keep_cat_hitbox, 0, 0);
-            if !keep_cat_hitbox {
-                let _ = win_c.set_ignore_cursor_events(on);
-            }
-        }
-    });
-}
-
 pub fn set_keyboard_focusable(win: &WebviewWindow, on: bool) {
     let wc = win.clone();
     run_on_gtk_main(win, move || {
+        let _ = wc.set_focusable(on);
         if let Ok(gw) = wc.gtk_window() {
             layer_shell_ffi::set_keyboard_mode(&gw, on);
+            if !on {
+                gw.set_focus(None::<&gtk::Widget>);
+            }
         }
         if on {
             let _ = wc.set_focus();
@@ -376,18 +288,35 @@ pub fn compact_cat(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
         let _ = wc.set_fullscreen(false);
         let _ = wc.set_size(LogicalSize::new(cw, ch));
     });
+    if !is_layer_shell_active() {
+        move_cat_corner(win, state);
+    }
+}
+
+static FALLBACK_DRAG_START: std::sync::OnceLock<Mutex<Option<(i32, i32)>>> =
+    std::sync::OnceLock::new();
+
+fn fallback_drag_start() -> &'static Mutex<Option<(i32, i32)>> {
+    FALLBACK_DRAG_START.get_or_init(|| Mutex::new(None))
 }
 
 pub fn drag_delta(win: &WebviewWindow, state: &Arc<Mutex<AppState>>, dx: i32, dy: i32) {
     if !is_layer_shell_active() || wayland_drag::is_dragging_natively() {
         return;
     }
-    let step_x = dx.clamp(-140, 140);
-    let step_y = dy.clamp(-140, 140);
+    let start = {
+        let mut slot = fallback_drag_start()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        *slot.get_or_insert_with(|| {
+            let s = state.lock().unwrap_or_else(|e| e.into_inner());
+            (s.desktop.cat_margin_right, s.desktop.cat_margin_bottom)
+        })
+    };
     {
         let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
-        s.desktop.cat_margin_right -= step_x;
-        s.desktop.cat_margin_bottom -= step_y;
+        s.desktop.cat_margin_right = start.0 - dx;
+        s.desktop.cat_margin_bottom = start.1 - dy;
     }
     let (nr, nb, _, _) = clamp_margins_to_monitor(win, state, false);
     apply_layer_margins_sync(win, nr, nb);
@@ -395,6 +324,13 @@ pub fn drag_delta(win: &WebviewWindow, state: &Arc<Mutex<AppState>>, dx: i32, dy
 
 pub fn start_drag(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
     if is_layer_shell_active() {
+        let start = {
+            let s = state.lock().unwrap_or_else(|e| e.into_inner());
+            (s.desktop.cat_margin_right, s.desktop.cat_margin_bottom)
+        };
+        *fallback_drag_start()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Some(start);
         wayland_drag::start_drag(win, state);
         return;
     }
@@ -404,7 +340,32 @@ pub fn start_drag(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
 pub fn stop_drag(win: &WebviewWindow) {
     if is_layer_shell_active() {
         wayland_drag::stop_drag(win);
+        *fallback_drag_start()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = None;
     }
+}
+
+pub fn persist_cat_position(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
+    if is_layer_shell_active() {
+        return;
+    }
+    let Ok(Some(mon)) = win.current_monitor().or_else(|_| win.primary_monitor()) else {
+        return;
+    };
+    let sf = mon.scale_factor().max(0.1);
+    let (Ok(pos), Ok(sz)) = (win.outer_position(), win.outer_size()) else {
+        return;
+    };
+    let mon_right = (mon.position().x + mon.size().width as i32) as f64 / sf;
+    let mon_bottom = (mon.position().y + mon.size().height as i32) as f64 / sf;
+    let win_right = (pos.x + sz.width as i32) as f64 / sf;
+    let win_bottom = (pos.y + sz.height as i32) as f64 / sf;
+    let mr = (mon_right - win_right).round().max(0.0) as i32;
+    let mb = (mon_bottom - win_bottom).round().max(0.0) as i32;
+    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+    s.desktop.cat_margin_right = mr;
+    s.desktop.cat_margin_bottom = mb;
 }
 
 pub fn cat_screen_rect(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) -> (i32, i32, i32, i32) {
@@ -439,46 +400,4 @@ pub fn cat_screen_rect(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) -> (i3
         );
     }
     (1100, 500, cw.round() as i32, ch.round() as i32)
-}
-
-#[cfg(test)]
-mod geometry_tests {
-    use super::*;
-
-    #[test]
-    fn clamp_margins_respects_monitor_and_cat_bounds() {
-        assert_eq!(
-            clamp_margins_in_bounds(-50, 9999, 1920.0, 1080.0, 240.0, 236.0),
-            (0, 844)
-        );
-        assert_eq!(
-            clamp_margins_in_bounds(10, 10, 180.0, 180.0, 240.0, 236.0),
-            (0, 0)
-        );
-    }
-
-    #[test]
-    fn anchored_rect_accounts_for_secondary_and_negative_monitor_origins() {
-        let mon_right = LogicalRect {
-            x: 1920.0,
-            y: 120.0,
-            w: 1280.0,
-            h: 720.0,
-        };
-        assert_eq!(
-            anchored_bottom_right_rect(mon_right, 240.0, 236.0, 24, 24),
-            (2936, 580, 240, 236)
-        );
-
-        let mon_left = LogicalRect {
-            x: -1920.0,
-            y: 0.0,
-            w: 1920.0,
-            h: 1080.0,
-        };
-        assert_eq!(
-            anchored_bottom_right_rect(mon_left, 300.0, 295.0, 24, 24),
-            (-324, 761, 300, 295)
-        );
-    }
 }

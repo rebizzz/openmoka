@@ -68,25 +68,45 @@ pub fn apply_cat_size(app: &AppHandle, state: &Arc<Mutex<AppState>>, sz: &str) {
     }
 }
 
-pub fn apply_cat_visibility(app: &AppHandle, state: &Arc<Mutex<AppState>>, show: bool) {
-    let hidden_fs = state
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .cat_hidden_by_fullscreen;
+pub fn apply_cat_visibility(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
+    let show = {
+        let s = state.lock().unwrap_or_else(|e| e.into_inner());
+        s.desktop.show_cat && !s.cat_hidden_by_fullscreen
+    };
     if let Some(win) = app.get_webview_window("cat") {
-        if show && !hidden_fs {
-            if let Err(err) = win.show() {
-                eprintln!("[visibility] failed showing cat window: {err}");
-            }
-        } else if let Err(err) = win.hide() {
-            eprintln!("[visibility] failed hiding cat window: {err}");
-        }
+        crate::platform::set_cat_visible(&win, show);
     }
 }
 
 fn is_allowed_external_url(url: &str) -> bool {
-    url.starts_with("https://github.com/rebizzz/openmoka")
-        && !url.bytes().any(|b| b.is_ascii_control() || b == b' ')
+    const PREFIX: &str = "https://github.com/rebizzz/openmoka";
+    let Some(rest) = url.strip_prefix(PREFIX) else {
+        return false;
+    };
+    if !(rest.is_empty() || rest.starts_with('/') || rest.starts_with('?') || rest.starts_with('#'))
+    {
+        return false;
+    }
+    if url.bytes().any(|b| {
+        b.is_ascii_control() || b == b' ' || b == b'\\' || b == b'@' || b == b'"' || b == b'\''
+    }) {
+        return false;
+    }
+    !rest
+        .split(['/', '?', '#'])
+        .any(|segment| segment == "." || segment == "..")
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn spawn_and_reap(mut cmd: std::process::Command, label: &str) {
+    match cmd.spawn() {
+        Ok(mut child) => {
+            std::thread::spawn(move || {
+                let _ = child.wait();
+            });
+        }
+        Err(err) => eprintln!("[open_url] {label} failed: {err}"),
+    }
 }
 
 pub fn open_url(url: &str) {
@@ -95,15 +115,19 @@ pub fn open_url(url: &str) {
         return;
     }
     #[cfg(target_os = "linux")]
-    if let Err(err) = std::process::Command::new("xdg-open").arg(url).spawn() {
-        eprintln!("[open_url] xdg-open failed: {err}");
+    {
+        let mut cmd = std::process::Command::new("xdg-open");
+        cmd.arg(url);
+        spawn_and_reap(cmd, "xdg-open");
     }
     #[cfg(target_os = "windows")]
     if let Err(err) = crate::platform::windows::open_external_url(url) {
         eprintln!("[open_url] {err}");
     }
     #[cfg(target_os = "macos")]
-    if let Err(err) = std::process::Command::new("open").arg(url).spawn() {
-        eprintln!("[open_url] open failed: {err}");
+    {
+        let mut cmd = std::process::Command::new("open");
+        cmd.arg(url);
+        spawn_and_reap(cmd, "open");
     }
 }

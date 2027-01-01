@@ -17,8 +17,87 @@ use crate::state::{AppState, cat_window_dims};
 pub use ffi::{active_window_info, open_external_url};
 
 #[cfg(target_os = "windows")]
+static PREV_FOREGROUND: Mutex<Option<isize>> = Mutex::new(None);
+
+#[cfg(target_os = "windows")]
 pub fn setup_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
+    let _ = win.set_focusable(false);
     move_cat_corner(win, state);
+}
+
+#[cfg(target_os = "windows")]
+pub fn set_cat_visible(win: &WebviewWindow, visible: bool) {
+    if visible {
+        if let Ok(hwnd) = win.hwnd() {
+            ffi::show_without_activating(hwnd);
+        } else {
+            let _ = win.show();
+        }
+    } else {
+        let _ = win.hide();
+    }
+}
+
+#[cfg(target_os = "windows")]
+pub fn set_typing_focus(win: &WebviewWindow, on: bool) {
+    if on {
+        if let Some(prev) = ffi::foreground_hwnd() {
+            let cat_hwnd = win.hwnd().ok().map(|h| h.0 as isize);
+            if Some(prev) != cat_hwnd {
+                *PREV_FOREGROUND.lock().unwrap_or_else(|e| e.into_inner()) = Some(prev);
+            }
+        }
+        let _ = win.set_focusable(true);
+        let _ = win.set_focus();
+    } else {
+        let _ = win.set_focusable(false);
+        let prev = PREV_FOREGROUND
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take();
+        if let Some(hwnd) = prev {
+            ffi::focus_hwnd(hwnd);
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+pub fn prepare_walk_overlay(win: &WebviewWindow) -> (f64, f64, f64, f64) {
+    let mon_opt = win
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| win.primary_monitor().ok().flatten());
+    if let Some(mon) = mon_opt {
+        let sf = mon.scale_factor().max(0.1);
+        let x = mon.position().x as f64 / sf;
+        let y = mon.position().y as f64 / sf;
+        let w = mon.size().width as f64 / sf;
+        let h = mon.size().height as f64 / sf;
+        let _ = win.set_position(LogicalPosition::new(x, y));
+        let _ = win.set_size(LogicalSize::new(w, h));
+        (x, y, w, h)
+    } else {
+        (0.0, 0.0, 1920.0, 1080.0)
+    }
+}
+
+#[cfg(target_os = "windows")]
+pub fn active_window_rect(win: &WebviewWindow) -> Option<(i32, i32, i32, i32)> {
+    let (l, t, r, b) = ffi::foreground_window_rect()?;
+    let sf = win
+        .current_monitor()
+        .or_else(|_| win.primary_monitor())
+        .ok()
+        .flatten()
+        .map(|m| m.scale_factor().max(0.1))
+        .unwrap_or(1.0);
+    Some((
+        (l as f64 / sf).round() as i32,
+        (t as f64 / sf).round() as i32,
+        ((r - l) as f64 / sf).round() as i32,
+        ((b - t) as f64 / sf).round() as i32,
+    ))
 }
 
 #[cfg(target_os = "windows")]
@@ -34,7 +113,6 @@ pub fn show_walk_overlay(win: &WebviewWindow) {
     // Let Tauri process the Show message first, then reassert the non-activating topmost
     // Win32 styles and wait for WebView2 to resume painting before the timeline starts.
     let _ = win.show();
-    let _ = win.is_visible();
     let win = win.clone();
     let (tx, rx) = std::sync::mpsc::channel();
     if win
@@ -106,6 +184,26 @@ pub fn move_cat_corner(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
 }
 
 #[cfg(target_os = "windows")]
+pub fn persist_cat_position(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
+    let Ok(Some(mon)) = win.current_monitor().or_else(|_| win.primary_monitor()) else {
+        return;
+    };
+    let sf = mon.scale_factor().max(0.1);
+    let (Ok(pos), Ok(sz)) = (win.outer_position(), win.outer_size()) else {
+        return;
+    };
+    let mon_right = (mon.position().x + mon.size().width as i32) as f64 / sf;
+    let mon_bottom = (mon.position().y + mon.size().height as i32) as f64 / sf;
+    let win_right = (pos.x + sz.width as i32) as f64 / sf;
+    let win_bottom = (pos.y + sz.height as i32) as f64 / sf;
+    let mr = (mon_right - win_right).round().max(0.0) as i32;
+    let mb = (mon_bottom - win_bottom).round().max(0.0) as i32;
+    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+    s.desktop.cat_margin_right = mr;
+    s.desktop.cat_margin_bottom = mb;
+}
+
+#[cfg(target_os = "windows")]
 pub fn cat_screen_rect(win: &WebviewWindow) -> (i32, i32, i32, i32) {
     let sf = win
         .current_monitor()
@@ -152,22 +250,38 @@ pub fn is_win_fullscreen_sample(
     if is_self || is_shell_class(class_name) {
         return false;
     }
-    if shell_fullscreen {
-        return true;
-    }
     if has_frame || has_ext_frame {
         return false;
     }
     let (wl, wt, wr, wb) = win_rect;
     let (ml, mt, mr, mb) = mon_rect;
-    (wl - ml).abs() <= 1 && (wt - mt).abs() <= 1 && (wr - mr).abs() <= 1 && (wb - mb).abs() <= 1
+    let covers_monitor = (wl - ml).abs() <= 1
+        && (wt - mt).abs() <= 1
+        && (wr - mr).abs() <= 1
+        && (wb - mb).abs() <= 1;
+    shell_fullscreen || covers_monitor
 }
 
 #[cfg(target_os = "windows")]
-pub fn is_active_window_fullscreen() -> bool {
+pub fn is_active_window_fullscreen(cat_win: &WebviewWindow) -> bool {
     let Some(sample) = ffi::foreground_fullscreen_sample() else {
         return false;
     };
+    if let Ok(Some(cat_mon)) = cat_win
+        .current_monitor()
+        .or_else(|_| cat_win.primary_monitor())
+    {
+        let (ml, mt, mr, mb) = sample.mon_rect;
+        let cat_mon_rect = (
+            cat_mon.position().x,
+            cat_mon.position().y,
+            cat_mon.position().x + cat_mon.size().width as i32,
+            cat_mon.position().y + cat_mon.size().height as i32,
+        );
+        if cat_mon_rect != (ml, mt, mr, mb) {
+            return false;
+        }
+    }
     is_win_fullscreen_sample(
         &sample.class_name,
         sample.win_rect,

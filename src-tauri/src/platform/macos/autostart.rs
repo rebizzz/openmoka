@@ -14,7 +14,7 @@ fn escape_xml(s: &str) -> String {
 }
 
 pub fn format_launch_agent_plist(exe: &str) -> Result<String, String> {
-    if exe.is_empty() || exe.bytes().any(|b| b == 0 || b == b'\n' || b == b'\r') {
+    if exe.is_empty() || exe.bytes().any(|b| b < 0x20 && b != b'\t') {
         return Err("Executable path contains invalid control characters".into());
     }
     let escaped = escape_xml(exe);
@@ -60,11 +60,12 @@ pub fn set_autostart(enable: bool) -> Result<(), String> {
                 .output()
                 .map_err(|e| format!("Failed invoking launchctl bootstrap: {e}"))?;
             if !out.status.success() {
-                eprintln!(
-                    "[autostart] launchctl bootstrap returned {}: {}",
+                let _ = fs::remove_file(&plist);
+                return Err(format!(
+                    "launchctl bootstrap failed ({}): {}",
                     out.status,
                     String::from_utf8_lossy(&out.stderr).trim()
-                );
+                ));
             }
         }
         Ok(())

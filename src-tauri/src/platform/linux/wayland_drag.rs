@@ -1,7 +1,6 @@
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 use tauri::WebviewWindow;
 
 use gtk::glib;
@@ -13,130 +12,17 @@ use wayland_protocols::wp::relative_pointer::zv1::client::{
     zwp_relative_pointer_v1::{self, ZwpRelativePointerV1},
 };
 use wayland_protocols_wlr::foreign_toplevel::v1::client::{
-    zwlr_foreign_toplevel_handle_v1::{self, State as ForeignState, ZwlrForeignToplevelHandleV1},
+    zwlr_foreign_toplevel_handle_v1::{self, ZwlrForeignToplevelHandleV1},
     zwlr_foreign_toplevel_manager_v1::{self, ZwlrForeignToplevelManagerV1},
 };
 
 use super::wayland_ffi;
+use super::wayland_toplevel::{self, ToplevelTracker};
+pub use super::wayland_toplevel::{ToplevelSupport, active_toplevel, toplevel_support};
 use crate::state::AppState;
 
 static NATIVE_DRAG_ACTIVE: AtomicBool = AtomicBool::new(false);
 static DRAG_GEN: AtomicU64 = AtomicU64::new(0);
-static HAS_TOPLEVEL_MGR: AtomicBool = AtomicBool::new(false);
-
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct ToplevelSnapshot {
-    pub app_id: String,
-    pub title: String,
-    pub activated: bool,
-    pub fullscreen: bool,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum ToplevelSupport {
-    Unsupported,
-    ManagerReady,
-    Active {
-        app_id: String,
-        title: String,
-        fullscreen: bool,
-    },
-}
-
-static ACTIVE_TOPLEVEL: OnceLock<Mutex<Option<ToplevelSnapshot>>> = OnceLock::new();
-
-fn active_toplevel_slot() -> &'static Mutex<Option<ToplevelSnapshot>> {
-    ACTIVE_TOPLEVEL.get_or_init(|| Mutex::new(None))
-}
-
-fn read_active_snapshot(slot: &Mutex<Option<ToplevelSnapshot>>) -> Option<ToplevelSnapshot> {
-    slot.lock().unwrap_or_else(|e| e.into_inner()).clone()
-}
-
-pub fn toplevel_support() -> ToplevelSupport {
-    if !HAS_TOPLEVEL_MGR.load(Ordering::Acquire) {
-        return ToplevelSupport::Unsupported;
-    }
-    match read_active_snapshot(active_toplevel_slot()) {
-        Some(s) => ToplevelSupport::Active {
-            app_id: s.app_id,
-            title: s.title,
-            fullscreen: s.fullscreen,
-        },
-        None => ToplevelSupport::ManagerReady,
-    }
-}
-
-pub fn active_toplevel() -> Option<(String, String, bool)> {
-    match toplevel_support() {
-        ToplevelSupport::Active {
-            app_id,
-            title,
-            fullscreen,
-        } => Some((app_id, title, fullscreen)),
-        _ => None,
-    }
-}
-
-fn parse_toplevel_state(raw: &[u8]) -> (bool, bool) {
-    let mut activated = false;
-    let mut fullscreen = false;
-    for &chunk in raw.as_chunks::<4>().0 {
-        let code = u32::from_ne_bytes(chunk);
-        match ForeignState::try_from(code) {
-            Ok(ForeignState::Activated) => activated = true,
-            Ok(ForeignState::Fullscreen) => fullscreen = true,
-            Ok(_) | Err(_) => {}
-        }
-    }
-    (activated, fullscreen)
-}
-
-#[derive(Default)]
-struct ToplevelTracker {
-    pending: HashMap<u32, ToplevelSnapshot>,
-    committed: HashMap<u32, ToplevelSnapshot>,
-}
-
-impl ToplevelTracker {
-    fn entry_pending(&mut self, key: u32) -> &mut ToplevelSnapshot {
-        self.pending
-            .entry(key)
-            .or_insert_with(|| self.committed.get(&key).cloned().unwrap_or_default())
-    }
-
-    fn set_title(&mut self, key: u32, title: &str) {
-        self.entry_pending(key).title = title.to_lowercase();
-    }
-
-    fn set_app_id(&mut self, key: u32, app_id: &str) {
-        self.entry_pending(key).app_id = app_id.to_lowercase();
-    }
-
-    fn set_state(&mut self, key: u32, raw: &[u8]) {
-        let (activated, fullscreen) = parse_toplevel_state(raw);
-        let entry = self.entry_pending(key);
-        entry.activated = activated;
-        entry.fullscreen = fullscreen;
-    }
-
-    fn commit(&mut self, key: u32) -> Option<ToplevelSnapshot> {
-        if let Some(snap) = self.pending.remove(&key) {
-            self.committed.insert(key, snap);
-        }
-        self.active()
-    }
-
-    fn close(&mut self, key: u32) -> Option<ToplevelSnapshot> {
-        self.pending.remove(&key);
-        self.committed.remove(&key);
-        self.active()
-    }
-
-    fn active(&self) -> Option<ToplevelSnapshot> {
-        self.committed.values().find(|t| t.activated).cloned()
-    }
-}
 
 #[derive(Default)]
 struct DragQueueState {
@@ -145,15 +31,6 @@ struct DragQueueState {
     tracker: ToplevelTracker,
     pending_dx: f64,
     pending_dy: f64,
-}
-
-impl DragQueueState {
-    fn store_active_toplevel(active: Option<ToplevelSnapshot>) {
-        let mut slot = active_toplevel_slot()
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        *slot = active;
-    }
 }
 
 impl Dispatch<wl_registry::WlRegistry, ()> for DragQueueState {
@@ -179,7 +56,7 @@ impl Dispatch<wl_registry::WlRegistry, ()> for DragQueueState {
                 let mgr =
                     reg.bind::<ZwlrForeignToplevelManagerV1, _, _>(name, version.min(3), qh, ());
                 state.toplevel_mgr = Some(mgr);
-                HAS_TOPLEVEL_MGR.store(true, Ordering::Release);
+                wayland_toplevel::set_manager_ready(true);
             }
         }
     }
@@ -215,14 +92,18 @@ impl Dispatch<ZwpRelativePointerV1, ()> for DragQueueState {
 
 impl Dispatch<ZwlrForeignToplevelManagerV1, ()> for DragQueueState {
     fn event(
-        _: &mut Self,
+        state: &mut Self,
         _: &ZwlrForeignToplevelManagerV1,
         event: zwlr_foreign_toplevel_manager_v1::Event,
         _: &(),
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
-        if let zwlr_foreign_toplevel_manager_v1::Event::Toplevel { .. } = event {}
+        if let zwlr_foreign_toplevel_manager_v1::Event::Finished = event {
+            wayland_toplevel::set_manager_ready(false);
+            state.tracker = ToplevelTracker::default();
+            wayland_toplevel::store_active_toplevel(None);
+        }
     }
 
     wayland_client::event_created_child!(DragQueueState, ZwlrForeignToplevelManagerV1, [
@@ -252,11 +133,11 @@ impl Dispatch<ZwlrForeignToplevelHandleV1, ()> for DragQueueState {
             }
             zwlr_foreign_toplevel_handle_v1::Event::Done => {
                 let active = state.tracker.commit(key);
-                Self::store_active_toplevel(active);
+                wayland_toplevel::store_active_toplevel(active);
             }
             zwlr_foreign_toplevel_handle_v1::Event::Closed => {
                 let active = state.tracker.close(key);
-                Self::store_active_toplevel(active);
+                wayland_toplevel::store_active_toplevel(active);
             }
             _ => {}
         }
@@ -463,73 +344,4 @@ pub fn stop_drag(win: &WebviewWindow) {
             }
         });
     });
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn encode_states(vals: &[u32]) -> Vec<u8> {
-        vals.iter().flat_map(|v| v.to_ne_bytes()).collect()
-    }
-
-    #[test]
-    fn parse_toplevel_state_decodes_activated_fullscreen_and_ignores_unknown() {
-        assert_eq!(
-            parse_toplevel_state(&encode_states(&[2, 3, 99])),
-            (true, true)
-        );
-        assert_eq!(
-            parse_toplevel_state(&encode_states(&[0, 1])),
-            (false, false)
-        );
-        assert_eq!(parse_toplevel_state(&encode_states(&[2])), (true, false));
-        assert_eq!(parse_toplevel_state(&encode_states(&[3])), (false, true));
-        assert_eq!(parse_toplevel_state(&[1, 2, 3]), (false, false));
-    }
-
-    #[test]
-    fn toplevel_tracker_commits_atomically_on_done_and_clears_on_closed() {
-        let mut tracker = ToplevelTracker::default();
-        tracker.set_app_id(10, "Brave-browser");
-        tracker.set_title(10, "Instagram");
-        tracker.set_state(10, &encode_states(&[2]));
-        assert_eq!(tracker.active(), None);
-
-        let committed = tracker.commit(10).expect("should activate on Done");
-        assert_eq!(committed.app_id, "brave-browser");
-        assert_eq!(committed.title, "instagram");
-        assert!(committed.activated);
-        assert!(!committed.fullscreen);
-
-        tracker.set_state(10, &encode_states(&[2, 3]));
-        assert!(
-            !tracker
-                .active()
-                .expect("committed remains active")
-                .fullscreen
-        );
-
-        let after_second_done = tracker.commit(10).expect("should update on Done");
-        assert!(after_second_done.fullscreen);
-
-        assert_eq!(tracker.close(10), None);
-    }
-
-    #[test]
-    fn active_toplevel_slot_recovers_after_poison() {
-        let slot = Mutex::new(Some(ToplevelSnapshot {
-            app_id: "firefox".into(),
-            title: "youtube".into(),
-            activated: true,
-            fullscreen: true,
-        }));
-        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let _g = slot.lock().expect("acquire lock before poison panic");
-            panic!("intentional poison test");
-        }));
-        let recovered = read_active_snapshot(&slot).expect("poisoned mutex recovers");
-        assert_eq!(recovered.app_id, "firefox");
-        assert!(recovered.fullscreen);
-    }
 }

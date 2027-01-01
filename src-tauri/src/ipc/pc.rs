@@ -4,9 +4,9 @@ use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Manager};
 
 use crate::audio::AudioCmd;
+use crate::state::store::prepare_store_value;
 use crate::state::{
-    AppState, LiveCatState, apply_cat_size, is_valid_store_entry, push_panel_render,
-    sync_ambient_to_cat,
+    AppState, LiveCatState, apply_cat_size, push_panel_render, sync_ambient_to_cat,
 };
 
 #[derive(Debug, Deserialize)]
@@ -27,6 +27,8 @@ pub enum PcMessage {
         running: bool,
         #[serde(default = "default_true")]
         fresh: bool,
+        #[serde(default = "default_total")]
+        total: u32,
     },
     Save {
         key: String,
@@ -79,6 +81,9 @@ fn default_mode() -> String {
 fn default_true() -> bool {
     true
 }
+fn default_total() -> u32 {
+    25 * 60
+}
 
 pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, raw: Value) {
     let parsed: PcMessage = match serde_json::from_value(raw) {
@@ -102,6 +107,7 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, raw: Val
             mode,
             running,
             fresh,
+            total,
         } => {
             {
                 let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
@@ -110,6 +116,7 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, raw: Val
                     mode,
                     running,
                     fresh,
+                    total,
                 };
             }
             sync_ambient_to_cat(app, state);
@@ -117,13 +124,13 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, raw: Val
             crate::tray::update_tray_title(app, state);
         }
         PcMessage::Save { key, value } => {
-            if !is_valid_store_entry(&key, &value) {
-                eprintln!(
-                    "[store] rejected invalid save key/size: {key} ({} bytes)",
-                    value.len()
-                );
-                return;
-            }
+            let value = match prepare_store_value(&key, value) {
+                Ok(v) => v,
+                Err(err) => {
+                    eprintln!("[store] rejected invalid save for {key}: {err}");
+                    return;
+                }
+            };
             let size_changed = {
                 let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                 let prev_size = if key == "pc-settings" {
@@ -182,14 +189,12 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, raw: Val
             }
         }
         PcMessage::Drag { on } => {
-            {
+            let was = {
                 let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                 let was = s.is_dragging;
                 s.is_dragging = on;
-                if was && !on {
-                    s.save_store();
-                }
-            }
+                was
+            };
             if let Some(win) = app.get_webview_window("cat") {
                 if on {
                     #[cfg(target_os = "linux")]
@@ -199,7 +204,13 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, raw: Val
                 } else {
                     #[cfg(target_os = "linux")]
                     crate::platform::linux::stop_drag(&win);
+                    if was {
+                        crate::platform::persist_cat_position(&win, state);
+                    }
                 }
+            }
+            if was && !on {
+                state.lock().unwrap_or_else(|e| e.into_inner()).save_store();
             }
         }
         PcMessage::DragDelta { dx, dy } => {
@@ -212,7 +223,7 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, raw: Val
         }
         PcMessage::Expand => {
             if let Some(win) = app.get_webview_window("cat") {
-                crate::platform::expand_cat_overlay(&win, state);
+                crate::platform::expand_cat_overlay(&win);
             }
         }
         PcMessage::Compact => {
@@ -225,12 +236,7 @@ pub fn handle_pc_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, raw: Val
         }
         PcMessage::Typing { on } => {
             if let Some(win) = app.get_webview_window("cat") {
-                #[cfg(target_os = "linux")]
-                crate::platform::linux::set_keyboard_focusable(&win, on);
-                #[cfg(not(target_os = "linux"))]
-                if on {
-                    let _ = win.set_focus();
-                }
+                crate::platform::set_typing_focus(&win, on);
             }
         }
         PcMessage::PointerLocal { x, y, over } => {

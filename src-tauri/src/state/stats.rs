@@ -105,11 +105,24 @@ pub fn check_input_access() -> bool {
         if let Ok(entries) = fs::read_dir("/dev/input") {
             for entry in entries.flatten() {
                 let p = entry.path();
-                if p.file_name()
+                if !p
+                    .file_name()
                     .and_then(|n| n.to_str())
                     .map(|n| n.starts_with("event"))
                     .unwrap_or(false)
-                    && fs::OpenOptions::new().read(true).open(&p).is_ok()
+                {
+                    continue;
+                }
+                if let Ok(dev) = evdev::Device::open(&p)
+                    && dev.supported_events().contains(evdev::EventType::KEY)
+                    && dev
+                        .supported_keys()
+                        .map(|keys| {
+                            keys.contains(evdev::KeyCode::KEY_A)
+                                || keys.contains(evdev::KeyCode::KEY_ENTER)
+                                || keys.contains(evdev::KeyCode::KEY_SPACE)
+                        })
+                        .unwrap_or(false)
                 {
                     return true;
                 }
@@ -126,6 +139,7 @@ pub fn check_input_access() -> bool {
     #[cfg(target_os = "macos")]
     {
         crate::platform::macos::is_accessibility_trusted()
+            && crate::platform::macos::is_input_monitoring_trusted()
     }
     #[cfg(target_os = "windows")]
     {

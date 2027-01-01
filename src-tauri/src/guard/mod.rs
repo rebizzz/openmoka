@@ -5,7 +5,7 @@ mod swat;
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
 use crate::input::{recent_scroll_burst, reset_scroll_burst};
 use crate::ipc::events::{CatCommand, emit_cat};
@@ -15,7 +15,7 @@ use crate::state::{AppState, apply_cat_visibility};
 pub use close_tab::close_active_tab_verified;
 #[cfg(target_os = "linux")]
 pub(crate) use detect::{x11_is_fullscreen, x11_window_rect};
-pub use swat::finish_swat;
+pub use swat::{cancel_swat, finish_swat_from_walk};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum GuardPhase {
@@ -41,13 +41,16 @@ fn step_guard(phase: &mut GuardPhase, style: &str, scroll_burst: u64, now: Insta
     }
 
     if let GuardPhase::Warned { since } = *phase {
-        if style == "warn" && now.saturating_duration_since(since) >= Duration::from_secs(3) {
+        if style != "warn" {
+            *phase = GuardPhase::Idle;
+        } else if now.saturating_duration_since(since) >= Duration::from_secs(3) {
             *phase = GuardPhase::Cooldown {
                 until: now + Duration::from_secs(3),
             };
             return GuardAction::Swat;
+        } else {
+            return GuardAction::None;
         }
-        return GuardAction::None;
     }
 
     let triggered = if scroll_burst >= 4 {
@@ -87,33 +90,42 @@ fn step_guard(phase: &mut GuardPhase, style: &str, scroll_burst: u64, now: Insta
 pub fn start_guard_loop(app: AppHandle, state: Arc<Mutex<AppState>>) {
     std::thread::spawn(move || {
         let mut phase = GuardPhase::Idle;
+        let mut misses: u32 = 0;
+        let mut fs_pending = 0u32;
 
         loop {
             std::thread::sleep(Duration::from_millis(700));
 
-            let (show_cat, hide_fs, prev_hidden) = {
+            let (hide_fs, prev_hidden) = {
                 let s = state.lock().unwrap_or_else(|e| e.into_inner());
-                (
-                    s.desktop.show_cat,
-                    s.desktop.hide_fullscreen,
-                    s.cat_hidden_by_fullscreen,
-                )
+                (s.desktop.hide_fullscreen, s.cat_hidden_by_fullscreen)
             };
-            if show_cat && hide_fs {
-                let fs = platform::is_active_window_fullscreen();
+            if hide_fs {
+                let fs = app
+                    .get_webview_window("cat")
+                    .map(|win| platform::is_active_window_fullscreen(&win))
+                    .unwrap_or(false);
                 if fs != prev_hidden {
-                    {
-                        let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
-                        s.cat_hidden_by_fullscreen = fs;
+                    fs_pending = fs_pending.saturating_add(1);
+                    let needed = if fs { 1 } else { 2 };
+                    if fs_pending >= needed {
+                        fs_pending = 0;
+                        {
+                            let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+                            s.cat_hidden_by_fullscreen = fs;
+                        }
+                        apply_cat_visibility(&app, &state);
                     }
-                    apply_cat_visibility(&app, &state, show_cat);
+                } else {
+                    fs_pending = 0;
                 }
             } else if prev_hidden {
+                fs_pending = 0;
                 {
                     let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
                     s.cat_hidden_by_fullscreen = false;
                 }
-                apply_cat_visibility(&app, &state, show_cat);
+                apply_cat_visibility(&app, &state);
             }
 
             let (running_focus, guard_on, style, sites, coat) = {
@@ -129,24 +141,33 @@ pub fn start_guard_loop(app: AppHandle, state: Arc<Mutex<AppState>>) {
 
             if !running_focus || !guard_on {
                 phase = GuardPhase::Idle;
+                misses = 0;
+                reset_scroll_burst();
+                if swat::is_swatting() {
+                    swat::cancel_swat(&app);
+                }
                 continue;
             }
             if swat::is_swatting() {
                 continue;
             }
 
-            let Some((app_id, title)) = detect::active_browser_title() else {
-                if !matches!(phase, GuardPhase::Cooldown { .. }) {
-                    phase = GuardPhase::Idle;
+            let detected = detect::active_browser_title();
+            let matched = detected
+                .as_ref()
+                .map(|(app_id, title)| matching::matches_distraction(app_id, title, &sites))
+                .unwrap_or(false);
+            if !matched {
+                if matches!(phase, GuardPhase::Cooldown { .. }) {
+                    continue;
                 }
-                continue;
-            };
-            if !matching::matches_distraction(&app_id, &title, &sites) {
-                if !matches!(phase, GuardPhase::Cooldown { .. }) {
+                misses = misses.saturating_add(1);
+                if misses >= 2 {
                     phase = GuardPhase::Idle;
                 }
                 continue;
             }
+            misses = 0;
 
             match step_guard(&mut phase, &style, recent_scroll_burst(), Instant::now()) {
                 GuardAction::None => {}
@@ -161,7 +182,7 @@ pub fn start_guard_loop(app: AppHandle, state: Arc<Mutex<AppState>>) {
                 }
                 GuardAction::Swat => {
                     reset_scroll_burst();
-                    swat::trigger_swat(&app, &state, &coat);
+                    swat::trigger_swat(&app, &state, &coat, style == "strict");
                 }
             }
         }

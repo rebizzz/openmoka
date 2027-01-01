@@ -5,6 +5,7 @@
 use std::sync::OnceLock;
 use std::sync::mpsc::Sender;
 use windows::Win32::Foundation::{LPARAM, LRESULT, POINT, WPARAM};
+use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, DispatchMessageW, GetCursorPos, GetMessageW, HHOOK, KBDLLHOOKSTRUCT,
     LLKHF_INJECTED, LLMHF_INJECTED, MSG, MSLLHOOKSTRUCT, SetWindowsHookExW, TranslateMessage,
@@ -34,28 +35,35 @@ pub fn set_sender(tx: Sender<WinInputEvent>) {
 }
 
 pub fn run_hook_loop() {
-    // SAFETY: Installs global WH_*_LL hooks on dedicated message-loop thread with RAII unhook.
-    unsafe {
-        let kh = match SetWindowsHookExW(WH_KEYBOARD_LL, Some(kb_proc), None, 0) {
-            Ok(h) => Some(OwnedHook(h)),
-            Err(e) => {
-                eprintln!("[input/win] SetWindowsHookExW keyboard failed: {e}");
-                None
+    loop {
+        // SAFETY: Installs global WH_*_LL hooks on dedicated message-loop thread with RAII unhook.
+        unsafe {
+            let kh = match SetWindowsHookExW(WH_KEYBOARD_LL, Some(kb_proc), None, 0) {
+                Ok(h) => Some(OwnedHook(h)),
+                Err(e) => {
+                    eprintln!("[input/win] SetWindowsHookExW keyboard failed: {e}");
+                    None
+                }
+            };
+            let mh = match SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_proc), None, 0) {
+                Ok(h) => Some(OwnedHook(h)),
+                Err(e) => {
+                    eprintln!("[input/win] SetWindowsHookExW mouse failed: {e}");
+                    None
+                }
+            };
+            if kh.is_none() && mh.is_none() {
+                std::thread::sleep(std::time::Duration::from_secs(2));
+                continue;
             }
-        };
-        let mh = match SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_proc), None, 0) {
-            Ok(h) => Some(OwnedHook(h)),
-            Err(e) => {
-                eprintln!("[input/win] SetWindowsHookExW mouse failed: {e}");
-                None
+            let (_kh, _mh) = (kh, mh);
+            let mut msg = MSG::default();
+            while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+                let _ = TranslateMessage(&msg);
+                DispatchMessageW(&msg);
             }
-        };
-        let (_kh, _mh) = (kh, mh);
-        let mut msg = MSG::default();
-        while GetMessageW(&mut msg, None, 0, 0).as_bool() {
-            let _ = TranslateMessage(&msg);
-            DispatchMessageW(&msg);
         }
+        std::thread::sleep(std::time::Duration::from_secs(1));
     }
 }
 
@@ -63,6 +71,11 @@ pub fn get_cursor_pos() -> Option<(i32, i32)> {
     let mut pt = POINT::default();
     // SAFETY: Valid stack `POINT` passed to `GetCursorPos`.
     unsafe { GetCursorPos(&mut pt).ok().map(|()| (pt.x, pt.y)) }
+}
+
+pub fn is_key_down(vk: u32) -> bool {
+    // SAFETY: `GetAsyncKeyState` takes a virtual-key code and has no pointer arguments.
+    unsafe { (GetAsyncKeyState(vk as i32) as u16 & 0x8000) != 0 }
 }
 
 unsafe extern "system" fn kb_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
@@ -81,7 +94,10 @@ unsafe extern "system" fn kb_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> 
                         });
                     }
                     WM_KEYUP | WM_SYSKEYUP => {
-                        let _ = tx.send(WinInputEvent::KeyUp { vk: kb.vkCode });
+                        let _ = tx.send(WinInputEvent::KeyUp {
+                            vk: kb.vkCode,
+                            injected,
+                        });
                     }
                     _ => {}
                 }

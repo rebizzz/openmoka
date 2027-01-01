@@ -1,4 +1,3 @@
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
@@ -7,41 +6,118 @@ use crate::ipc::events::{CatCommand, WalkCommand, WalkPoint, emit_cat, emit_walk
 use crate::platform;
 use crate::state::AppState;
 
-static SWATTING: AtomicBool = AtomicBool::new(false);
-static SWAT_SIGNAL: OnceLock<(Mutex<bool>, Condvar)> = OnceLock::new();
+const MIN_WALK_DONE_AGE: Duration = Duration::from_millis(600);
+const SWAT_DEADLINE: Duration = Duration::from_millis(4500);
 
-fn swat_signal() -> &'static (Mutex<bool>, Condvar) {
-    SWAT_SIGNAL.get_or_init(|| (Mutex::new(false), Condvar::new()))
+#[derive(Default)]
+struct SwatState {
+    active: bool,
+    done: bool,
+    generation: u64,
+    started: Option<Instant>,
+}
+
+static SWAT_SIGNAL: OnceLock<(Mutex<SwatState>, Condvar)> = OnceLock::new();
+
+fn swat_signal() -> &'static (Mutex<SwatState>, Condvar) {
+    SWAT_SIGNAL.get_or_init(|| (Mutex::new(SwatState::default()), Condvar::new()))
 }
 
 pub fn is_swatting() -> bool {
-    SWATTING.load(Ordering::Acquire)
+    swat_signal()
+        .0
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .active
 }
 
-pub fn finish_swat() {
-    SWATTING.store(false, Ordering::Release);
+fn finish_swat_generation(generation: u64) {
     let (lock, cvar) = swat_signal();
-    let mut done = lock.lock().unwrap_or_else(|e| e.into_inner());
-    *done = true;
-    cvar.notify_all();
+    let mut state = lock.lock().unwrap_or_else(|e| e.into_inner());
+    if state.generation == generation && state.active {
+        state.active = false;
+        state.done = true;
+        cvar.notify_all();
+    }
 }
 
-struct SwatGuard;
+pub fn finish_swat_from_walk(app: &AppHandle) -> bool {
+    let finished = {
+        let (lock, cvar) = swat_signal();
+        let mut state = lock.lock().unwrap_or_else(|e| e.into_inner());
+        let recent = state
+            .started
+            .map(|started| started.elapsed() < MIN_WALK_DONE_AGE)
+            .unwrap_or(true);
+        if !state.active || recent {
+            false
+        } else {
+            state.active = false;
+            state.done = true;
+            state.generation = state.generation.wrapping_add(1);
+            cvar.notify_all();
+            true
+        }
+    };
+    if finished && let Some(win) = app.get_webview_window("walk") {
+        let _ = win.hide();
+    }
+    finished
+}
+
+pub fn cancel_swat(app: &AppHandle) {
+    let cancelled = {
+        let (lock, cvar) = swat_signal();
+        let mut state = lock.lock().unwrap_or_else(|e| e.into_inner());
+        if state.active {
+            state.active = false;
+            state.done = true;
+            state.generation = state.generation.wrapping_add(1);
+            cvar.notify_all();
+            true
+        } else {
+            false
+        }
+    };
+    if !cancelled {
+        return;
+    }
+    emit_walk(app, WalkCommand::Cancel);
+    emit_cat(
+        app,
+        CatCommand::Swat {
+            stage: "done".into(),
+        },
+    );
+    if let Some(win) = app.get_webview_window("walk") {
+        let _ = win.hide();
+    }
+}
+
+struct SwatGuard {
+    generation: u64,
+}
 
 impl SwatGuard {
     fn try_acquire() -> Option<Self> {
-        if SWATTING.swap(true, Ordering::AcqRel) {
+        let (lock, _) = swat_signal();
+        let mut state = lock.lock().unwrap_or_else(|e| e.into_inner());
+        if state.active {
             return None;
         }
-        let (lock, _) = swat_signal();
-        *lock.lock().unwrap_or_else(|e| e.into_inner()) = false;
-        Some(Self)
+        state.active = true;
+        state.done = false;
+        state.generation = state.generation.wrapping_add(1);
+        state.started = Some(Instant::now());
+        Some(Self {
+            generation: state.generation,
+        })
     }
 }
 
 impl Drop for SwatGuard {
     fn drop(&mut self) {
-        finish_swat();
+        finish_swat_generation(self.generation);
     }
 }
 
@@ -63,7 +139,7 @@ fn coat_vars(coat: &str) -> &'static str {
     }
 }
 
-pub fn trigger_swat(app: &AppHandle, state: &Arc<Mutex<AppState>>, coat: &str) {
+pub fn trigger_swat(app: &AppHandle, state: &Arc<Mutex<AppState>>, coat: &str, fast: bool) {
     let Some(swat_guard) = SwatGuard::try_acquire() else {
         return;
     };
@@ -76,112 +152,83 @@ pub fn trigger_swat(app: &AppHandle, state: &Arc<Mutex<AppState>>, coat: &str) {
         .name("openmoka-swat".into())
         .spawn(move || {
             let _swat_guard = swat_guard;
-            if let Some(walk_win) = app_c.get_webview_window("walk") {
-                #[cfg(not(target_os = "linux"))]
-                {
-                    let mon_opt = app_c
-                        .get_webview_window("cat")
-                        .and_then(|c| c.current_monitor().ok().flatten())
-                        .or_else(|| walk_win.current_monitor().ok().flatten())
-                        .or_else(|| walk_win.primary_monitor().ok().flatten());
-                    if let Some(mon) = mon_opt {
-                        let sf = mon.scale_factor().max(0.1);
-                        let _ = walk_win.set_position(tauri::LogicalPosition::new(
-                            mon.position().x as f64 / sf,
-                            mon.position().y as f64 / sf,
-                        ));
-                        let _ = walk_win.set_size(tauri::LogicalSize::new(
-                            mon.size().width as f64 / sf,
-                            mon.size().height as f64 / sf,
-                        ));
+            let cat_win = app_c.get_webview_window("cat");
+            let walk_win = app_c.get_webview_window("walk");
+            let (ox, oy, ow, oh) = match (&walk_win, &cat_win) {
+                (Some(walk), Some(cat)) => platform::prepare_walk_overlay(walk, cat),
+                _ => (0.0, 0.0, 1920.0, 1080.0),
+            };
+            let (wx, wy, ww, wh) = cat_win
+                .as_ref()
+                .map(|cat| platform::cat_screen_rect(cat, &state_c))
+                .unwrap_or((1100, 500, 240, 236));
+
+            let active_rect = match cat_win.as_ref() {
+                Some(cat) => platform::active_window_rect(cat),
+                None => None,
+            };
+            let (raw_tx, raw_ty) = if let Some((bx, by, bw, bh)) = active_rect {
+                (
+                    bx + (bw / 3).clamp(120, 420),
+                    by + (bh / 8).clamp(40, 90),
+                )
+            } else if wx > ox.round() as i32 + (ow / 2.0).round() as i32 {
+                (wx - (ww / 3), oy.round() as i32 + (oh * 0.12) as i32)
+            } else {
+                (wx + ww + (ww / 3), oy.round() as i32 + (oh * 0.12) as i32)
+            };
+            let min_x = ox.round() as i32 + 40;
+            let max_x = (ox + ow).round() as i32 - 40;
+            let min_y = oy.round() as i32 + 32;
+            let max_y = (oy + oh).round() as i32 - 40;
+            let raw_tx = raw_tx.clamp(min_x.min(max_x), max_x);
+            let raw_ty = raw_ty.clamp(min_y.min(max_y), max_y);
+            let target_x = raw_tx;
+            let target_y = raw_ty;
+
+            let from_x = wx + ww / 2;
+            let from_y = wy + wh / 2;
+            let dx = target_x - from_x;
+            let dy = target_y - from_y;
+
+            let kit_val = {
+                let cached = state_c
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .walk_kit
+                    .clone();
+                if let Some(mut v) = cached {
+                    if v.get("vars")
+                        .and_then(|s| s.as_str())
+                        .unwrap_or("")
+                        .is_empty()
+                    {
+                        v["vars"] = serde_json::Value::String(vars.clone());
                     }
-                }
-                let (wx, wy, ww, wh) = if let Some(cat_win) = app_c.get_webview_window("cat") {
-                    platform::cat_screen_rect(&cat_win, &state_c)
+                    v
                 } else {
-                    (1100, 500, 240, 236)
-                };
-
-                let (raw_tx, raw_ty) = {
-                    #[cfg(target_os = "linux")]
-                    {
-                        if let Some((bx, by, bw, _bh)) = platform::linux::active_window_rect() {
-                            (bx + (bw / 3).clamp(120, 420), by + 54)
-                        } else {
-                            ((wx - 360).max(160), 64)
-                        }
-                    }
-                    #[cfg(not(target_os = "linux"))]
-                    {
-                        ((wx - 360).max(160), 64)
-                    }
-                };
-                let (target_x, target_y) = {
-                    #[cfg(target_os = "linux")]
-                    {
-                        if let Some(mon) = app_c
-                            .get_webview_window("cat")
-                            .and_then(|c| platform::linux::monitor_logical_rect(&c))
-                        {
-                            let min_x = mon.x.round() as i32 + 40;
-                            let max_x = (mon.x + mon.w).round() as i32 - 40;
-                            let min_y = mon.y.round() as i32 + 32;
-                            let max_y = (mon.y + mon.h).round() as i32 - 40;
-                            (
-                                raw_tx.clamp(min_x.min(max_x), max_x),
-                                raw_ty.clamp(min_y.min(max_y), max_y),
-                            )
-                        } else {
-                            (raw_tx, raw_ty)
-                        }
-                    }
-                    #[cfg(not(target_os = "linux"))]
-                    {
-                        (raw_tx, raw_ty)
-                    }
-                };
-                let from_x = wx + ww / 2;
-                let from_y = wy + wh / 2;
-                let dx = target_x - from_x;
-                let dy = target_y - from_y;
-
-                let kit_val = {
-                    let cached = state_c
-                        .lock()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .walk_kit
-                        .clone();
-                    if let Some(mut v) = cached {
-                        if v.get("vars")
-                            .and_then(|s| s.as_str())
-                            .unwrap_or("")
-                            .is_empty()
-                        {
-                            v["vars"] = serde_json::Value::String(vars.clone());
-                        }
-                        v
-                    } else {
-                        serde_json::json!({
-                            "vars": vars,
-                            "coat": coat,
-                            "rect": { "x": 18.0, "y": 14.0, "w": (ww as f64) * 0.85, "h": (ww as f64) * 0.85 * 312.0 / 316.0 },
-                            "paws": { "L": { "x": 134, "y": 265 }, "R": { "x": 184, "y": 265 } }
-                        })
-                    }
-                };
-                emit_cat(
-                    &app_c,
-                    CatCommand::SwatAim {
-                        dx: dx as f64,
-                        dy: dy as f64,
-                    },
-                );
-                emit_cat(
-                    &app_c,
-                    CatCommand::Swat {
-                        stage: "warn".into(),
-                    },
-                );
+                    serde_json::json!({
+                        "vars": vars,
+                        "coat": coat,
+                        "rect": { "x": 18.0, "y": 14.0, "w": (ww as f64) * 0.85, "h": (ww as f64) * 0.85 * 312.0 / 316.0 },
+                        "paws": { "L": { "x": 134, "y": 265 }, "R": { "x": 184, "y": 265 } }
+                    })
+                }
+            };
+            emit_cat(
+                &app_c,
+                CatCommand::SwatAim {
+                    dx: dx as f64,
+                    dy: dy as f64,
+                },
+            );
+            emit_cat(
+                &app_c,
+                CatCommand::Swat {
+                    stage: "warn".into(),
+                },
+            );
+            if let Some(walk_win) = walk_win {
                 platform::show_walk_overlay(&walk_win);
                 #[cfg(not(target_os = "linux"))]
                 let _ = walk_win.set_ignore_cursor_events(true);
@@ -191,45 +238,55 @@ pub fn trigger_swat(app: &AppHandle, state: &Arc<Mutex<AppState>>, coat: &str) {
                     &app_c,
                     WalkCommand::Go {
                         from: WalkPoint {
-                            x: from_x as f64,
-                            y: from_y as f64,
+                            x: from_x as f64 - ox,
+                            y: from_y as f64 - oy,
                         },
                         target: WalkPoint {
-                            x: target_x as f64,
-                            y: target_y as f64,
+                            x: target_x as f64 - ox,
+                            y: target_y as f64 - oy,
                         },
                         kit: kit_val,
                         gentle: false,
+                        fast,
                         win: WalkPoint {
-                            x: wx as f64,
-                            y: wy as f64,
+                            x: wx as f64 - ox,
+                            y: wy as f64 - oy,
                         },
                     },
                 );
             }
 
             let (lock, cvar) = swat_signal();
-            let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-            let deadline = Instant::now() + Duration::from_millis(4500);
-            while !*guard {
-                let rem = deadline.saturating_duration_since(Instant::now());
-                if rem.is_zero() {
-                    emit_walk(&app_c, WalkCommand::Cancel);
-                    if let Some(w) = app_c.get_webview_window("walk") {
-                        let _ = w.hide();
+            let mut timed_out = false;
+            {
+                let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+                let deadline = Instant::now() + SWAT_DEADLINE;
+                while !guard.done {
+                    let rem = deadline.saturating_duration_since(Instant::now());
+                    if rem.is_zero() {
+                        timed_out = true;
+                        break;
                     }
-                    break;
+                    let (next, timeout_res) = cvar
+                        .wait_timeout(guard, rem)
+                        .unwrap_or_else(|e| e.into_inner());
+                    guard = next;
+                    if timeout_res.timed_out() && !guard.done {
+                        timed_out = true;
+                        break;
+                    }
                 }
-                let (next_g, timeout_res) = cvar
-                    .wait_timeout(guard, rem)
-                    .unwrap_or_else(|e| e.into_inner());
-                guard = next_g;
-                if timeout_res.timed_out() && !*guard {
-                    emit_walk(&app_c, WalkCommand::Cancel);
-                    if let Some(w) = app_c.get_webview_window("walk") {
-                        let _ = w.hide();
-                    }
-                    break;
+            }
+            if timed_out {
+                emit_walk(&app_c, WalkCommand::Cancel);
+                emit_cat(
+                    &app_c,
+                    CatCommand::Swat {
+                        stage: "done".into(),
+                    },
+                );
+                if let Some(w) = app_c.get_webview_window("walk") {
+                    let _ = w.hide();
                 }
             }
         })

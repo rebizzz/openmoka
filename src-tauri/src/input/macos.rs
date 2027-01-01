@@ -161,7 +161,9 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
         .name("openmoka-mac-tap".into())
         .spawn(move || {
             loop {
-                if !crate::platform::macos::is_accessibility_trusted() {
+                if !crate::platform::macos::is_accessibility_trusted()
+                    || !crate::platform::macos::is_input_monitoring_trusted()
+                {
                     std::thread::sleep(std::time::Duration::from_secs(3));
                     continue;
                 }
@@ -175,6 +177,7 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                 ];
                 let app_cb = app_tap.clone();
                 let state_cb = state_tap.clone();
+                let modifiers_down = std::cell::RefCell::new(std::collections::HashSet::new());
                 let tap_res = CGEventTap::new(
                     CGEventTapLocation::HID,
                     CGEventTapPlacement::HeadInsertEventTap,
@@ -192,9 +195,11 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                                 let flags = ev.get_flags();
                                 let ctrl = flags.contains(CGEventFlags::CGEventFlagControl);
                                 let alt = flags.contains(CGEventFlags::CGEventFlagAlternate);
-                                if !repeat && ctrl && alt {
+                                if ctrl && alt {
                                     if let Some(ch) = mac_shortcut_char(kc) {
-                                        trigger_shortcut(&app_cb, &state_cb, ch);
+                                        if !repeat {
+                                            trigger_shortcut(&app_cb, &state_cb, ch);
+                                        }
                                         return None;
                                     }
                                 }
@@ -206,7 +211,24 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                                 let kc = ev
                                     .get_integer_value_field(EventField::KEYBOARD_EVENT_KEYCODE)
                                     as u16;
-                                if let Some(code) = mac_keycode_to_js(kc) {
+                                let flags = ev.get_flags();
+                                let down = match kc {
+                                    0x3B | 0x3E => flags.contains(CGEventFlags::CGEventFlagControl),
+                                    0x38 | 0x3C => flags.contains(CGEventFlags::CGEventFlagShift),
+                                    0x3A | 0x3D => {
+                                        flags.contains(CGEventFlags::CGEventFlagAlternate)
+                                    }
+                                    0x37 | 0x36 => flags.contains(CGEventFlags::CGEventFlagCommand),
+                                    0x39 => flags.contains(CGEventFlags::CGEventFlagAlphaShift),
+                                    _ => false,
+                                };
+                                let newly_down = if down {
+                                    modifiers_down.borrow_mut().insert(kc)
+                                } else {
+                                    modifiers_down.borrow_mut().remove(&kc);
+                                    false
+                                };
+                                if newly_down && let Some(code) = mac_keycode_to_js(kc) {
                                     emit_key(code);
                                 }
                             }
@@ -214,9 +236,19 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                             CGEventType::RightMouseDown => emit_click(2),
                             CGEventType::OtherMouseDown => emit_click(1),
                             CGEventType::ScrollWheel => {
-                                let delta = ev.get_integer_value_field(
+                                let mut delta = ev.get_integer_value_field(
                                     EventField::SCROLL_WHEEL_EVENT_DELTA_AXIS_1,
                                 );
+                                if delta == 0 {
+                                    delta = ev.get_integer_value_field(
+                                        EventField::SCROLL_WHEEL_EVENT_POINT_DELTA_AXIS_1,
+                                    );
+                                }
+                                if delta == 0 {
+                                    delta = ev.get_integer_value_field(
+                                        EventField::SCROLL_WHEEL_EVENT_FIXED_POINT_DELTA_AXIS_1,
+                                    );
+                                }
                                 if delta != 0 {
                                     emit_scroll(if delta > 0 { -1 } else { 1 });
                                 }
@@ -254,6 +286,11 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
         .spawn(move || {
             let mut last_x = f64::NAN;
             let mut last_y = f64::NAN;
+            let mut cached_mons: Vec<MacMonitorBounds> = Vec::new();
+            let mut cached_cat_rect: Option<(i32, i32, i32, i32)> = None;
+            let mut last_geometry_refresh = std::time::Instant::now()
+                .checked_sub(std::time::Duration::from_secs(10))
+                .unwrap_or_else(std::time::Instant::now);
             loop {
                 std::thread::sleep(std::time::Duration::from_millis(33));
                 let show = {
@@ -261,6 +298,8 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                     s.desktop.show_cat && !s.cat_hidden_by_fullscreen
                 };
                 if !show {
+                    last_x = f64::NAN;
+                    last_y = f64::NAN;
                     continue;
                 }
                 let Ok(source) = CGEventSource::new(CGEventSourceStateID::HIDSystemState) else {
@@ -270,13 +309,13 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                     continue;
                 };
                 let pt = ev.location();
-                if (pt.x - last_x).abs() < 0.5 && (pt.y - last_y).abs() < 0.5 {
+                let Some(cat_win) = app.get_webview_window("cat") else {
                     continue;
-                }
-                last_x = pt.x;
-                last_y = pt.y;
-                if let Some(cat_win) = app.get_webview_window("cat") {
-                    let mons: Vec<MacMonitorBounds> = cat_win
+                };
+                let mut geometry_changed = false;
+                if last_geometry_refresh.elapsed() >= std::time::Duration::from_millis(300) {
+                    last_geometry_refresh = std::time::Instant::now();
+                    cached_mons = cat_win
                         .available_monitors()
                         .unwrap_or_default()
                         .into_iter()
@@ -290,8 +329,18 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                             }
                         })
                         .collect();
-                    let cat_rect = crate::platform::macos::cat_screen_rect(&cat_win);
-                    let (lx, ly, inside, nx, ny) = mac_cursor_to_look(pt.x, pt.y, &mons, cat_rect);
+                    let rect = crate::platform::macos::cat_screen_rect(&cat_win);
+                    geometry_changed = cached_cat_rect != Some(rect);
+                    cached_cat_rect = Some(rect);
+                }
+                if !geometry_changed && (pt.x - last_x).abs() < 0.5 && (pt.y - last_y).abs() < 0.5 {
+                    continue;
+                }
+                last_x = pt.x;
+                last_y = pt.y;
+                if let Some(rect) = cached_cat_rect {
+                    let (lx, ly, inside, nx, ny) =
+                        mac_cursor_to_look(pt.x, pt.y, &cached_mons, rect);
                     emit_look(lx, ly, inside, nx, ny);
                 }
             }

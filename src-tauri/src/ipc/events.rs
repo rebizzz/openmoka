@@ -78,6 +78,8 @@ pub enum WalkCommand {
         target: WalkPoint,
         kit: Value,
         gentle: bool,
+        #[serde(default)]
+        fast: bool,
         win: WalkPoint,
     },
     Cancel,

@@ -44,6 +44,7 @@ struct LayerShellFns {
     set_exclusive_zone: unsafe extern "C" fn(*mut c_void, i32),
     set_keyboard_mode: unsafe extern "C" fn(*mut c_void, i32),
     set_namespace: unsafe extern "C" fn(*mut c_void, *const i8),
+    set_monitor: Option<unsafe extern "C" fn(*mut c_void, *mut c_void)>,
 }
 
 thread_local! {
@@ -88,6 +89,10 @@ fn load_layer_shell() -> Option<LayerShellFns> {
         let set_exclusive_zone = *lib.get(b"gtk_layer_set_exclusive_zone\0").ok()?;
         let set_keyboard_mode = *lib.get(b"gtk_layer_set_keyboard_mode\0").ok()?;
         let set_namespace = *lib.get(b"gtk_layer_set_namespace\0").ok()?;
+        let set_monitor = lib
+            .get::<unsafe extern "C" fn(*mut c_void, *mut c_void)>(b"gtk_layer_set_monitor\0")
+            .ok()
+            .map(|sym| *sym);
         Some(LayerShellFns {
             _lib: lib,
             init_for_window,
@@ -97,6 +102,7 @@ fn load_layer_shell() -> Option<LayerShellFns> {
             set_exclusive_zone,
             set_keyboard_mode,
             set_namespace,
+            set_monitor,
         })
     }
 }
@@ -191,6 +197,20 @@ pub fn set_margins(gw: &gtk::ApplicationWindow, mr: i32, mb: i32) {
         unsafe {
             (ls.set_margin)(ptr, Edge::Right as i32, mr);
             (ls.set_margin)(ptr, Edge::Bottom as i32, mb);
+        }
+    });
+}
+
+#[allow(unsafe_code)]
+pub fn set_monitor(gw: &gtk::ApplicationWindow, monitor: &gdk::Monitor) {
+    let _ = with_layer_shell(|ls| {
+        if let Some(set_monitor) = ls.set_monitor {
+            let ptr = gtk_win_ptr(gw);
+            let mon_ptr: *mut gdk::ffi::GdkMonitor = monitor.to_glib_none().0;
+            // SAFETY: Called on GTK main thread with live window and monitor pointers.
+            unsafe {
+                set_monitor(ptr, mon_ptr as *mut c_void);
+            }
         }
     });
 }

@@ -19,7 +19,7 @@ pub use actions::execute_menu_action;
 pub use config::COATS;
 pub use config::{DEFAULT_GUARD_SITES, DesktopConfig, LiveCatState, cat_window_dims};
 pub use panel_model::MenuAction;
-pub use store::{flush_store_on_exit, is_valid_store_entry};
+pub use store::flush_store_on_exit;
 pub use visibility::{
     apply_cat_size, apply_cat_visibility, open_url, push_panel_render, sync_ambient_to_cat,
 };
@@ -47,6 +47,11 @@ impl AppState {
                 "[store] failed creating config dir {}: {err}",
                 dir.display()
             );
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(&dir, fs::Permissions::from_mode(0o700));
         }
         Self::load_from_path(dir.join("store.json"))
     }
@@ -129,7 +134,14 @@ impl AppState {
     pub fn set_guard_sites(&mut self, sites: Vec<String>) {
         let cleaned: Vec<String> = sites
             .into_iter()
-            .map(|s| s.trim().to_lowercase())
+            .map(|s| {
+                let mut s = s.trim().to_lowercase();
+                if let Some((_, rest)) = s.split_once("://") {
+                    s = rest.to_string();
+                }
+                let host = s.split(['/', '?', '#']).next().unwrap_or("").to_string();
+                host.strip_prefix("www.").unwrap_or(&host).to_string()
+            })
             .filter(|s| !s.is_empty())
             .collect();
         self.desktop.guard_sites = if cleaned.is_empty() {

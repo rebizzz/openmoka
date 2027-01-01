@@ -114,8 +114,16 @@ pub fn update_tray_title(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
         eprintln!("[tray] failed updating toggle label: {err}");
     }
     if let Some(tray) = app.tray_by_id("main") {
-        if let Err(err) = tray.set_tooltip(Some(&tip)) {
-            eprintln!("[tray] failed updating tooltip: {err}");
+        #[cfg(not(target_os = "linux"))]
+        {
+            let _ = &tray;
+            if let Err(err) = tray.set_tooltip(Some(&tip)) {
+                eprintln!("[tray] failed updating tooltip: {err}");
+            }
+        }
+        #[cfg(target_os = "linux")]
+        {
+            let _ = (&tray, &tip);
         }
         #[cfg(target_os = "macos")]
         {

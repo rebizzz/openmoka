@@ -24,6 +24,7 @@ pub enum AudioCmd {
 
 pub fn spawn_audio_thread() -> Sender<AudioCmd> {
     let (tx, rx) = mpsc::channel::<AudioCmd>();
+    let (probe_tx, probe_rx) = mpsc::sync_channel::<bool>(1);
 
     std::thread::spawn(move || {
         let packs = cache::load_embedded_packs();
@@ -31,11 +32,13 @@ pub fn spawn_audio_thread() -> Sender<AudioCmd> {
             match OutputStream::try_default() {
                 Ok(pair) => {
                     AUDIO_AVAILABLE.store(true, Ordering::Release);
+                    let _ = probe_tx.send(true);
                     Some(pair)
                 }
                 Err(err) => {
                     AUDIO_AVAILABLE.store(false, Ordering::Release);
                     eprintln!("[audio] no default audio output device available: {err}");
+                    let _ = probe_tx.send(false);
                     None
                 }
             };
@@ -92,5 +95,6 @@ pub fn spawn_audio_thread() -> Sender<AudioCmd> {
         }
     });
 
+    let _ = probe_rx.recv_timeout(Duration::from_millis(500));
     tx
 }

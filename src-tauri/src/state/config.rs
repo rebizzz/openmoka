@@ -1,6 +1,12 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+pub const THEMES: &[(&str, &str)] = &[
+    ("midnight", "Midnight"),
+    ("paper", "Paper"),
+    ("ocean", "Ocean"),
+];
+
 pub const COATS: &[(&str, &str)] = &[
     ("black", "Black"),
     ("tuxedo", "Tuxedo"),
@@ -114,12 +120,18 @@ pub const DEFAULT_GUARD_SITES: &[&str] = &[
     "twitch.tv",
 ];
 
+fn default_live_total() -> u32 {
+    25 * 60
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LiveCatState {
     pub time: String,
     pub mode: String,
     pub running: bool,
     pub fresh: bool,
+    #[serde(default = "default_live_total")]
+    pub total: u32,
 }
 
 impl Default for LiveCatState {
@@ -129,11 +141,13 @@ impl Default for LiveCatState {
             mode: "focus".into(),
             running: false,
             fresh: true,
+            total: default_live_total(),
         }
     }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct DesktopConfig {
     pub show_cat: bool,
     pub hide_fullscreen: bool,

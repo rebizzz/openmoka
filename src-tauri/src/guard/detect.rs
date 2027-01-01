@@ -179,12 +179,26 @@ pub(crate) fn x11_window_rect() -> Option<(i32, i32, i32, i32)> {
 }
 
 #[cfg(target_os = "linux")]
+pub(crate) fn x11_active_window_info() -> Option<(String, String)> {
+    x11_query::active_window_info()
+}
+
+#[cfg(target_os = "linux")]
 pub(crate) fn x11_is_fullscreen() -> bool {
     x11_query::is_active_window_fullscreen()
 }
 
 #[cfg(target_os = "linux")]
 fn sway_focused_info(node: &serde_json::Value) -> Option<(String, String)> {
+    for key in ["nodes", "floating_nodes"] {
+        if let Some(arr) = node.get(key).and_then(|v| v.as_array()) {
+            for child in arr {
+                if let Some(res) = sway_focused_info(child) {
+                    return Some(res);
+                }
+            }
+        }
+    }
     if node
         .get("focused")
         .and_then(|v| v.as_bool())
@@ -206,15 +220,6 @@ fn sway_focused_info(node: &serde_json::Value) -> Option<(String, String)> {
             .unwrap_or("")
             .to_string();
         return Some((app, name));
-    }
-    for key in ["nodes", "floating_nodes"] {
-        if let Some(arr) = node.get(key).and_then(|v| v.as_array()) {
-            for child in arr {
-                if let Some(res) = sway_focused_info(child) {
-                    return Some(res);
-                }
-            }
-        }
     }
     None
 }
@@ -293,7 +298,15 @@ pub fn active_browser_title() -> Option<(String, String)> {
         ) && out.status.success()
         {
             let title = String::from_utf8_lossy(&out.stdout).trim().to_lowercase();
-            return Some((title.clone(), title));
+            let cls = run_cmd_timeout(
+                "xdotool",
+                &["getactivewindow", "getwindowclassname"],
+                CMD_TIMEOUT,
+            )
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_lowercase())
+            .unwrap_or_default();
+            return Some((cls, title));
         }
         None
     }
@@ -305,18 +318,26 @@ pub fn active_browser_title() -> Option<(String, String)> {
 
     #[cfg(target_os = "macos")]
     {
+        if let Some((app, title)) = crate::platform::macos::active_window_info()
+            && !title.is_empty()
+        {
+            return Some((app, title));
+        }
         if let Some(out) = crate::util::process::run_cmd_timeout(
             "osascript",
             &[
                 "-e",
                 "tell application \"System Events\" to get {name, title of front window} of first application process whose frontmost is true",
             ],
-            std::time::Duration::from_millis(350),
-        ) {
-            if out.status.success() {
-                let s = String::from_utf8_lossy(&out.stdout).trim().to_lowercase();
-                return Some((s.clone(), s));
+            std::time::Duration::from_millis(1200),
+        ) && out.status.success()
+        {
+            let s = String::from_utf8_lossy(&out.stdout).trim();
+            if let Some((app, title)) = s.split_once(',') {
+                return Some((app.trim().to_lowercase(), title.trim().to_lowercase()));
             }
+            let t = s.to_lowercase();
+            return Some((String::new(), t));
         }
         None
     }
