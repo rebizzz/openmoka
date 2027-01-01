@@ -35,15 +35,15 @@ Everything runs locally with no accounts, no telemetry, and no paid features loc
   <tr>
     <td align="center">
       <img src="docs/assets/panel-timer.png" alt="Timer dashboard and desktop cat" width="100%" /><br />
-      <sub><b>Timer &amp; Desktop Cat</b> — desk clock, tasks, to-dos, and presets</sub>
+      <sub><b>Timer &amp; Desktop Cat</b> - desk clock, tasks, to-dos, and presets</sub>
     </td>
     <td align="center">
       <img src="docs/assets/panel-cat.png" alt="Wardrobe and desk customization" width="100%" /><br />
-      <sub><b>Wardrobe &amp; Desk</b> — 10 coats, 24 accessories, 24 desk themes</sub>
+      <sub><b>Wardrobe &amp; Desk</b> - 10 coats, 24 accessories, 24 desk themes</sub>
     </td>
     <td align="center">
       <img src="docs/assets/panel-sounds.png" alt="Sounds and ambient mixer" width="100%" /><br />
-      <sub><b>Sounds &amp; Mixer</b> — keystroke packs and 10 ambient channels</sub>
+      <sub><b>Sounds &amp; Mixer</b> - keystroke packs and 10 ambient channels</sub>
     </td>
   </tr>
 </table>
@@ -164,14 +164,14 @@ nix-shell --run '
 
 ## Documentation & Policies
 
-- [`AGENTS.md`](AGENTS.md) — Repo layout, IPC contracts, and checks for contributors and agents
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Window topology, Wayland protocols, and backend modules
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) — Local dev workflow and PR expectations
-- [`SECURITY.md`](SECURITY.md) — Permission model and threat boundaries
-- [`NOTICE`](NOTICE) — Licensing and third-party asset attribution
-- [`CHANGELOG.md`](CHANGELOG.md) — Release history
+- [`AGENTS.md`](AGENTS.md) - Repo layout, IPC contracts, and checks for contributors and agents
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) - Window topology, Wayland protocols, and backend modules
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) - Local dev workflow and PR expectations
+- [`SECURITY.md`](SECURITY.md) - Permission model and threat boundaries
+- [`NOTICE`](NOTICE) - Licensing and third-party asset attribution
+- [`CHANGELOG.md`](CHANGELOG.md) - Release history
 
 ## License
 
-- Source code: **GNU Affero General Public License v3.0 (`AGPL-3.0-only`)** — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)
-- Keyboard & ambient sound packs in [`public/sounds/`](public/sounds/): **CC0 1.0 Public Domain** — see [`public/sounds/LICENSE.txt`](public/sounds/LICENSE.txt)
+- Source code: **GNU Affero General Public License v3.0 (`AGPL-3.0-only`)** - see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)
+- Keyboard & ambient sound packs in [`public/sounds/`](public/sounds/): **CC0 1.0 Public Domain** - see [`public/sounds/LICENSE.txt`](public/sounds/LICENSE.txt)

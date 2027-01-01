@@ -1,6 +1,6 @@
 # OpenMoka 1.7.0
 
-OpenMoka is a free, local-only desktop focus cat under **AGPL-3.0-only** — a small companion built with Tauri v2, Rust, TypeScript and Bun.
+OpenMoka is a free, local-only desktop focus cat under **AGPL-3.0-only** - a small companion built with Tauri v2, Rust, TypeScript and Bun.
 
 ## Highlights
 
