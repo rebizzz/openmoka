@@ -3,6 +3,7 @@
 //! Isolated Win32 FFI bindings for Windows placement, registry autostart, URL launch,
 //! foreground window inspection, fullscreen checks, and non-activating overlays.
 
+use std::ffi::c_void;
 use windows::Win32::Foundation::{CloseHandle, ERROR_FILE_NOT_FOUND, HWND, NO_ERROR, RECT};
 use windows::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
@@ -250,8 +251,9 @@ pub fn foreground_fullscreen_sample() -> Option<ForegroundSample> {
 
 /// Makes a transparent overlay click-through and non-activating so showing it never steals
 /// foreground focus from the user's browser or app.
-pub fn make_nonactivating_overlay(hwnd: HWND) {
-    // SAFETY: `hwnd` is a live top-level window owned by this process.
+pub fn make_nonactivating_overlay(raw: *mut c_void) {
+    let hwnd = HWND(raw);
+    // SAFETY: `raw` is a live top-level window owned by this process.
     unsafe {
         let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
         let next = ex | WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0;
@@ -259,8 +261,9 @@ pub fn make_nonactivating_overlay(hwnd: HWND) {
     }
 }
 
-pub fn show_without_activating(hwnd: HWND) {
-    // SAFETY: `hwnd` is a live top-level window owned by this process.
+pub fn show_without_activating(raw: *mut c_void) {
+    let hwnd = HWND(raw);
+    // SAFETY: `raw` is a live top-level window owned by this process.
     unsafe {
         let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
         let _ = SetWindowPos(
@@ -278,8 +281,9 @@ pub fn show_without_activating(hwnd: HWND) {
     }
 }
 
-pub fn expand_overlay_to_monitor(hwnd: HWND) -> Result<(), String> {
-    // SAFETY: `hwnd` is a live top-level window; monitor info comes from the same window.
+pub fn expand_overlay_to_monitor(raw: *mut c_void) -> Result<(), String> {
+    let hwnd = HWND(raw);
+    // SAFETY: `raw` is a live top-level window; monitor info comes from the same window.
     unsafe {
         let mut rect = RECT::default();
         GetWindowRect(hwnd, &mut rect).map_err(|e| format!("GetWindowRect failed: {e}"))?;
@@ -308,8 +312,9 @@ pub fn expand_overlay_to_monitor(hwnd: HWND) -> Result<(), String> {
     }
 }
 
-pub fn restore_window_rect(hwnd: HWND, x: i32, y: i32, w: i32, h: i32) {
-    // SAFETY: `hwnd` is a live top-level window owned by this process.
+pub fn restore_window_rect(raw: *mut c_void, x: i32, y: i32, w: i32, h: i32) {
+    let hwnd = HWND(raw);
+    // SAFETY: `raw` is a live top-level window owned by this process.
     unsafe {
         let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), x, y, w, h, SWP_NOACTIVATE);
     }

@@ -1,4 +1,4 @@
-use rodio::{Decoder, OutputStreamHandle};
+use rodio::{Decoder, MixerDeviceSink, Player};
 use std::collections::HashMap;
 use std::fs;
 use std::io::{Cursor, Read};
@@ -145,19 +145,19 @@ pub fn select_pack_sample(
 }
 
 pub fn play_payload(
-    handle: &OutputStreamHandle,
+    handle: &MixerDeviceSink,
     payload: AudioPayload,
     preset: &str,
     rng: u32,
 ) -> Result<(), String> {
     let source =
         Decoder::new(Cursor::new(payload)).map_err(|e| format!("decode `{preset}` failed: {e}"))?;
-    let sink = rodio::Sink::try_new(handle).map_err(|e| format!("sink init failed: {e}"))?;
+    let player = Player::connect_new(handle.mixer());
     let jitter = 0.96 + ((rng >> 16) as f32 / 65535.0) * 0.08;
-    sink.set_speed(jitter);
-    sink.set_volume(0.65);
-    sink.append(source);
-    sink.detach();
+    player.set_speed(jitter);
+    player.set_volume(0.65);
+    player.append(source);
+    player.detach();
     Ok(())
 }
 

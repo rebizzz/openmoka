@@ -36,6 +36,7 @@ pub struct AppState {
     pub accessibility_ok: bool,
     pub pending_panel_focus: Option<String>,
     pub walk_kit: Option<Value>,
+    pub last_ambient: Option<(String, bool)>,
     pub config_path: PathBuf,
 }
 
@@ -70,6 +71,7 @@ impl AppState {
             walk_kit: None,
             accessibility_ok: stats::check_input_access(),
             pending_panel_focus: None,
+            last_ambient: None,
             config_path,
         };
         s.sync_desktop_to_store();

@@ -189,6 +189,36 @@ pub(crate) fn x11_is_fullscreen() -> bool {
 }
 
 #[cfg(target_os = "linux")]
+fn wayland_session_active() -> bool {
+    std::env::var("WAYLAND_DISPLAY")
+        .map(|v| !v.is_empty())
+        .unwrap_or(false)
+}
+
+#[cfg(target_os = "linux")]
+fn native_wayland_window_backend() -> bool {
+    std::env::var("HYPRLAND_INSTANCE_SIGNATURE").is_ok()
+        || std::env::var("SWAYSOCK").is_ok()
+        || std::env::var("NIRI_SOCKET").is_ok()
+        || std::env::var("KDE_FULL_SESSION").is_ok()
+        || std::env::var("XDG_CURRENT_DESKTOP")
+            .map(|v| v.to_ascii_lowercase().contains("kde"))
+            .unwrap_or(false)
+        || crate::platform::linux::wayland_drag::toplevel_support()
+            != crate::platform::linux::wayland_drag::ToplevelSupport::Unsupported
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn allow_x11_window_fallback(wayland: bool, native_backend: bool) -> bool {
+    !wayland || !native_backend
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn should_use_x11_window_fallback() -> bool {
+    allow_x11_window_fallback(wayland_session_active(), native_wayland_window_backend())
+}
+
+#[cfg(target_os = "linux")]
 fn sway_focused_info(node: &serde_json::Value) -> Option<(String, String)> {
     for key in ["nodes", "floating_nodes"] {
         if let Some(arr) = node.get(key).and_then(|v| v.as_array()) {
@@ -288,25 +318,27 @@ pub fn active_browser_title() -> Option<(String, String)> {
             .unwrap_or_default();
             return Some((cls, title));
         }
-        if let Some((cls, title)) = x11_query::active_window_info() {
-            return Some((cls, title));
-        }
-        if let Some(out) = run_cmd_timeout(
-            "xdotool",
-            &["getactivewindow", "getwindowname"],
-            CMD_TIMEOUT,
-        ) && out.status.success()
-        {
-            let title = String::from_utf8_lossy(&out.stdout).trim().to_lowercase();
-            let cls = run_cmd_timeout(
+        if crate::guard::should_use_x11_window_fallback() {
+            if let Some((cls, title)) = x11_query::active_window_info() {
+                return Some((cls, title));
+            }
+            if let Some(out) = run_cmd_timeout(
                 "xdotool",
-                &["getactivewindow", "getwindowclassname"],
+                &["getactivewindow", "getwindowname"],
                 CMD_TIMEOUT,
-            )
-            .filter(|o| o.status.success())
-            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_lowercase())
-            .unwrap_or_default();
-            return Some((cls, title));
+            ) && out.status.success()
+            {
+                let title = String::from_utf8_lossy(&out.stdout).trim().to_lowercase();
+                let cls = run_cmd_timeout(
+                    "xdotool",
+                    &["getactivewindow", "getwindowclassname"],
+                    CMD_TIMEOUT,
+                )
+                .filter(|o| o.status.success())
+                .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_lowercase())
+                .unwrap_or_default();
+                return Some((cls, title));
+            }
         }
         None
     }
@@ -341,5 +373,18 @@ pub fn active_browser_title() -> Option<(String, String)> {
             return Some((String::new(), t));
         }
         None
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::allow_x11_window_fallback;
+
+    #[test]
+    fn x11_window_fallback_is_gated_on_wayland_native_backends() {
+        assert!(allow_x11_window_fallback(false, false));
+        assert!(allow_x11_window_fallback(false, true));
+        assert!(allow_x11_window_fallback(true, false));
+        assert!(!allow_x11_window_fallback(true, true));
     }
 }

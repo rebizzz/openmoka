@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crate::guard::{x11_is_fullscreen, x11_window_rect};
+use crate::guard::{should_use_x11_window_fallback, x11_is_fullscreen, x11_window_rect};
 use crate::util::process::run_cmd_timeout;
 
 const CMD_TIMEOUT: Duration = Duration::from_millis(350);
@@ -32,7 +32,11 @@ pub fn active_window_rect() -> Option<(i32, i32, i32, i32)> {
     if let Some(rect) = kdotool_active_rect() {
         return Some(rect);
     }
-    x11_window_rect()
+    if should_use_x11_window_fallback() {
+        x11_window_rect()
+    } else {
+        None
+    }
 }
 
 fn kdotool_active_rect() -> Option<(i32, i32, i32, i32)> {
@@ -121,7 +125,7 @@ pub fn is_active_window_fullscreen() -> bool {
             });
         }
     }
-    x11_is_fullscreen()
+    should_use_x11_window_fallback() && x11_is_fullscreen()
 }
 
 fn parse_kdotool_geom(text: &str) -> Option<(i32, i32, i32, i32)> {

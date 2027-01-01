@@ -119,6 +119,11 @@ fn x11_try_close_tab() -> Result<(), String> {
 }
 
 #[cfg(target_os = "linux")]
+fn allows_x11_close_backend(wayland: bool, prefer_x11: bool) -> bool {
+    !wayland || prefer_x11
+}
+
+#[cfg(target_os = "linux")]
 fn close_active_tab_with_hint(prefer_x11: bool) -> Result<(), String> {
     let wayland = std::env::var("WAYLAND_DISPLAY")
         .map(|v| !v.is_empty())
@@ -141,10 +146,19 @@ fn close_active_tab_with_hint(prefer_x11: bool) -> Result<(), String> {
     {
         return Ok(());
     }
-    if wayland && !prefer_x11 && wtype() {
-        return Ok(());
+    if wayland && !prefer_x11 {
+        if wtype() {
+            return Ok(());
+        }
+        if ydotool() {
+            return Ok(());
+        }
+        return Err(
+            "No Wayland close-tab backend succeeded (tried hyprctl/wtype/ydotool)".to_string(),
+        );
     }
-    if xdotool() {
+    let allow_x11 = allows_x11_close_backend(wayland, prefer_x11);
+    if allow_x11 && xdotool() {
         return Ok(());
     }
     if wayland && prefer_x11 && wtype() {
@@ -153,9 +167,15 @@ fn close_active_tab_with_hint(prefer_x11: bool) -> Result<(), String> {
     if wayland && ydotool() {
         return Ok(());
     }
-    x11_try_close_tab().map_err(|err| {
-        format!("No close-tab backend succeeded (tried wtype/hyprctl/ydotool/xdotool/XTest): {err}")
-    })
+    if allow_x11 {
+        x11_try_close_tab().map_err(|err| {
+            format!(
+                "No close-tab backend succeeded (tried wtype/hyprctl/ydotool/xdotool/XTest): {err}"
+            )
+        })
+    } else {
+        Err("No close-tab backend succeeded without X11 fallback".to_string())
+    }
 }
 
 #[cfg(not(target_os = "linux"))]
@@ -183,4 +203,16 @@ fn close_active_tab_with_hint(_prefer_x11: bool) -> Result<(), String> {
     result?;
     release?;
     Ok(())
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::allows_x11_close_backend;
+
+    #[test]
+    fn wayland_without_x11_preference_never_uses_x11_close_backends() {
+        assert!(!allows_x11_close_backend(true, false));
+        assert!(allows_x11_close_backend(true, true));
+        assert!(allows_x11_close_backend(false, false));
+    }
 }

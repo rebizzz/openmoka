@@ -14,7 +14,7 @@ use crate::state::{AppState, apply_cat_visibility};
 
 pub use close_tab::close_active_tab_verified;
 #[cfg(target_os = "linux")]
-pub(crate) use detect::{x11_is_fullscreen, x11_window_rect};
+pub(crate) use detect::{should_use_x11_window_fallback, x11_is_fullscreen, x11_window_rect};
 pub use swat::{cancel_swat, finish_swat_from_walk};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

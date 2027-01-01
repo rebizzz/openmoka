@@ -54,10 +54,16 @@ pub fn expand_cat_overlay(win: &WebviewWindow) {
 #[cfg(target_os = "macos")]
 pub fn set_typing_focus(win: &WebviewWindow, on: bool) {
     if on {
-        if let Some(pid) = ffi::frontmost_app_pid() {
-            *PREV_FOREGROUND_PID
+        {
+            let mut prev = PREV_FOREGROUND_PID
                 .lock()
-                .unwrap_or_else(|e| e.into_inner()) = Some(pid);
+                .unwrap_or_else(|e| e.into_inner());
+            if prev.is_none()
+                && let Some(pid) = ffi::frontmost_app_pid()
+                && pid != std::process::id() as i32
+            {
+                *prev = Some(pid);
+            }
         }
         let _ = win.set_focusable(true);
         let _ = win.set_focus();
@@ -83,20 +89,22 @@ pub fn set_typing_focus(win: &WebviewWindow, on: bool) {
 }
 
 #[cfg(target_os = "macos")]
-pub fn prepare_walk_overlay(win: &WebviewWindow) -> (f64, f64, f64, f64) {
-    let mon = win
+pub fn prepare_walk_overlay(walk: &WebviewWindow, cat: &WebviewWindow) -> (f64, f64, f64, f64) {
+    let mon = cat
         .current_monitor()
         .ok()
         .flatten()
-        .or_else(|| win.primary_monitor().ok().flatten());
+        .or_else(|| cat.primary_monitor().ok().flatten())
+        .or_else(|| walk.current_monitor().ok().flatten())
+        .or_else(|| walk.primary_monitor().ok().flatten());
     if let Some(mon) = mon {
         let sf = mon.scale_factor().max(0.1);
         let x = mon.position().x as f64 / sf;
         let y = mon.position().y as f64 / sf;
         let w = mon.size().width as f64 / sf;
         let h = mon.size().height as f64 / sf;
-        let _ = win.set_position(LogicalPosition::new(x, y));
-        let _ = win.set_size(LogicalSize::new(w, h));
+        let _ = walk.set_position(LogicalPosition::new(x, y));
+        let _ = walk.set_size(LogicalSize::new(w, h));
         (x, y, w, h)
     } else {
         (0.0, 0.0, 1920.0, 1080.0)

@@ -1,6 +1,6 @@
 mod cache;
 
-use rodio::{OutputStream, OutputStreamHandle};
+use rodio::{DeviceSinkBuilder, MixerDeviceSink};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::time::{Duration, Instant};
@@ -28,20 +28,28 @@ pub fn spawn_audio_thread() -> Sender<AudioCmd> {
 
     std::thread::spawn(move || {
         let packs = cache::load_embedded_packs();
-        let mut output: Option<(OutputStream, OutputStreamHandle)> =
-            match OutputStream::try_default() {
-                Ok(pair) => {
-                    AUDIO_AVAILABLE.store(true, Ordering::Release);
-                    let _ = probe_tx.send(true);
-                    Some(pair)
-                }
-                Err(err) => {
-                    AUDIO_AVAILABLE.store(false, Ordering::Release);
-                    eprintln!("[audio] no default audio output device available: {err}");
-                    let _ = probe_tx.send(false);
-                    None
-                }
-            };
+        let open_output = || match DeviceSinkBuilder::open_default_sink() {
+            Ok(mut sink) => {
+                sink.log_on_drop(false);
+                Some(sink)
+            }
+            Err(err) => {
+                eprintln!("[audio] no default audio output device available: {err}");
+                None
+            }
+        };
+        let mut output: Option<MixerDeviceSink> = match open_output() {
+            Some(sink) => {
+                AUDIO_AVAILABLE.store(true, Ordering::Release);
+                let _ = probe_tx.send(true);
+                Some(sink)
+            }
+            None => {
+                AUDIO_AVAILABLE.store(false, Ordering::Release);
+                let _ = probe_tx.send(false);
+                None
+            }
+        };
         let mut last_retry = Instant::now();
         let mut rng: u32 = 0x1234_5678;
         let mut cached_custom: Option<cache::CachedCustomAudio> = None;
@@ -54,18 +62,18 @@ pub fn spawn_audio_thread() -> Sender<AudioCmd> {
                     }
                     if output.is_none() && last_retry.elapsed() >= STREAM_RETRY_BACKOFF {
                         last_retry = Instant::now();
-                        match OutputStream::try_default() {
-                            Ok(pair) => {
+                        match open_output() {
+                            Some(sink) => {
                                 AUDIO_AVAILABLE.store(true, Ordering::Release);
-                                output = Some(pair);
+                                output = Some(sink);
                             }
-                            Err(_) => {
+                            None => {
                                 AUDIO_AVAILABLE.store(false, Ordering::Release);
                                 continue;
                             }
                         }
                     }
-                    let Some((_, ref handle)) = output else {
+                    let Some(handle) = output.as_ref() else {
                         continue;
                     };
 
@@ -84,11 +92,6 @@ pub fn spawn_audio_thread() -> Sender<AudioCmd> {
                         && let Err(err) = cache::play_payload(handle, bytes, &preset, rng)
                     {
                         eprintln!("[audio] {err}");
-                        if err.starts_with("sink init") {
-                            AUDIO_AVAILABLE.store(false, Ordering::Release);
-                            output = None;
-                            last_retry = Instant::now();
-                        }
                     }
                 }
             }

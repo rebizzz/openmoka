@@ -108,7 +108,7 @@ pub(super) fn build_timer(b: &mut MenuBuilder, state: &AppState) {
         MenuAction::ToggleSetting("takeover"),
     );
     b.push_action(
-        json!({ "t": "Sounds", "toggle": true, "on": state.setting_bool("sound", true), "en": true }),
+        json!({ "t": "Cat sounds", "toggle": true, "on": state.setting_bool("sound", true), "en": true }),
         MenuAction::ToggleSetting("sound"),
     );
 

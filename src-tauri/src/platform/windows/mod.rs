@@ -29,7 +29,7 @@ pub fn setup_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
 pub fn set_cat_visible(win: &WebviewWindow, visible: bool) {
     if visible {
         if let Ok(hwnd) = win.hwnd() {
-            ffi::show_without_activating(hwnd);
+            ffi::show_without_activating(hwnd.0);
         } else {
             let _ = win.show();
         }
@@ -62,36 +62,84 @@ pub fn set_typing_focus(win: &WebviewWindow, on: bool) {
 }
 
 #[cfg(target_os = "windows")]
-pub fn prepare_walk_overlay(win: &WebviewWindow) -> (f64, f64, f64, f64) {
-    let mon_opt = win
+pub fn prepare_walk_overlay(walk: &WebviewWindow, cat: &WebviewWindow) -> (f64, f64, f64, f64) {
+    let mon_opt = cat
         .current_monitor()
         .ok()
         .flatten()
-        .or_else(|| win.primary_monitor().ok().flatten());
+        .or_else(|| cat.primary_monitor().ok().flatten())
+        .or_else(|| walk.current_monitor().ok().flatten())
+        .or_else(|| walk.primary_monitor().ok().flatten());
     if let Some(mon) = mon_opt {
         let sf = mon.scale_factor().max(0.1);
         let x = mon.position().x as f64 / sf;
         let y = mon.position().y as f64 / sf;
         let w = mon.size().width as f64 / sf;
         let h = mon.size().height as f64 / sf;
-        let _ = win.set_position(LogicalPosition::new(x, y));
-        let _ = win.set_size(LogicalSize::new(w, h));
+        let _ = walk.set_position(LogicalPosition::new(x, y));
+        let _ = walk.set_size(LogicalSize::new(w, h));
         (x, y, w, h)
     } else {
         (0.0, 0.0, 1920.0, 1080.0)
     }
 }
 
+type MonitorRectScale = ((i32, i32, i32, i32), f64);
+
+fn foreground_monitor_scale(
+    mon_rect: (i32, i32, i32, i32),
+    monitors: &[MonitorRectScale],
+    fallback: f64,
+) -> f64 {
+    monitors
+        .iter()
+        .find(|(rect, _)| *rect == mon_rect)
+        .map(|(_, scale)| scale.max(0.1))
+        .unwrap_or_else(|| fallback.max(0.1))
+}
+
 #[cfg(target_os = "windows")]
 pub fn active_window_rect(win: &WebviewWindow) -> Option<(i32, i32, i32, i32)> {
-    let (l, t, r, b) = ffi::foreground_window_rect()?;
-    let sf = win
+    let sample = ffi::foreground_fullscreen_sample();
+    let (l, t, r, b, foreground_mon) = if let Some(sample) = sample {
+        (
+            sample.win_rect.0,
+            sample.win_rect.1,
+            sample.win_rect.2,
+            sample.win_rect.3,
+            Some(sample.mon_rect),
+        )
+    } else {
+        let (l, t, r, b) = ffi::foreground_window_rect()?;
+        (l, t, r, b, None)
+    };
+    let monitors: Vec<MonitorRectScale> = win
+        .available_monitors()
+        .unwrap_or_default()
+        .into_iter()
+        .map(|m| {
+            let sf = m.scale_factor().max(0.1);
+            (
+                (
+                    m.position().x,
+                    m.position().y,
+                    m.position().x + m.size().width as i32,
+                    m.position().y + m.size().height as i32,
+                ),
+                sf,
+            )
+        })
+        .collect();
+    let fallback_sf = win
         .current_monitor()
         .or_else(|_| win.primary_monitor())
         .ok()
         .flatten()
         .map(|m| m.scale_factor().max(0.1))
         .unwrap_or(1.0);
+    let sf = foreground_mon
+        .map(|rect| foreground_monitor_scale(rect, &monitors, fallback_sf))
+        .unwrap_or(fallback_sf);
     Some((
         (l as f64 / sf).round() as i32,
         (t as f64 / sf).round() as i32,
@@ -104,7 +152,7 @@ pub fn active_window_rect(win: &WebviewWindow) -> Option<(i32, i32, i32, i32)> {
 pub fn setup_walk_window(win: &WebviewWindow) {
     let _ = win.set_focusable(false);
     if let Ok(hwnd) = win.hwnd() {
-        ffi::make_nonactivating_overlay(hwnd);
+        ffi::make_nonactivating_overlay(hwnd.0);
     }
 }
 
@@ -120,8 +168,8 @@ pub fn show_walk_overlay(win: &WebviewWindow) {
         .run_on_main_thread(move || {
             let _ = win.set_always_on_top(true);
             if let Ok(hwnd) = win.hwnd() {
-                ffi::make_nonactivating_overlay(hwnd);
-                ffi::show_without_activating(hwnd);
+                ffi::make_nonactivating_overlay(hwnd.0);
+                ffi::show_without_activating(hwnd.0);
             }
             let _ = tx.send(());
         })
@@ -136,7 +184,7 @@ pub fn show_walk_overlay(win: &WebviewWindow) {
 pub fn expand_cat_overlay(win: &WebviewWindow) {
     let _ = win.set_ignore_cursor_events(false);
     if let Ok(hwnd) = win.hwnd()
-        && let Err(err) = ffi::expand_overlay_to_monitor(hwnd)
+        && let Err(err) = ffi::expand_overlay_to_monitor(hwnd.0)
     {
         eprintln!("[platform/win] expand overlay failed: {err}");
         let _ = win.set_fullscreen(true);
@@ -170,7 +218,7 @@ pub fn move_cat_corner(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
                 + (mon.size().width as i32 - pw - (mr as f64 * sf).round() as i32).max(0);
             let y = mon.position().y
                 + (mon.size().height as i32 - ph - (mb as f64 * sf).round() as i32).max(0);
-            ffi::restore_window_rect(hwnd, x, y, pw, ph);
+            ffi::restore_window_rect(hwnd.0, x, y, pw, ph);
         } else {
             let sw = mon.size().width as f64 / sf;
             let sh = mon.size().height as f64 / sf;
@@ -295,7 +343,20 @@ pub fn is_active_window_fullscreen(cat_win: &WebviewWindow) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::is_win_fullscreen_sample;
+    use super::{foreground_monitor_scale, is_win_fullscreen_sample};
+
+    #[test]
+    fn foreground_scale_uses_the_foreground_windows_monitor() {
+        let monitors = [((0, 0, 1920, 1080), 1.0), ((1920, 0, 5760, 2160), 2.0)];
+        assert_eq!(
+            foreground_monitor_scale((1920, 0, 5760, 2160), &monitors, 1.0),
+            2.0
+        );
+        assert_eq!(
+            foreground_monitor_scale((0, 0, 100, 100), &monitors, 1.5),
+            1.5
+        );
+    }
 
     #[test]
     fn fullscreen_predicate_handles_multimonitor_shell_self_and_frames() {

@@ -115,13 +115,11 @@ pub fn prepare_walk_overlay(
     }
     #[cfg(target_os = "windows")]
     {
-        let _ = cat_win;
-        windows::prepare_walk_overlay(walk_win)
+        windows::prepare_walk_overlay(walk_win, cat_win)
     }
     #[cfg(target_os = "macos")]
     {
-        let _ = cat_win;
-        macos::prepare_walk_overlay(walk_win)
+        macos::prepare_walk_overlay(walk_win, cat_win)
     }
 }
 

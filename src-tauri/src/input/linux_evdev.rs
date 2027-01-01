@@ -39,13 +39,28 @@ impl Drop for EvdevDeviceGuard {
     }
 }
 
+fn prune_opened_paths(
+    opened: &mut HashSet<String>,
+    present_paths: &HashSet<String>,
+    scan_succeeded: bool,
+    had_successful_scan: &mut bool,
+) {
+    if scan_succeeded {
+        *had_successful_scan = true;
+    }
+    if scan_succeeded || *had_successful_scan {
+        opened.retain(|p| present_paths.contains(p));
+    }
+}
+
 pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
     std::thread::spawn(move || {
         let opened: Arc<Mutex<HashSet<String>>> = Arc::new(Mutex::new(HashSet::new()));
+        let mut had_successful_scan = false;
 
         loop {
             let mut present_paths = HashSet::new();
-            if let Ok(entries) = fs::read_dir("/dev/input") {
+            let scan_succeeded = if let Ok(entries) = fs::read_dir("/dev/input") {
                 for entry in entries.flatten() {
                     let path = entry.path();
                     let name = path.to_string_lossy().to_string();
@@ -411,14 +426,44 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                         });
                     }
                 }
-            }
-            if !present_paths.is_empty() {
-                opened
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .retain(|p| present_paths.contains(p));
-            }
+                true
+            } else {
+                false
+            };
+            prune_opened_paths(
+                &mut opened.lock().unwrap_or_else(|e| e.into_inner()),
+                &present_paths,
+                scan_succeeded,
+                &mut had_successful_scan,
+            );
             std::thread::sleep(Duration::from_secs(5));
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::prune_opened_paths;
+    use std::collections::HashSet;
+
+    #[test]
+    fn hotplug_pruning_clears_stale_paths_after_empty_or_failed_scans() {
+        let mut opened = HashSet::from(["event3".to_string()]);
+        let mut present = HashSet::new();
+        let mut had_success = true;
+        prune_opened_paths(&mut opened, &present, false, &mut had_success);
+        assert!(opened.is_empty());
+
+        opened.insert("event5".to_string());
+        had_success = false;
+        prune_opened_paths(&mut opened, &present, true, &mut had_success);
+        assert!(opened.is_empty());
+        assert!(had_success);
+
+        opened.extend(["event3".to_string(), "event4".to_string()]);
+        present.insert("event4".to_string());
+        had_success = true;
+        prune_opened_paths(&mut opened, &present, false, &mut had_success);
+        assert_eq!(opened, HashSet::from(["event4".to_string()]));
+    }
 }

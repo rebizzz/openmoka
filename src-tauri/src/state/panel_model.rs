@@ -97,6 +97,7 @@ mod tests {
             walk_kit: None,
             accessibility_ok: true,
             pending_panel_focus: None,
+            last_ambient: None,
             config_path: test_path,
         };
         let model = build_panel_model(&mut s);

@@ -7,9 +7,20 @@ use super::AppState;
 use super::config::cat_window_dims;
 use crate::ipc::events::{CatCommand, PanelCommand, emit_cat, emit_panel};
 
+fn should_emit_ambient(last: &mut Option<(String, bool)>, levels_json: &str, play: bool) -> bool {
+    if let Some((last_levels, last_play)) = last
+        && last_levels == levels_json
+        && *last_play == play
+    {
+        return false;
+    }
+    *last = Some((levels_json.to_string(), play));
+    true
+}
+
 pub fn sync_ambient_to_cat(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
-    let (levels_json, play) = {
-        let s = state.lock().unwrap_or_else(|e| e.into_inner());
+    let (levels_json, play, changed) = {
+        let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
         let mut map = serde_json::Map::new();
         for (k, v) in &s.desktop.ambient_levels {
             map.insert(k.clone(), json!((*v as f64) / 100.0));
@@ -19,8 +30,13 @@ pub fn sync_ambient_to_cat(app: &AppHandle, state: &Arc<Mutex<AppState>>) {
         } else {
             true
         };
-        (Value::Object(map).to_string(), play)
+        let levels_json = Value::Object(map).to_string();
+        let changed = should_emit_ambient(&mut s.last_ambient, &levels_json, play);
+        (levels_json, play, changed)
     };
+    if !changed {
+        return;
+    }
     let levels: Value = serde_json::from_str(&levels_json).unwrap_or_else(|_| json!({}));
     emit_cat(app, CatCommand::Ambient { levels, play });
 }
@@ -129,5 +145,20 @@ pub fn open_url(url: &str) {
         let mut cmd = std::process::Command::new("open");
         cmd.arg(url);
         spawn_and_reap(cmd, "open");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::should_emit_ambient;
+
+    #[test]
+    fn ambient_cache_only_emits_when_levels_or_play_change() {
+        let mut last = None;
+        assert!(should_emit_ambient(&mut last, "{}", true));
+        assert!(!should_emit_ambient(&mut last, "{}", true));
+        assert!(should_emit_ambient(&mut last, "{}", false));
+        assert!(should_emit_ambient(&mut last, "{\"rain\":0.5}", false));
+        assert!(!should_emit_ambient(&mut last, "{\"rain\":0.5}", false));
     }
 }

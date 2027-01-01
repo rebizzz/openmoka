@@ -77,19 +77,28 @@ fn normalized_host(raw: &str) -> String {
     s.strip_prefix("www.").unwrap_or(&s).to_string()
 }
 
-fn site_stem(host: &str) -> Option<&str> {
+fn is_apex_host(host: &str) -> bool {
     let parts: Vec<&str> = host.split('.').filter(|p| !p.is_empty()).collect();
-    if parts.len() < 2 {
+    match parts.len() {
+        2 => true,
+        3 => {
+            matches!(parts[2], "uk" | "au" | "nz" | "jp" | "br")
+                && matches!(parts[1], "co" | "com" | "net" | "org" | "ac" | "gov")
+        }
+        _ => false,
+    }
+}
+
+fn site_stem(host: &str) -> Option<&str> {
+    if !is_apex_host(host) {
         return None;
     }
-    let mut idx = parts.len() - 2;
-    if parts.len() >= 3
-        && matches!(parts[parts.len() - 1], "uk" | "au" | "nz" | "jp" | "br")
-        && matches!(parts[idx], "co" | "com" | "net" | "org" | "ac" | "gov")
-    {
-        idx = parts.len() - 3;
-    }
-    let stem = parts[idx];
+    let parts: Vec<&str> = host.split('.').filter(|p| !p.is_empty()).collect();
+    let stem = if parts.len() == 3 {
+        parts[0]
+    } else {
+        parts[parts.len() - 2]
+    };
     (stem.len() >= 3).then_some(stem)
 }
 
@@ -137,15 +146,58 @@ mod tests {
             &sites
         ));
         let yn = vec!["news.ycombinator.com".into()];
-        assert!(matches_distraction(
+        assert!(!matches_distraction(
             "brave-browser",
             "News - ycombinator - Brave",
+            &yn
+        ));
+        assert!(matches_distraction(
+            "brave-browser",
+            "News - news.ycombinator.com - Brave",
             &yn
         ));
         assert!(!matches_distraction(
             "chrome",
             "Google News - Google Chrome",
             &yn
+        ));
+    }
+
+    #[test]
+    fn guard_limits_stem_fallback_to_apex_domains() {
+        let sub = vec!["mail.google.com".into()];
+        assert!(!matches_distraction(
+            "chrome",
+            "Google News - Google Chrome",
+            &sub
+        ));
+        assert!(!matches_distraction(
+            "chrome",
+            "Inbox - Gmail - Google Chrome",
+            &sub
+        ));
+        assert!(matches_distraction(
+            "chrome",
+            "Inbox - mail.google.com - Google Chrome",
+            &sub
+        ));
+
+        let cc_tld = vec!["bbc.co.uk".into()];
+        assert!(matches_distraction(
+            "chrome",
+            "BBC - Homepage - Google Chrome",
+            &cc_tld
+        ));
+        let sub_cc = vec!["news.bbc.co.uk".into()];
+        assert!(!matches_distraction(
+            "chrome",
+            "BBC News - Google Chrome",
+            &sub_cc
+        ));
+        assert!(matches_distraction(
+            "chrome",
+            "BBC News - news.bbc.co.uk - Google Chrome",
+            &sub_cc
         ));
     }
 
