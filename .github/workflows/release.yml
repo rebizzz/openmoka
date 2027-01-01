@@ -129,7 +129,7 @@ jobs:
           Get-ChildItem -Path $bundleDir -Recurse -Include *.msi,*.exe | Copy-Item -Destination out-artifacts/ -Verbose
           Get-ChildItem out-artifacts
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: openmoka-${{ matrix.kind }}
           path: out-artifacts/*
@@ -189,7 +189,7 @@ jobs:
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: openmoka-release-bundle
           path: release/*
