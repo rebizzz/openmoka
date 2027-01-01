@@ -23,6 +23,7 @@ pub enum CatCommand {
     Swat { stage: String },
     SwatAim { dx: f64, dy: f64 },
     Ambient { levels: Value, play: bool },
+    Catnip,
 }
 
 /// High-frequency input feedback batched into one event per frame.

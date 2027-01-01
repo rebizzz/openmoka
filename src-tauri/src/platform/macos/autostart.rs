@@ -39,6 +39,7 @@ fn current_uid_domain() -> Option<String> {
 
 #[cfg(target_os = "macos")]
 pub fn set_autostart(enable: bool) -> Result<(), String> {
+    use std::fs;
     let home =
         dirs::home_dir().ok_or_else(|| "Unable to determine user home directory".to_string())?;
     let dir = home.join("Library/LaunchAgents");

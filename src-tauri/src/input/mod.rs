@@ -17,7 +17,6 @@ use tauri::AppHandle;
 
 use crate::ipc::events::{CatCommand, CatInput, emit_cat, emit_cat_input};
 use crate::state::AppState;
-#[cfg(not(target_os = "macos"))]
 use crate::state::{self, MenuAction};
 
 const SCROLL_BURST_WINDOW: Duration = Duration::from_millis(3500);
@@ -111,7 +110,6 @@ fn start_input_flusher(app: AppHandle) {
         .ok();
 }
 
-#[cfg(not(target_os = "macos"))]
 pub(crate) fn trigger_shortcut(app: &AppHandle, state: &Arc<Mutex<AppState>>, letter: char) {
     let enabled = state
         .lock()

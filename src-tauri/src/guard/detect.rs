@@ -332,7 +332,8 @@ pub fn active_browser_title() -> Option<(String, String)> {
             std::time::Duration::from_millis(1200),
         ) && out.status.success()
         {
-            let s = String::from_utf8_lossy(&out.stdout).trim();
+            let text = String::from_utf8_lossy(&out.stdout);
+            let s = text.trim();
             if let Some((app, title)) = s.split_once(',') {
                 return Some((app.trim().to_lowercase(), title.trim().to_lowercase()));
             }

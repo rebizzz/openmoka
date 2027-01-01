@@ -291,6 +291,7 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
             let mut last_geometry_refresh = std::time::Instant::now()
                 .checked_sub(std::time::Duration::from_secs(10))
                 .unwrap_or_else(std::time::Instant::now);
+            let source = CGEventSource::new(CGEventSourceStateID::HIDSystemState).ok();
             loop {
                 std::thread::sleep(std::time::Duration::from_millis(33));
                 let show = {
@@ -302,7 +303,7 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                     last_y = f64::NAN;
                     continue;
                 }
-                let Ok(source) = CGEventSource::new(CGEventSourceStateID::HIDSystemState) else {
+                let Some(source) = source.as_ref() else {
                     continue;
                 };
                 let Ok(ev) = CGEvent::new(source) else {

@@ -199,6 +199,15 @@ pub fn run() {
             if std::env::args().any(|a| a == "--panel") || std::env::var("MOKA_OPEN_PANEL").is_ok()
             {
                 open_panel(&handle, &app_state, None);
+            } else {
+                let needs_onboarding = !app_state
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .desktop
+                    .onboarded;
+                if needs_onboarding {
+                    open_panel(&handle, &app_state, None);
+                }
             }
 
             Ok(())

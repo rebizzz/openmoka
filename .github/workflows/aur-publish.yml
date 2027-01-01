@@ -53,7 +53,7 @@ jobs:
           pkgname: openmoka
           asset_dir: ./aur/openmoka
           commit_username: rebizzz
-          commit_email: ${{ secrets.AUR_EMAIL }}
+          commit_email: ${{ secrets.AUR_EMAIL || 'rebizzz@users.noreply.github.com' }}
           ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
           commit_message: "Update to ${{ steps.version.outputs.version }}"
           ssh_keyscan_types: ed25519,rsa
@@ -96,7 +96,7 @@ jobs:
           pkgname: openmoka-git
           asset_dir: ./aur/openmoka-git
           commit_username: rebizzz
-          commit_email: ${{ secrets.AUR_EMAIL }}
+          commit_email: ${{ secrets.AUR_EMAIL || 'rebizzz@users.noreply.github.com' }}
           ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
           commit_message: "Update git snapshot to ${{ steps.version.outputs.version }}"
           ssh_keyscan_types: ed25519,rsa

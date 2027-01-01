@@ -33,6 +33,7 @@
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
+      "icons/icon.png",
       "icons/icon.icns",
       "icons/icon.ico"
     ],
@@ -43,20 +44,14 @@
         "files": {
           "/usr/share/applications/openmoka.desktop": "../packaging/openmoka.desktop",
           "/usr/share/metainfo/org.openmoka.app.metainfo.xml": "../packaging/org.openmoka.app.metainfo.xml",
-          "/usr/share/icons/hicolor/scalable/apps/openmoka.svg": "icons/openmoka.svg",
-          "/usr/share/icons/hicolor/128x128/apps/openmoka.png": "icons/128x128.png",
-          "/usr/share/icons/hicolor/256x256/apps/openmoka.png": "icons/128x128@2x.png",
-          "/usr/share/icons/hicolor/512x512/apps/openmoka.png": "icons/icon.png"
+          "/usr/share/icons/hicolor/scalable/apps/openmoka.svg": "icons/openmoka.svg"
         }
       },
       "rpm": {
         "files": {
           "/usr/share/applications/openmoka.desktop": "../packaging/openmoka.desktop",
           "/usr/share/metainfo/org.openmoka.app.metainfo.xml": "../packaging/org.openmoka.app.metainfo.xml",
-          "/usr/share/icons/hicolor/scalable/apps/openmoka.svg": "icons/openmoka.svg",
-          "/usr/share/icons/hicolor/128x128/apps/openmoka.png": "icons/128x128.png",
-          "/usr/share/icons/hicolor/256x256/apps/openmoka.png": "icons/128x128@2x.png",
-          "/usr/share/icons/hicolor/512x512/apps/openmoka.png": "icons/icon.png"
+          "/usr/share/icons/hicolor/scalable/apps/openmoka.svg": "icons/openmoka.svg"
         }
       },
       "appimage": {

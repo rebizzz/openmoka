@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
-use x11rb::connection::Connection;
+use x11rb::connection::{Connection, RequestConnection};
 use x11rb::protocol::record::{self, ConnectionExt as RecordExt};
 use x11rb::protocol::xproto::ConnectionExt as XprotoExt;
 use x11rb::rust_connection::RustConnection;
@@ -268,12 +268,42 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
     });
 
     std::thread::spawn(move || {
+        const INITIAL_BACKOFF: Duration = Duration::from_secs(2);
+        const MAX_BACKOFF: Duration = Duration::from_secs(60);
+        const STABLE_RUN: Duration = Duration::from_secs(10);
+
+        let mut backoff = INITIAL_BACKOFF;
+        let mut last_logged_error: Option<String> = None;
+        let mut suppressed_errors: u64 = 0;
+
         loop {
+            let started = Instant::now();
             let session: Result<(), String> = (|| {
                 let (ctrl_conn, _) =
                     x11rb::connect(None).map_err(|e| format!("X11 connect failed: {e}"))?;
                 let (data_conn, _) =
                     x11rb::connect(None).map_err(|e| format!("X11 data connect failed: {e}"))?;
+                if ctrl_conn
+                    .extension_information(record::X11_EXTENSION_NAME)
+                    .map_err(|e| format!("X11 RECORD extension query failed: {e}"))?
+                    .is_none()
+                {
+                    return Err("X11 server does not support the RECORD extension".to_string());
+                }
+                let version = ctrl_conn
+                    .record_query_version(
+                        record::X11_XML_VERSION.0 as _,
+                        record::X11_XML_VERSION.1 as _,
+                    )
+                    .map_err(|e| format!("XRecord query_version failed: {e}"))?
+                    .reply()
+                    .map_err(|e| format!("XRecord query_version failed: {e}"))?;
+                if version.major_version != record::X11_XML_VERSION.0 as u16 {
+                    return Err(format!(
+                        "XRecord unsupported version {}.{}",
+                        version.major_version, version.minor_version
+                    ));
+                }
                 let rc = ctrl_conn
                     .generate_id()
                     .map_err(|e| format!("X11 generate_id failed: {e}"))?;
@@ -295,16 +325,18 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                     client_started: false,
                     client_died: false,
                 };
-                data_conn
+                // The context id is allocated on, created on, and owned by `ctrl_conn`.
+                // The server must have processed CreateContext before the other connection
+                // enables it, so wait for (and check) the request reply.
+                ctrl_conn
                     .record_create_context(rc, 0, &[record::CS::ALL_CLIENTS.into()], &[range])
+                    .map_err(|e| format!("XRecord create_context failed: {e}"))?
+                    .check()
                     .map_err(|e| format!("XRecord create_context failed: {e}"))?;
                 let _rc_guard = RecordContextGuard {
                     conn: &ctrl_conn,
                     rc,
                 };
-                data_conn
-                    .flush()
-                    .map_err(|e| format!("XRecord flush failed: {e}"))?;
                 let stream = data_conn
                     .record_enable_context(rc)
                     .map_err(|e| format!("XRecord enable_context failed: {e}"))?;
@@ -318,76 +350,96 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
                     if is_evdev_keyboard_active() {
                         continue;
                     }
-                    let data = &reply.data;
-                    if data.len() < 32 {
-                        continue;
-                    }
-                    let ev_type = data[0] & 0x7f;
-                    let detail = data[1];
-                    let time = u32::from_le_bytes([data[4], data[5], data[6], data[7]]);
-                    match ev_type {
-                        2 => {
-                            let repeat = last_release == Some((detail, time));
-                            if repeat {
-                                last_release = None;
-                            }
-                            let mapped = keymap.get(&detail).copied().or_else(|| {
-                                let ev_k = KeyCode::new((detail as u16).saturating_sub(8));
-                                evdev_key_to_js(ev_k).map(|js| (js, evdev_shortcut_char(ev_k)))
-                            });
-                            if let Some((code, shortcut)) = mapped {
-                                if code == "ControlLeft" || code == "ControlRight" {
-                                    ctrl_down = true;
-                                } else if code == "AltLeft" {
-                                    left_alt_down = true;
-                                } else if code == "AltRight" {
-                                    right_alt_down = true;
-                                } else {
-                                    let shortcut_active =
-                                        ctrl_down && left_alt_down && !right_alt_down;
-                                    if shortcut_active && let Some(ch) = shortcut {
-                                        if !repeat {
-                                            trigger_shortcut(&app, &state, ch);
+                    // A single RECORD reply can contain multiple concatenated 32-byte
+                    // device events; process all of them instead of dropping the rest.
+                    for data in reply.data.as_chunks::<32>().0 {
+                        let ev_type = data[0] & 0x7f;
+                        let detail = data[1];
+                        let time = u32::from_le_bytes([data[4], data[5], data[6], data[7]]);
+                        match ev_type {
+                            2 => {
+                                let repeat = last_release == Some((detail, time));
+                                if repeat {
+                                    last_release = None;
+                                }
+                                let mapped = keymap.get(&detail).copied().or_else(|| {
+                                    let ev_k = KeyCode::new((detail as u16).saturating_sub(8));
+                                    evdev_key_to_js(ev_k).map(|js| (js, evdev_shortcut_char(ev_k)))
+                                });
+                                if let Some((code, shortcut)) = mapped {
+                                    if code == "ControlLeft" || code == "ControlRight" {
+                                        ctrl_down = true;
+                                    } else if code == "AltLeft" {
+                                        left_alt_down = true;
+                                    } else if code == "AltRight" {
+                                        right_alt_down = true;
+                                    } else {
+                                        let shortcut_active =
+                                            ctrl_down && left_alt_down && !right_alt_down;
+                                        if shortcut_active && let Some(ch) = shortcut {
+                                            if !repeat {
+                                                trigger_shortcut(&app, &state, ch);
+                                            }
+                                            continue;
                                         }
-                                        continue;
+                                        emit_key(code);
                                     }
-                                    emit_key(code);
                                 }
                             }
-                        }
-                        3 => {
-                            last_release = Some((detail, time));
-                            let mapped = keymap.get(&detail).copied().or_else(|| {
-                                let ev_k = KeyCode::new((detail as u16).saturating_sub(8));
-                                evdev_key_to_js(ev_k).map(|js| (js, evdev_shortcut_char(ev_k)))
-                            });
-                            if let Some((code, _)) = mapped {
-                                if code == "ControlLeft" || code == "ControlRight" {
-                                    ctrl_down = false;
-                                } else if code == "AltLeft" {
-                                    left_alt_down = false;
-                                } else if code == "AltRight" {
-                                    right_alt_down = false;
+                            3 => {
+                                last_release = Some((detail, time));
+                                let mapped = keymap.get(&detail).copied().or_else(|| {
+                                    let ev_k = KeyCode::new((detail as u16).saturating_sub(8));
+                                    evdev_key_to_js(ev_k).map(|js| (js, evdev_shortcut_char(ev_k)))
+                                });
+                                if let Some((code, _)) = mapped {
+                                    if code == "ControlLeft" || code == "ControlRight" {
+                                        ctrl_down = false;
+                                    } else if code == "AltLeft" {
+                                        left_alt_down = false;
+                                    } else if code == "AltRight" {
+                                        right_alt_down = false;
+                                    }
                                 }
                             }
-                        }
-                        4 => match detail {
-                            1 => emit_click(0),
-                            2 => emit_click(1),
-                            3 => emit_click(2),
-                            4 => emit_scroll(-1),
-                            5 => emit_scroll(1),
+                            4 => match detail {
+                                1 => emit_click(0),
+                                2 => emit_click(1),
+                                3 => emit_click(2),
+                                4 => emit_scroll(-1),
+                                5 => emit_scroll(1),
+                                _ => {}
+                            },
                             _ => {}
-                        },
-                        _ => {}
+                        }
                     }
                 }
                 Err("XRecord stream ended".to_string())
             })();
-            if let Err(err) = session {
-                eprintln!("[input] {err}; retrying X11 RECORD in 2s");
+
+            if started.elapsed() >= STABLE_RUN {
+                backoff = INITIAL_BACKOFF;
+                last_logged_error = None;
+                suppressed_errors = 0;
             }
-            std::thread::sleep(Duration::from_secs(2));
+
+            if let Err(err) = session {
+                if last_logged_error.as_deref() == Some(err.as_str()) {
+                    suppressed_errors = suppressed_errors.saturating_add(1);
+                } else {
+                    if suppressed_errors > 0 {
+                        eprintln!(
+                            "[input] {err}; retrying X11 RECORD in {backoff:?} ({suppressed_errors} similar errors suppressed)"
+                        );
+                    } else {
+                        eprintln!("[input] {err}; retrying X11 RECORD in {backoff:?}");
+                    }
+                    last_logged_error = Some(err);
+                    suppressed_errors = 0;
+                }
+            }
+            std::thread::sleep(backoff);
+            backoff = (backoff * 2).min(MAX_BACKOFF);
         }
     });
 }

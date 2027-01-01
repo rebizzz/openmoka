@@ -89,6 +89,7 @@ pub fn build_about(state: &AppState) -> Value {
         "version": env!("CARGO_PKG_VERSION"),
         "build": "oss",
         "platform": std::env::consts::OS,
+        "onboarded": state.desktop.onboarded,
         "doctor": {
             "placement": placement,
             "inputOk": state.accessibility_ok,

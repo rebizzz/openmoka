@@ -45,6 +45,8 @@ pub enum PanelMessage {
     Open {
         target: String,
     },
+    Catnip,
+    Onboarded,
 }
 
 const MAX_PATH_LEN: usize = 6;
@@ -144,6 +146,17 @@ pub fn handle_panel_message(app: &AppHandle, state: &Arc<Mutex<AppState>>, raw: 
                 .refresh_doctor();
             push_panel_render(app, state);
         }
+        PanelMessage::Catnip => {
+            emit_cat(app, CatCommand::Catnip);
+        }
+        PanelMessage::Onboarded => {
+            {
+                let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+                s.desktop.onboarded = true;
+                s.save_store();
+            }
+            push_panel_render(app, state);
+        }
         PanelMessage::Open { target } => {
             let url = match target.as_str() {
                 "feature" => "https://github.com/rebizzz/openmoka/issues/new?labels=enhancement",
@@ -181,6 +194,8 @@ mod tests {
             json!({"type": "guardSites", "guardSites": ["youtube.com"]}),
             json!({"type": "refreshDoctor"}),
             json!({"type": "open", "target": "site"}),
+            json!({"type": "catnip"}),
+            json!({"type": "onboarded"}),
         ] {
             serde_json::from_value::<PanelMessage>(payload).expect("valid panel_message contract");
         }
