@@ -304,21 +304,28 @@ pub fn drag_delta(win: &WebviewWindow, state: &Arc<Mutex<AppState>>, dx: i32, dy
     if !is_layer_shell_active() || wayland_drag::is_dragging_natively() {
         return;
     }
-    let start = {
+    let (mr, mb) = {
         let mut slot = fallback_drag_start()
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        *slot.get_or_insert_with(|| {
+        let current = slot.get_or_insert_with(|| {
             let s = state.lock().unwrap_or_else(|e| e.into_inner());
             (s.desktop.cat_margin_right, s.desktop.cat_margin_bottom)
-        })
+        });
+        *current = (current.0.saturating_sub(dx), current.1.saturating_sub(dy));
+        *current
     };
     {
         let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
-        s.desktop.cat_margin_right = start.0 - dx;
-        s.desktop.cat_margin_bottom = start.1 - dy;
+        s.desktop.cat_margin_right = mr;
+        s.desktop.cat_margin_bottom = mb;
     }
     let (nr, nb, _, _) = clamp_margins_to_monitor(win, state, false);
+    if let Ok(mut slot) = fallback_drag_start().lock()
+        && let Some(current) = slot.as_mut()
+    {
+        *current = (nr, nb);
+    }
     apply_layer_margins_sync(win, nr, nb);
 }
 

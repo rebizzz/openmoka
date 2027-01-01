@@ -1,6 +1,6 @@
 {
   "name": "openmoka",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "license": "AGPL-3.0-only",
   "packageManager": "bun@1.4.5",
   "private": true,
@@ -12,9 +12,9 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.1",
-    "typescript": "^5.8.0"
+    "typescript": "^5.9.3"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2"
+    "@tauri-apps/api": "^2.13.0"
   }
 }

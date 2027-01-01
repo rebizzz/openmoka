@@ -21,10 +21,11 @@ use windows::Win32::UI::Shell::{
     ShellExecuteW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect,
-    GetWindowTextW, GetWindowThreadProcessId, HWND_TOPMOST, SW_SHOWNOACTIVATE, SW_SHOWNORMAL,
-    SWP_NOACTIVATE, SWP_SHOWWINDOW, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos,
-    ShowWindow, WS_DLGFRAME, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_THICKFRAME,
+    GW_HWNDPREV, GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetForegroundWindow, GetWindow,
+    GetWindowLongPtrW, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, HWND_TOPMOST,
+    SW_SHOWNOACTIVATE, SW_SHOWNORMAL, SWP_NOACTIVATE, SWP_SHOWWINDOW, SetForegroundWindow,
+    SetWindowLongPtrW, SetWindowPos, ShowWindow, WS_DLGFRAME, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    WS_THICKFRAME,
 };
 use windows::core::{PCWSTR, PWSTR};
 
@@ -277,6 +278,61 @@ pub fn show_without_activating(raw: *mut c_void) {
                 | windows::Win32::UI::WindowsAndMessaging::SWP_NOMOVE
                 | windows::Win32::UI::WindowsAndMessaging::SWP_NOSIZE
                 | SWP_SHOWWINDOW,
+        );
+    }
+}
+
+fn window_class_name(hwnd: HWND) -> String {
+    let mut buf = [0u16; 128];
+    // SAFETY: `buf` is a valid buffer for `GetClassNameW`; the window handle is live.
+    let len = unsafe { GetClassNameW(hwnd, &mut buf) };
+    if len > 0 {
+        wide_string(&buf[..len as usize])
+    } else {
+        String::new()
+    }
+}
+
+/// True when the taskbar sits above `raw` in the topmost z-order.
+pub fn taskbar_is_above(raw: *mut c_void) -> bool {
+    let mut current = HWND(raw);
+    // SAFETY: `raw` is a live top-level window; `GetWindow` walks the z-order chain.
+    unsafe {
+        loop {
+            let Ok(previous) = GetWindow(current, GW_HWNDPREV) else {
+                return false;
+            };
+            if previous.0.is_null() {
+                return false;
+            }
+            let class = window_class_name(previous);
+            if matches!(class.as_str(), "Shell_TrayWnd" | "Shell_SecondaryTrayWnd") {
+                return true;
+            }
+            if previous == current {
+                return false;
+            }
+            current = previous;
+        }
+    }
+}
+
+/// Moves a window back to the front of the topmost band without activating it. The taskbar is
+/// topmost too, so it covers the cat whenever Windows raises it.
+pub fn raise_topmost(raw: *mut c_void) {
+    let hwnd = HWND(raw);
+    // SAFETY: `raw` is a live top-level window owned by this process.
+    unsafe {
+        let _ = SetWindowPos(
+            hwnd,
+            Some(HWND_TOPMOST),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOACTIVATE
+                | windows::Win32::UI::WindowsAndMessaging::SWP_NOMOVE
+                | windows::Win32::UI::WindowsAndMessaging::SWP_NOSIZE,
         );
     }
 }

@@ -44,26 +44,32 @@ fn is_browser_identity(app_l: &str, title_l: &str) -> bool {
         .any(|tok| BROWSER_APP_TOKENS.contains(&tok))
 }
 
-fn contains_token(haystack: &str, needle: &str) -> bool {
-    if needle.is_empty() {
-        return false;
-    }
-    for (idx, _) in haystack.match_indices(needle) {
-        let before_ok = haystack[..idx]
-            .chars()
-            .next_back()
-            .map(|c| !c.is_ascii_alphanumeric())
-            .unwrap_or(true);
-        let after_ok = haystack[idx + needle.len()..]
-            .chars()
-            .next()
-            .map(|c| !c.is_ascii_alphanumeric())
-            .unwrap_or(true);
-        if before_ok && after_ok {
-            return true;
+const TITLE_SEPARATORS: &[&str] = &[
+    " - ", " — ", " – ", " | ", " · ", " • ", " : ", " » ", " ~ ", " / ",
+];
+
+fn title_segments(title_l: &str) -> Vec<String> {
+    let mut trimmed = title_l.trim();
+    for suffix in BROWSER_TITLE_SUFFIXES {
+        if let Some(rest) = trimmed.strip_suffix(suffix) {
+            trimmed = rest.trim_end();
+            break;
         }
     }
-    false
+    let mut normalized = trimmed.to_string();
+    for sep in TITLE_SEPARATORS {
+        normalized = normalized.replace(sep, "\n");
+    }
+    normalized
+        .lines()
+        .map(|part| {
+            part.trim()
+                .trim_matches(|c: char| c == '–' || c == '—')
+                .trim()
+        })
+        .filter(|part| !part.is_empty())
+        .map(str::to_string)
+        .collect()
 }
 
 fn normalized_host(raw: &str) -> String {
@@ -108,16 +114,17 @@ pub fn matches_distraction(app_id: &str, title: &str, sites: &[String]) -> bool 
     if !is_browser_identity(&app_l, &title_l) {
         return false;
     }
+    let segments = title_segments(&title_l);
     for site in sites {
         let host = normalized_host(site);
         if host.is_empty() {
             continue;
         }
-        if contains_token(&title_l, &host) {
+        if segments.iter().any(|segment| segment == &host) {
             return true;
         }
         if let Some(stem) = site_stem(&host)
-            && contains_token(&title_l, stem)
+            && segments.iter().any(|segment| segment == stem)
         {
             return true;
         }
@@ -265,6 +272,40 @@ mod tests {
         assert!(matches_distraction(
             "mozilla firefox",
             "Home - YouTube",
+            &sites
+        ));
+    }
+
+    #[test]
+    fn guard_matches_site_labels_only_as_title_segments() {
+        let sites = vec![
+            "youtube.com".into(),
+            "facebook.com".into(),
+            "reddit.com".into(),
+        ];
+        assert!(matches_distraction(
+            "chrome",
+            "Facebook - Google Chrome",
+            &sites
+        ));
+        assert!(matches_distraction(
+            "chrome",
+            "Best memes | Reddit - Google Chrome",
+            &sites
+        ));
+        assert!(!matches_distraction(
+            "chrome",
+            "Facebook ads report - Google Chrome",
+            &sites
+        ));
+        assert!(!matches_distraction(
+            "chrome",
+            "YouTube script draft - Google Chrome",
+            &sites
+        ));
+        assert!(!matches_distraction(
+            "chrome",
+            "Reddit parser notes - Google Chrome",
             &sites
         ));
     }

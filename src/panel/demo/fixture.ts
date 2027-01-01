@@ -244,7 +244,7 @@ export function createDemoData(): DemoData {
   };
 
   const info: AboutInfo = {
-    version: '1.8.0',
+    version: '1.8.1',
     platform: 'linux',
     doctor: {
       placement: 'layer-shell',

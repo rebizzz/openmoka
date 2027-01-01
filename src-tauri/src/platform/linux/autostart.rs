@@ -1,4 +1,6 @@
+use std::ffi::OsString;
 use std::fs;
+use std::path::PathBuf;
 
 use crate::util::{atomic_write, paths};
 
@@ -29,12 +31,23 @@ pub fn format_desktop_entry(exe: &str) -> Result<String, String> {
     ))
 }
 
+fn autostart_executable(
+    appimage: Option<OsString>,
+    current_exe: Option<PathBuf>,
+) -> Option<PathBuf> {
+    appimage
+        .filter(|path| !path.is_empty())
+        .map(PathBuf::from)
+        .or(current_exe)
+}
+
 pub fn set_autostart(enable: bool) -> Result<(), String> {
     let dir = paths::resolve_xdg_config_dir()?.join("autostart");
     let file = dir.join("openmoka.desktop");
     if enable {
-        let exe = std::env::current_exe()
-            .map_err(|e| format!("Failed resolving executable path: {e}"))?;
+        let current_exe = std::env::current_exe().ok();
+        let exe = autostart_executable(std::env::var_os("APPIMAGE"), current_exe)
+            .ok_or_else(|| "Failed resolving executable path".to_string())?;
         let desktop = format_desktop_entry(&exe.to_string_lossy())?;
         atomic_write::save_atomic(&file, desktop.as_bytes())
             .map_err(|e| format!("Failed writing autostart file: {e}"))
@@ -60,5 +73,16 @@ mod tests {
     #[test]
     fn desktop_entry_rejects_newlines() {
         assert!(format_desktop_entry("/usr/bin/openmoka\nBad=true").is_err());
+    }
+
+    #[test]
+    fn autostart_prefers_appimage_path_over_temp_mount() {
+        let resolved = autostart_executable(
+            Some(OsString::from("/home/me/OpenMoka.AppImage")),
+            Some(PathBuf::from("/tmp/.mount_OpenMoabc/openmoka")),
+        );
+        assert_eq!(resolved, Some(PathBuf::from("/home/me/OpenMoka.AppImage")));
+        let fallback = autostart_executable(None, Some(PathBuf::from("/usr/bin/openmoka")));
+        assert_eq!(fallback, Some(PathBuf::from("/usr/bin/openmoka")));
     }
 }

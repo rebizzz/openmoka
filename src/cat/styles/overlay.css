@@ -22,7 +22,8 @@
 .ov-cat-wrap { width: min(440px, 80vw, max(240px, calc((100vh - 470px) * 1.45))); flex: 0 0 auto; margin: 6px 0; }
 #lyingCat { width: 100%; height: auto; display: block; overflow: visible; cursor: grab; touch-action: none; }
 #lyBody { transform-box: view-box; transform-origin: 228px 206px; animation: breathe 4.2s ease-in-out infinite; }
-.oneeye .one-eye { display: inline; }
+.oneeye .one-eye { display: inline; transform-box: fill-box; transform-origin: center; animation: peek .28s ease-out; }
+@keyframes peek { from { transform: scaleY(.1); } }
 .oneeye .closed-right { display: none; }
 .ly-head { transform-box: view-box; transform-origin: 146px 220px; transition: transform .35s; }
 .ov-pat .ly-head { transform: rotate(-4deg); }

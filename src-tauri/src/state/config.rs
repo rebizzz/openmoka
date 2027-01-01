@@ -164,6 +164,7 @@ pub struct DesktopConfig {
     pub custom_presets: Vec<(String, u32, u32, u32)>,
     pub cat_margin_right: i32,
     pub cat_margin_bottom: i32,
+    pub cat_monitor: Option<String>,
     pub onboarded: bool,
 }
 
@@ -185,6 +186,7 @@ impl Default for DesktopConfig {
             custom_presets: Vec::new(),
             cat_margin_right: 24,
             cat_margin_bottom: 24,
+            cat_monitor: None,
             onboarded: false,
         }
     }

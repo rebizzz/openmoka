@@ -90,10 +90,11 @@ export const CAT_NAP = `
                 <path class="closed-right chalk" d="M160 172 q13 7 26 0"/>
               </g>
               <g class="one-eye">
-                <path d="M160 174 Q173 163 186 174 Q173 182 160 174 Z" style="fill:var(--c-iris)"/>
-                <ellipse cx="173" cy="173.5" rx="4" ry="6.4" style="fill:var(--c-pupil)"/>
-                <circle cx="176.7" cy="170.2" r="1.7" fill="#FFF" opacity=".88"/>
-                <path d="M160 174 Q173 163 186 174" fill="none" style="stroke:var(--c-coat)" stroke-width="2.8" stroke-linecap="round"/>
+                <circle cx="173" cy="174" r="10.5" fill="url(#gIris)" style="stroke:var(--c-pupil)" stroke-width="1.4"/>
+                <circle cx="173" cy="175" r="7.4" style="fill:var(--c-pupil)"/>
+                <circle cx="176.2" cy="171.2" r="3.1" fill="#FFF"/>
+                <circle cx="169.6" cy="178" r="1.5" fill="#FFF" opacity=".9"/>
+                <path d="M161.5 170 Q173 158.5 184.5 170 l3.5 -2.5" fill="none" style="stroke:var(--c-line)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
               </g>
             </g>
             <ellipse cx="131" cy="109" rx="8" ry="4.4" fill="#F29BA9" opacity=".22"/>

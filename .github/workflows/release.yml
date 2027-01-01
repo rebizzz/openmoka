@@ -7,6 +7,10 @@ on:
       - 'v*'
   workflow_dispatch:
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   build:
     name: Build (${{ matrix.name }})
@@ -89,7 +93,9 @@ jobs:
           bun x tauri build --target x86_64-unknown-linux-gnu --bundles deb,rpm,appimage
           mkdir -p out-artifacts src-tauri/target/release
           BUNDLE_DIR="src-tauri/target/x86_64-unknown-linux-gnu/release/bundle"
-          find "$BUNDLE_DIR" -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \) -exec cp -v {} out-artifacts/ \;
+          for f in "$BUNDLE_DIR"/deb/*.deb "$BUNDLE_DIR"/rpm/*.rpm "$BUNDLE_DIR"/appimage/OpenMoka_*.AppImage; do
+            [ -f "$f" ] && cp -v "$f" out-artifacts/
+          done
           cp -f "src-tauri/target/x86_64-unknown-linux-gnu/release/openmoka" src-tauri/target/release/openmoka
           bash ./packaging/make-arch-zst.sh "$VERSION" x86_64 out-artifacts
           ls -lh out-artifacts
@@ -147,37 +153,46 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p latest
           shopt -s nullglob
-          for f in all-artifacts/*; do
-            base="$(basename "$f")"
-            case "$base" in
-              *-setup.exe|*_x64-setup.exe) cp "$f" latest/latest.exe ;;
-              *.msi) cp "$f" latest/latest.msi ;;
-              *_arm64.dmg) cp "$f" latest/latest-arm64.dmg ;;
-              *_x64.dmg) cp "$f" latest/latest-x64.dmg ;;
-              *_arm64.app.tar.gz) cp "$f" latest/latest-arm64.app.tar.gz ;;
-              *_x64.app.tar.gz) cp "$f" latest/latest-x64.app.tar.gz ;;
-              *.deb) cp "$f" latest/latest.deb ;;
-              *.rpm) cp "$f" latest/latest.rpm ;;
-              *.AppImage) cp "$f" latest/latest.AppImage ;;
-              *.pkg.tar.zst) cp "$f" latest/latest.pkg.tar.zst ;;
-              *.tar.zst) cp "$f" latest/latest-linux.tar.zst ;;
-            esac
-          done
-          ls -lh latest
+          mkdir -p latest release
+          copy_alias() {
+            local target="$1"
+            shift
+            local files=("$@")
+            if [ "${#files[@]}" -ne 1 ]; then
+              echo "error: expected one source for $target, found ${#files[@]}: ${files[*]}" >&2
+              exit 1
+            fi
+            cp "${files[0]}" "latest/$target"
+          }
+          copy_alias openmoka_latest.exe all-artifacts/*-setup.exe
+          copy_alias openmoka_latest.msi all-artifacts/*.msi
+          copy_alias openmoka_latest-arm64.dmg all-artifacts/*_arm64.dmg
+          copy_alias openmoka_latest-x64.dmg all-artifacts/*_x64.dmg
+          copy_alias openmoka_latest-arm64.app.tar.gz all-artifacts/*_arm64.app.tar.gz
+          copy_alias openmoka_latest-x64.app.tar.gz all-artifacts/*_x64.app.tar.gz
+          copy_alias openmoka_latest.deb all-artifacts/*.deb
+          copy_alias openmoka_latest.rpm all-artifacts/*.rpm
+          copy_alias openmoka_latest.AppImage all-artifacts/OpenMoka_*.AppImage
+          copy_alias openmoka_latest.pkg.tar.zst all-artifacts/*.pkg.tar.zst
+          copy_alias openmoka_latest-linux.tar.zst all-artifacts/*-linux-*.tar.zst
+          cp all-artifacts/* release/
+          cp latest/openmoka_latest* release/
+          ls -lh latest release
 
       - name: Generate SHA256SUMS
         shell: bash
         run: |
-          cd latest
+          set -euo pipefail
+          cd release
+          rm -f SHA256SUMS.txt
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - uses: actions/upload-artifact@v4
         with:
           name: openmoka-release-bundle
-          path: latest/*
+          path: release/*
 
       - name: Publish GitHub Release
         shell: bash
@@ -187,15 +202,15 @@ jobs:
           set -euo pipefail
           if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
             tag="${GITHUB_REF_NAME}"
-            title="${GITHUB_REF_NAME}"
           else
-            tag="latest"
-            title="Latest build"
+            version="$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')"
+            tag="v${version}"
           fi
+          title="OpenMoka ${tag#v}"
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release edit "$tag" --title "$title" --notes-file RELEASE_NOTES.md
           else
             gh release create "$tag" --target "$GITHUB_SHA" --title "$title" --notes-file RELEASE_NOTES.md
           fi
-          gh release upload "$tag" latest/* --clobber
+          gh release upload "$tag" release/* --clobber
           gh release edit "$tag" --latest

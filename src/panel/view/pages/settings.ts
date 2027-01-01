@@ -17,7 +17,7 @@ export function renderSettingsPage(ctx: PanelViewContext): string {
       const ks = find('Keyboard shortcuts');
       h += `<h1>Settings</h1><p class="lead">How OpenMoka starts, permissions, and links.</p>`;
       h += `<div class="card row about"><img src="mark.webp" data-fallback="mark" alt=""><div class="lbl"><b>OpenMoka</b><span>Version ${esc(
-        info.version || '1.8.0'
+        info.version || '1.8.1'
       )} (${esc(info.platform || 'desktop')}) · Open Source AGPL-3.0 · Free Forever</span></div></div>`;
       const themeField = find('Theme');
       if (themeField) {

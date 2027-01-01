@@ -119,9 +119,9 @@ export const TOPICS: Topic[] = [
         href: '/#coats',
       },
       {
-        title: 'OpenMoka 1.8.0 release notes',
-        summary: 'Redesigned panel, first-run guide, patting and catnip, Paper default, and matching artwork.',
-        href: '/blog/openmoka-1-8-0/',
+        title: 'OpenMoka 1.8.1 release notes',
+        summary: 'Versioned release installers, fixed Linux AppImage packaging, and macOS build fixes.',
+        href: '/blog/openmoka-1-8-1/',
       },
     ],
   },

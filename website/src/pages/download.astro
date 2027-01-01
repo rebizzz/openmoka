@@ -3,15 +3,15 @@ import Layout from '../layouts/Layout.astro';
 import { SITE, url } from '../data/site';
 
 const releaseDownload = (file: string) => `${SITE.releases}/download/${file}`;
-const winExe = releaseDownload('latest.exe');
-const winMsi = releaseDownload('latest.msi');
-const macArm = releaseDownload('latest-arm64.dmg');
-const macX64 = releaseDownload('latest-x64.dmg');
-const linuxDeb = releaseDownload('latest.deb');
-const linuxRpm = releaseDownload('latest.rpm');
-const linuxAppImage = releaseDownload('latest.AppImage');
-const archPkg = releaseDownload('latest.pkg.tar.zst');
-const linuxTar = releaseDownload('latest-linux.tar.zst');
+const winExe = releaseDownload('openmoka_latest.exe');
+const winMsi = releaseDownload('openmoka_latest.msi');
+const macArm = releaseDownload('openmoka_latest-arm64.dmg');
+const macX64 = releaseDownload('openmoka_latest-x64.dmg');
+const linuxDeb = releaseDownload('openmoka_latest.deb');
+const linuxRpm = releaseDownload('openmoka_latest.rpm');
+const linuxAppImage = releaseDownload('openmoka_latest.AppImage');
+const archPkg = releaseDownload('openmoka_latest.pkg.tar.zst');
+const linuxTar = releaseDownload('openmoka_latest-linux.tar.zst');
 const aur = 'https://aur.archlinux.org/packages/openmoka';
 const aurGit = 'https://aur.archlinux.org/packages/openmoka-git';
 ---
@@ -74,7 +74,7 @@ const aurGit = 'https://aur.archlinux.org/packages/openmoka-git';
             <a class="button primary" href={winExe} target="_blank" rel="noopener noreferrer">Download for Windows (.exe)</a>
             <a class="button alt" href={winMsi} target="_blank" rel="noopener noreferrer">MSI package</a>
           </div>
-          <p class="dl-filename">latest.exe · latest.msi</p>
+          <p class="dl-filename">openmoka_latest.exe · openmoka_latest.msi</p>
         </article>
 
         <article class="dl-card os-card" data-os-card="macos">
@@ -96,7 +96,7 @@ const aurGit = 'https://aur.archlinux.org/packages/openmoka-git';
             <a class="button primary" data-mac-arm-btn href={macArm} target="_blank" rel="noopener noreferrer">Apple Silicon (.dmg)</a>
             <a class="button alt" data-mac-x64-btn href={macX64} target="_blank" rel="noopener noreferrer">Intel (.dmg)</a>
           </div>
-          <p class="dl-filename">latest-arm64.dmg · latest-x64.dmg</p>
+          <p class="dl-filename">openmoka_latest-arm64.dmg · openmoka_latest-x64.dmg</p>
         </article>
 
         <article class="dl-card os-card" id="linux-install" data-os-card="linux">
@@ -115,14 +115,14 @@ const aurGit = 'https://aur.archlinux.org/packages/openmoka-git';
                 <b>Debian / Ubuntu</b>
                 <span class="pkg-links"><a class="text-link" href={linuxDeb} target="_blank" rel="noopener noreferrer">Download .deb</a></span>
               </div>
-              <code>sudo apt install ./latest.deb</code>
+              <code>sudo apt install ./openmoka_latest.deb</code>
             </div>
             <div class="pkg-row">
               <div class="pkg-row-head">
                 <b>Fedora / RHEL</b>
                 <span class="pkg-links"><a class="text-link" href={linuxRpm} target="_blank" rel="noopener noreferrer">Download .rpm</a></span>
               </div>
-              <code>sudo dnf install ./latest.rpm</code>
+              <code>sudo dnf install ./openmoka_latest.rpm</code>
             </div>
             <div class="pkg-row">
               <div class="pkg-row-head">
@@ -133,7 +133,7 @@ const aurGit = 'https://aur.archlinux.org/packages/openmoka-git';
                   <a class="text-link" href={aurGit} target="_blank" rel="noopener noreferrer">openmoka-git</a>
                 </span>
               </div>
-              <code>sudo pacman -U latest.pkg.tar.zst</code>
+              <code>sudo pacman -U openmoka_latest.pkg.tar.zst</code>
               <code>yay -S openmoka</code>
             </div>
             <div class="pkg-row">
@@ -144,7 +144,7 @@ const aurGit = 'https://aur.archlinux.org/packages/openmoka-git';
                   <a class="text-link" href={linuxTar} target="_blank" rel="noopener noreferrer">Download .tar.zst</a>
                 </span>
               </div>
-              <code>chmod +x latest.AppImage &amp;&amp; ./latest.AppImage</code>
+              <code>chmod +x openmoka_latest.AppImage &amp;&amp; ./openmoka_latest.AppImage</code>
             </div>
           </div>
         </article>

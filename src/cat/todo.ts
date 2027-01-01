@@ -25,7 +25,9 @@ export function createTodos(ctx: TodoContext) {
   const todoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   function saveTodos() {
     const today0 = new Date().setHours(0, 0, 0, 0);
-    state.todos = state.todos.filter((x) => x && x.t && (!x.done || x.done >= today0)).slice(-100);
+    const open = state.todos.filter((x) => x && x.t && !x.done);
+    const doneToday = state.todos.filter((x) => x && x.t && x.done && x.done >= today0).slice(-100);
+    state.todos = [...open, ...doneToday];
     ctx.storeSet('pc-todos', state.todos);
   }
   function todoFinished(t: string, at: number) {

@@ -1,6 +1,6 @@
-# OpenMoka 1.8.0
+# OpenMoka 1.8.1
 
-A desktop focus companion for Linux, macOS and Windows, built with Tauri v2, Rust, TypeScript and Bun. Free and local-only under AGPL-3.0-only.
+A desktop focus companion for Linux, macOS and Windows, built with Tauri v2, Rust, TypeScript and Bun. Free and local-only under AGPL-3.0-only. This release includes everything from 1.8.0 plus the packaging and macOS build fixes below.
 
 ## What's new
 
@@ -28,13 +28,18 @@ App icons, the tray icon, DMG background, NSIS sidebar/header, and MSI artwork n
 
 The website now lives at https://rebizzz.github.io/openmoka/ and deploys under the `/openmoka` path. Download buttons go through the OS-aware download page. Releases publish stable filenames and `SHA256SUMS.txt`:
 
-- **Linux:** `latest.deb`, `latest.rpm`, `latest.AppImage`, `latest-linux.tar.zst`, `latest.pkg.tar.zst`
+- **Linux:** versioned builds plus `openmoka_latest.deb`, `openmoka_latest.rpm`, `openmoka_latest.AppImage`, `openmoka_latest-linux.tar.zst`, `openmoka_latest.pkg.tar.zst`
 - **Arch Linux:** `openmoka` (prebuilt package, also on the AUR) and `openmoka-git` (AUR, built from source)
-- **Windows:** `latest.exe`, `latest.msi`
-- **macOS:** `latest-arm64.dmg`, `latest-x64.dmg`
+- **Windows:** `OpenMoka_1.8.1_x64-setup.exe` and `OpenMoka_1.8.1_x64_en-US.msi`, plus `openmoka_latest.exe` and `openmoka_latest.msi`
+- **macOS:** `OpenMoka_1.8.1_arm64.dmg` and `OpenMoka_1.8.1_x64.dmg`, plus `openmoka_latest-arm64.dmg` and `openmoka_latest-x64.dmg`
 
 ### Fixes and maintenance
 
+- Fixed Linux AppImage release packaging so the app image is not replaced by a nested `linuxdeploy` helper.
+- Fixed the macOS `CGEventTap` build for the `core-graphics` 0.25 API and cleared CI Clippy warnings.
+- Fixed the Windows cat disappearing on hover, kept it above the taskbar without covering other always-on-top windows, and fixed fullscreen break takeover after skipping focus.
+- Focus Guard titles now match site labels only as title segments, paused timer progress survives changing another mode's length, open to-dos are preserved when trimming history, and the cat remembers its monitor on Windows.
+- Fixed Linux AppImage autostart paths and fallback drag accumulation, and pinned the AUR `openmoka` package to the tagged release checksum.
 - Rust input and Focus Guard fixes, X11 `RECORD` repairs, and cross-platform build fixes.
 - Updated for current `rodio`, `windows`, and `core-graphics` crate APIs.
 - Bundle identifier normalized to `org.openmoka.desktop` to avoid the macOS `.app` suffix warning.

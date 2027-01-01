@@ -28,13 +28,23 @@ pub fn setup_cat_window(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
 #[cfg(target_os = "windows")]
 pub fn set_cat_visible(win: &WebviewWindow, visible: bool) {
     if visible {
+        // Tauri must know the window is visible. If it is shown only through Win32, the next
+        // style change (click-through on hover, typing focus) hides it, and `hide()` does nothing.
+        let _ = win.show();
         if let Ok(hwnd) = win.hwnd() {
             ffi::show_without_activating(hwnd.0);
-        } else {
-            let _ = win.show();
         }
     } else {
         let _ = win.hide();
+    }
+}
+
+#[cfg(target_os = "windows")]
+pub fn keep_cat_on_top(win: &WebviewWindow) {
+    if let Ok(hwnd) = win.hwnd()
+        && ffi::taskbar_is_above(hwnd.0)
+    {
+        ffi::raise_topmost(hwnd.0);
     }
 }
 
@@ -209,7 +219,23 @@ pub fn move_cat_corner(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
     };
     let (cw, ch) = cat_window_dims(&size_name);
     let _ = win.set_size(LogicalSize::new(cw, ch));
-    if let Ok(Some(mon)) = win.current_monitor().or_else(|_| win.primary_monitor()) {
+    let saved_monitor = state
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .desktop
+        .cat_monitor
+        .clone();
+    let monitor = saved_monitor
+        .as_deref()
+        .and_then(|name| {
+            win.available_monitors()
+                .ok()?
+                .into_iter()
+                .find(|monitor| monitor.name().map(String::as_str) == Some(name))
+        })
+        .or_else(|| win.current_monitor().ok().flatten())
+        .or_else(|| win.primary_monitor().ok().flatten());
+    if let Some(mon) = monitor {
         let sf = mon.scale_factor().max(0.1);
         if let Ok(hwnd) = win.hwnd() {
             let pw = (cw * sf).round() as i32;
@@ -249,6 +275,7 @@ pub fn persist_cat_position(win: &WebviewWindow, state: &Arc<Mutex<AppState>>) {
     let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
     s.desktop.cat_margin_right = mr;
     s.desktop.cat_margin_bottom = mb;
+    s.desktop.cat_monitor = mon.name().cloned();
 }
 
 #[cfg(target_os = "windows")]

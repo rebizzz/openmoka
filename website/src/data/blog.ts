@@ -10,6 +10,29 @@ export interface Update {
 
 export const UPDATES: Update[] = [
   {
+    slug: 'openmoka-1-8-1',
+    title: 'OpenMoka 1.8.1',
+    version: '1.8.1',
+    date: '2027-01-01',
+    description:
+      'A packaging and macOS build fix release: versioned installers on GitHub Releases, a corrected Linux AppImage, and the org.openmoka.desktop bundle ID.',
+    changes: [
+      'GitHub Releases now include versioned installers for Windows, macOS and Linux alongside the stable openmoka_latest.* download aliases.',
+      'SHA256SUMS.txt covers both the versioned files and the openmoka_latest.* aliases.',
+      'Fixed Linux AppImage packaging so the app image is selected instead of a nested linuxdeploy helper.',
+      'Fixed the macOS CGEventTap build and Clippy warnings for core-graphics 0.25.',
+      'Normalized the bundle identifier to org.openmoka.desktop and updated AppStream, LaunchAgent and packaging paths.',
+      'GitHub release titles are versioned, such as OpenMoka 1.8.1, instead of a rolling Latest build name.',
+      'Fixed the Windows cat disappearing on hover, taskbar overlap, and fullscreen break takeover after skipping focus.',
+      'Focus Guard now matches site labels only as title segments, paused timer progress survives other length edits, and open to-dos are preserved.',
+      'Fixed Linux AppImage autostart and fallback drag, Windows monitor memory, and pinned the AUR package checksum.',
+    ],
+    paragraphs: [
+      'OpenMoka 1.8.1 includes everything from 1.8.0: the redesigned panel and welcome guide, patting and catnip, Paper as the default theme, matching app and installer artwork, and the manual update check in Settings.',
+      'This release also cleans up publishing. Open the latest GitHub Release to grab either the versioned installer for your platform or the stable openmoka_latest.* file used by the website download links.',
+    ],
+  },
+  {
     slug: 'openmoka-1-8-0',
     title: 'OpenMoka 1.8.0',
     version: '1.8.0',

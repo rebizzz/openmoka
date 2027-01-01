@@ -35,16 +35,36 @@ jobs:
           version="${tag#v}"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
-      - name: Update PKGBUILD version
+      - name: Pin PKGBUILD to tagged release checksum
         shell: bash
         run: |
           set -euo pipefail
           version="${{ steps.version.outputs.version }}"
+          asset="openmoka-${version}-linux-x86_64.tar.zst"
+          url="https://github.com/rebizzz/openmoka/releases/download/v${version}/${asset}"
+          archive="${RUNNER_TEMP}/${asset}"
+          rm -f "$archive"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --show-error --location --output "$archive" "$url"; then
+              break
+            fi
+            echo "waiting for ${url} (${attempt}/60)"
+            sleep 20
+          done
+          test -s "$archive"
+          sum="$(sha256sum "$archive" | awk '{print $1}')"
+          [[ "$sum" =~ ^[0-9a-f]{64}$ ]]
           pkgbuild="aur/openmoka/PKGBUILD"
           sed -i "s/^pkgver=.*/pkgver=${version}/" "$pkgbuild"
           sed -i 's/^pkgrel=.*/pkgrel=1/' "$pkgbuild"
-          sed -i "s/^sha256sums=.*/sha256sums=('SKIP')/" "$pkgbuild"
-          grep -E '^(pkgver|pkgrel|sha256sums)=' "$pkgbuild"
+          sed -i "s|^source=.*|source=(\"${asset}::${url}\")|" "$pkgbuild"
+          sed -i "s|^noextract=.*|noextract=(\"${asset}\")|" "$pkgbuild"
+          sed -i "s/^sha256sums=.*/sha256sums=('${sum}')/" "$pkgbuild"
+          grep -E '^(pkgver|pkgrel|source|noextract|sha256sums)=' "$pkgbuild"
+          if grep -q "sha256sums=('SKIP')" "$pkgbuild"; then
+            echo "error: checksum was not pinned" >&2
+            exit 1
+          fi
 
       - name: Verify release tag matches manifests
         shell: bash

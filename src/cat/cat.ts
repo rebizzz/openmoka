@@ -1080,7 +1080,8 @@ void (async () => {
       settings[key] = v;
       const el = $(id) as HTMLInputElement | null;
       if (el) el.value = String(v);
-      if (!S.running && key !== 'every') S.remaining = S.length = dur(S.mode);
+      const currentKey = S.mode === 'focus' ? 'focus' : S.mode === 'short' ? 'short' : 'long';
+      if (!S.running && key === currentKey) S.remaining = S.length = dur(S.mode);
     } else {
       const t = Object.entries(toggles).find(([, k]) => k === key);
       if (!t) return;

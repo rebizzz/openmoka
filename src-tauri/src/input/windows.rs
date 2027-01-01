@@ -298,6 +298,13 @@ pub fn start(app: AppHandle, state: Arc<Mutex<AppState>>) {
             let mut geometry_changed = false;
             if last_geometry_refresh.elapsed() >= std::time::Duration::from_millis(300) {
                 last_geometry_refresh = std::time::Instant::now();
+                // Not during a Focus Guard swat: the paw overlay has to stay above the cat.
+                let swatting = app
+                    .get_webview_window("walk")
+                    .is_some_and(|w| w.is_visible().unwrap_or(false));
+                if !swatting {
+                    crate::platform::windows::keep_cat_on_top(&cat_win);
+                }
                 cached_mons = cat_win
                     .available_monitors()
                     .unwrap_or_default()

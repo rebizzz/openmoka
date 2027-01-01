@@ -18,24 +18,22 @@
 
 ## Download
 
-Get the latest build from the [website](https://rebizzz.github.io/openmoka/) or [GitHub Releases](https://github.com/rebizzz/openmoka/releases/latest). Release files have fixed names so links keep working between versions:
+Get the latest build from the [website](https://rebizzz.github.io/openmoka/) or [GitHub Releases](https://github.com/rebizzz/openmoka/releases/latest). Release pages list the versioned installers (for example `OpenMoka_1.8.1_x64-setup.exe` and `OpenMoka_1.8.1_arm64.dmg`) alongside fixed `openmoka_latest.*` names so download links keep working between versions:
 
-- Windows: `latest.exe`, `latest.msi`
-- macOS: `latest-arm64.dmg`, `latest-x64.dmg`
-- Linux: `latest.deb`, `latest.rpm`, `latest.AppImage`, `latest-linux.tar.zst`
-- Arch Linux: `latest.pkg.tar.zst` for the prebuilt package, or `openmoka` and `openmoka-git` on the AUR
+- Windows: `openmoka_latest.exe`, `openmoka_latest.msi`
+- macOS: `openmoka_latest-arm64.dmg`, `openmoka_latest-x64.dmg`
+- Linux: `openmoka_latest.deb`, `openmoka_latest.rpm`, `openmoka_latest.AppImage`, `openmoka_latest-linux.tar.zst`
+- Arch Linux: `openmoka_latest.pkg.tar.zst` for the prebuilt package, or `openmoka` and `openmoka-git` on the AUR
 
 Each release also ships `SHA256SUMS.txt`.
 
-![OpenMoka desktop preview](docs/assets/website.png)
-
 <p align="center">
-  <img src="docs/assets/panel-timer.png" alt="Timer panel" height="500" />
-  <img src="docs/assets/panel-cat.png" alt="Cat panel" height="500" />
+  <img src="docs/assets/desktop-cat.png" alt="OpenMoka cat on the desktop" width="49%" />
+  <img src="docs/assets/desktop-panel.png" alt="OpenMoka timer panel beside the cat" width="49%" />
 </p>
 <p align="center">
-  <img src="docs/assets/panel-sounds.png" alt="Sounds panel" height="440" />
-  <img src="docs/assets/onboarding-themes.png" alt="Welcome guide theme picker" height="440" />
+  <img src="docs/assets/desktop-usage.png" alt="OpenMoka cat beside Reddit and YouTube" width="49%" />
+  <img src="docs/assets/desktop-guard.png" alt="Focus Guard swatting a distracting YouTube tab" width="49%" />
 </p>
 
 ## What it does
