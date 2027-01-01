@@ -1,22 +1,69 @@
-import { resolve } from 'node:path';
+import { readdir, stat } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import { buildFrontend } from './build';
 
 const root = resolve(import.meta.dir, '..');
 const distDir = resolve(root, 'dist');
+const watchDirs = [resolve(root, 'src'), resolve(root, 'public')];
+const watchFiles = [resolve(root, 'scripts/build.ts')];
 
-await buildFrontend();
+async function newestMtime(path: string): Promise<number> {
+  try {
+    const info = await stat(path);
+    if (!info.isDirectory()) return info.mtimeMs;
+    const entries = await readdir(path, { withFileTypes: true });
+    const times = await Promise.all(entries.map((entry) => newestMtime(join(path, entry.name))));
+    return Math.max(info.mtimeMs, ...times);
+  } catch {
+    return 0;
+  }
+}
+
+async function sourceStamp(): Promise<number> {
+  const times = await Promise.all([
+    ...watchDirs.map((dir) => newestMtime(dir)),
+    ...watchFiles.map((file) => newestMtime(file)),
+  ]);
+  return Math.max(0, ...times);
+}
+
+let lastBuiltStamp = 0;
+let buildPromise: Promise<void> | null = null;
+
+async function rebuild(): Promise<void> {
+  const stamp = await sourceStamp();
+  await buildFrontend();
+  lastBuiltStamp = stamp;
+}
+
+async function ensureFresh(): Promise<void> {
+  if ((await sourceStamp()) <= lastBuiltStamp) return;
+  if (!buildPromise) {
+    buildPromise = rebuild().finally(() => {
+      buildPromise = null;
+    });
+  }
+  await buildPromise;
+}
+
+await rebuild();
 
 const server = Bun.serve({
   port: 1420,
   hostname: '0.0.0.0',
   async fetch(request) {
     const url = new URL(request.url);
-    const pathname = decodeURIComponent(url.pathname);
+    let pathname: string;
+    try {
+      pathname = decodeURIComponent(url.pathname);
+    } catch {
+      return new Response('Bad request', { status: 400 });
+    }
     const isPage = pathname === '/' || pathname.endsWith('.html');
 
     if (isPage) {
       try {
-        await buildFrontend();
+        await ensureFresh();
       } catch (err) {
         console.error(err);
         return new Response(String(err), { status: 500 });
@@ -31,7 +78,10 @@ const server = Bun.serve({
     if (!(await blob.exists())) return new Response('Not found', { status: 404 });
 
     return new Response(blob, {
-      headers: { 'Cache-Control': 'no-store' },
+      headers: {
+        'Cache-Control': 'no-store',
+        'Content-Type': blob.type || 'application/octet-stream',
+      },
     });
   },
 });

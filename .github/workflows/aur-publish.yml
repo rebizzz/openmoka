@@ -32,10 +32,6 @@ jobs:
           version="${tag#v}"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
-      - name: Verify release tag matches manifests
-        shell: bash
-        run: bash scripts/check-versions.sh "v${{ steps.version.outputs.version }}"
-
       - name: Update PKGBUILD version and checksum
         shell: bash
         run: |
@@ -48,6 +44,10 @@ jobs:
           sum="$(curl -fsSL "$url" | sha256sum | awk '{print $1}')"
           sed -i "s/^sha256sums=.*/sha256sums=('${sum}')/" "$pkgbuild"
           grep -E '^(pkgver|pkgrel|sha256sums)=' "$pkgbuild"
+
+      - name: Verify release tag matches manifests
+        shell: bash
+        run: bash scripts/check-versions.sh "v${{ steps.version.outputs.version }}"
 
       - name: Deploy openmoka to AUR
         uses: KSXGitHub/github-actions-deploy-aur@v4.2.0
