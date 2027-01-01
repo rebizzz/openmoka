@@ -5,7 +5,7 @@ const catDemo = `${base}/cat-demo/index.html?embed=1`;
 ---
 
 <Layout
-  title="Cat Pomodoro timer — free desktop focus timer — OpenMoka"
+  title="Cat Pomodoro timer: free desktop focus timer | OpenMoka"
   description="A free cat Pomodoro timer for your desktop. Pick a cat, start a 25-minute block, and let the timer run with you."
 >
   <section class="page-hero">
@@ -28,9 +28,9 @@ const catDemo = `${base}/cat-demo/index.html?embed=1`;
         </div>
         <div class="timer-controls">
           <div class="seg" role="group" aria-label="Timer mode">
-            <button type="button" class="on" data-timer-mode="focus">Focus</button>
-            <button type="button" data-timer-mode="short">Short break</button>
-            <button type="button" data-timer-mode="long">Long break</button>
+            <button type="button" class="on" data-timer-mode="focus" aria-pressed="true">Focus</button>
+            <button type="button" data-timer-mode="short" aria-pressed="false">Short break</button>
+            <button type="button" data-timer-mode="long" aria-pressed="false">Long break</button>
           </div>
           <div class="btn-row">
             <button type="button" class="btn-orange" data-timer-start>Start</button>
@@ -51,7 +51,7 @@ const catDemo = `${base}/cat-demo/index.html?embed=1`;
       </p>
 
       <div class="coat-stage" style="min-height:360px;margin:24px 0">
-        <iframe class="cat-frame coat-cat-frame" data-cat-frame src={catDemo} title="Live OpenMoka cat" loading="lazy"></iframe>
+        <iframe allowtransparency="true" class="cat-frame coat-cat-frame" data-cat-frame src={catDemo} title="Live OpenMoka cat" loading="lazy"></iframe>
       </div>
 
       <h2>What is included</h2>
@@ -65,7 +65,7 @@ const catDemo = `${base}/cat-demo/index.html?embed=1`;
       </ul>
 
       <div class="callout">
-        <strong>Free forever.</strong> OpenMoka is open source under AGPL-3.0-only. No account, subscription,
+        <strong>Free and open source.</strong> OpenMoka is released under AGPL-3.0-only. No account, subscription,
         license key or telemetry. Download an installer from GitHub Releases or build it with Bun and Rust.
       </div>
 

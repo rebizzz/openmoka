@@ -28,7 +28,7 @@ export const UPDATES: Update[] = [
       'New website with interactive demo, release notes and download links.',
     ],
     paragraphs: [
-      'OpenMoka 1.7.0 is the biggest cleanup since the first public release. The app is free, local-only, and AGPL-3.0-only, with updated cat artwork and a smoother Focus Guard flow across Linux and Windows.',
+      'OpenMoka 1.7.0 is a broad cleanup and website refresh. The app stays free, local-only, and AGPL-3.0-only, with updated cat artwork and Focus Guard fixes across Linux and Windows.',
       'The website source lives in website/ next to the app, so screenshots, downloads and release notes stay in sync. It is built with Astro and deploys from its own GitHub Actions workflow.',
     ],
   },
@@ -88,7 +88,7 @@ export const UPDATES: Update[] = [
   },
   {
     slug: 'installer-artwork',
-    title: 'A sharper Windows installer',
+    title: 'Updated Windows installer artwork',
     version: '1.7.0',
     date: '2026-12-30',
     description:

@@ -15,7 +15,6 @@ export interface CatWindow extends Window {
     armOut?: (side: string, look?: { x: number; y: number; front?: boolean }, angry?: boolean) => void;
     armIn?: () => void;
     yawn?: () => void;
-    sleep?: (on: boolean) => void;
     napMode?: (on: boolean) => void;
     look?: (x: number, y: number, inside: boolean) => void;
   };

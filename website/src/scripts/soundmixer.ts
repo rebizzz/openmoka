@@ -13,12 +13,12 @@ const SOUND_FILES: Partial<Record<SoundId, string>> = {
 };
 
 const MIX_LEVELS: Record<string, { label: string; levels: Partial<Record<SoundId, number>> }> = {
-  'window-rain': { label: 'Window rain', levels: { rain: 60, thunder: 18 } },
-  'deep-focus': { label: 'Deep focus', levels: { brown: 45, rain: 35 } },
+  'rainy-night': { label: 'Rainy night', levels: { rain: 50, thunder: 30, fire: 25 } },
+  'deep-focus': { label: 'Deep focus', levels: { brown: 45, rain: 40 } },
   seaside: { label: 'Seaside', levels: { ocean: 55, birds: 15 } },
   countryside: { label: 'Countryside', levels: { birds: 40, grass: 40, paddy: 20 } },
   'by-fire': { label: 'By the fire', levels: { fire: 55, rain: 20 } },
-  'evening-field': { label: 'Evening field', levels: { paddy: 50, grass: 25 } },
+  'evening-fields': { label: 'Evening fields', levels: { paddy: 50, grass: 25 } },
 };
 
 const ALL_SOUND_IDS: SoundId[] = ['rain', 'thunder', 'ocean', 'birds', 'grass', 'paddy', 'stream', 'fire', 'white', 'brown'];
@@ -60,25 +60,35 @@ export function initAmbientMixer(catFrames: HTMLIFrameElement[]): void {
 
   function makeNoiseBuffer(ctx: AudioContext, id: SoundId): AudioBuffer {
     const length = Math.floor(ctx.sampleRate * 4);
-    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
+    const fade = Math.floor(ctx.sampleRate * 0.15);
+    const raw = new Float32Array(length + fade);
     if (id === 'brown') {
       let last = 0;
-      for (let i = 0; i < length; i++) {
+      for (let i = 0; i < raw.length; i++) {
         const white = Math.random() * 2 - 1;
         last = (last + 0.02 * white) / 1.02;
-        data[i] = last * 3.2;
+        raw[i] = last * 3.2;
       }
     } else if (id === 'fire') {
       let last = 0;
-      for (let i = 0; i < length; i++) {
+      for (let i = 0; i < raw.length; i++) {
         const white = Math.random() * 2 - 1;
         last = (last + 0.02 * white) / 1.02;
         const pop = Math.random() < 0.0008 ? (Math.random() * 2 - 1) * 1.6 : 0;
-        data[i] = last * 2.2 + pop * 0.8 + white * 0.04;
+        raw[i] = last * 2.2 + pop * 0.8 + white * 0.04;
       }
     } else {
-      for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+      for (let i = 0; i < raw.length; i++) raw[i] = Math.random() * 2 - 1;
+    }
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      if (i < fade) {
+        const t = i / fade;
+        data[i] = raw[i] * t + raw[i + length] * (1 - t);
+      } else {
+        data[i] = raw[i];
+      }
     }
     return buffer;
   }
@@ -91,12 +101,17 @@ export function initAmbientMixer(catFrames: HTMLIFrameElement[]): void {
     const source = ctx.createBufferSource();
     source.buffer = makeNoiseBuffer(ctx, id);
     source.loop = true;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = id === 'brown' ? 420 : 900;
     const gain = ctx.createGain();
     gain.gain.value = 0;
-    source.connect(filter).connect(gain).connect(ctx.destination);
+    if (id === 'white') {
+      source.connect(gain);
+    } else {
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = id === 'brown' ? 420 : 1800;
+      source.connect(filter).connect(gain);
+    }
+    gain.connect(ctx.destination);
     source.start();
     const voice: SynthVoice = { source, gain };
     synthVoices.set(id, voice);
@@ -201,9 +216,10 @@ export function initAmbientMixer(catFrames: HTMLIFrameElement[]): void {
     tile.addEventListener('click', () => {
       const id = tile.dataset.sound as SoundId;
       if (!id) return;
-      levels[id] = (levels[id] ?? 0) > 0 ? 0 : 55;
+      const wasOn = (levels[id] ?? 0) > 0;
+      levels[id] = wasOn ? 0 : 55;
       activeMix = null;
-      if (!playing && ALL_SOUND_IDS.some((soundId) => levels[soundId] > 0)) startPlaying();
+      if (!wasOn && !playing && ALL_SOUND_IDS.some((soundId) => levels[soundId] > 0)) startPlaying();
       else {
         applyMixer();
         updateSoundUI();
@@ -222,7 +238,7 @@ export function initAmbientMixer(catFrames: HTMLIFrameElement[]): void {
 
   soundToggle?.addEventListener('click', () => {
     if (playing) stopPlaying();
-    else if (!ALL_SOUND_IDS.some((id) => levels[id] > 0)) setActiveMix('window-rain');
+    else if (!ALL_SOUND_IDS.some((id) => levels[id] > 0)) setActiveMix('rainy-night');
     else startPlaying();
   });
 

@@ -32,15 +32,24 @@ export function initSubpageWidgets(catFrames: HTMLIFrameElement[]): void {
         timerMode === 'focus' ? 'FOCUS' : timerMode === 'short' ? 'SHORT BREAK' : 'LONG BREAK';
     }
   };
+  const syncStartLabel = () => {
+    if (!timerStart) return;
+    const total = DURATIONS[timerMode];
+    timerStart.textContent = timeLeft > 0 && timeLeft < total ? 'Resume' : 'Start';
+  };
   const stopTimer = () => {
     if (timerId != null) window.clearInterval(timerId);
     timerId = null;
-    if (timerStart) timerStart.textContent = 'Start';
+    syncStartLabel();
   };
   const startTimer = () => {
     if (timerId != null) {
       stopTimer();
       return;
+    }
+    if (timeLeft <= 0) {
+      timeLeft = DURATIONS[timerMode];
+      drawTimer();
     }
     if (timerStart) timerStart.textContent = 'Pause';
     timerId = window.setInterval(() => {
@@ -58,6 +67,7 @@ export function initSubpageWidgets(catFrames: HTMLIFrameElement[]): void {
     stopTimer();
     timeLeft = DURATIONS[timerMode];
     drawTimer();
+    syncStartLabel();
   });
   modeButtons.forEach((button) => {
     button.addEventListener('click', () => {
@@ -70,7 +80,9 @@ export function initSubpageWidgets(catFrames: HTMLIFrameElement[]): void {
       stopTimer();
       timeLeft = DURATIONS[timerMode];
       drawTimer();
+      syncStartLabel();
     });
   });
   drawTimer();
+  syncStartLabel();
 }

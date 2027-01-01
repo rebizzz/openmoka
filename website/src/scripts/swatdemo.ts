@@ -1,6 +1,9 @@
 import { $, $$, catWindow } from './dom';
 import type { CatFramesHandle } from './frames';
-import { aimPawArm, animateViewSwap, createSiteCardElement, createTabBar, playPawArc, SITE_PAGES, type BrowserTab } from './site-pages';
+import { aimPawArm, playPawArc } from './pawarm';
+import { createSiteCardElement } from './sitecard';
+import { animateViewSwap, createTabBar, type BrowserTab } from './tabbar';
+import { SITE_PAGES } from './sitedata';
 
 type DemoGuardMode = 'gentle' | 'warn' | 'strict';
 
@@ -27,10 +30,12 @@ export function initSwatDemo(frames: CatFramesHandle): void {
   let guardMode: DemoGuardMode = 'warn';
   let swatTimers: number[] = [];
   let cancelArm: () => void = () => {};
+  let hitInProgress = false;
 
   const clearTimers = () => {
     swatTimers.forEach((id) => window.clearTimeout(id));
     swatTimers = [];
+    hitInProgress = false;
     cancelArm();
     cancelArm = () => {};
   };
@@ -66,9 +71,11 @@ export function initSwatDemo(frames: CatFramesHandle): void {
   };
 
   function renderTab(tab: BrowserTab) {
-    clearTimers();
-    swatScene!.dataset.state = 'idle';
-    endSwatCat();
+    if (!hitInProgress) {
+      clearTimers();
+      swatScene!.dataset.state = 'idle';
+      endSwatCat();
+    }
     if (tab.siteId && SITE_PAGES[tab.siteId]) showSite(tab.siteId);
     else showHome();
   }
@@ -77,6 +84,11 @@ export function initSwatDemo(frames: CatFramesHandle): void {
 
   const positionSwatBubble = () => {
     if (!swatBubble || !guardFrame || !swatScene) return;
+    if (window.matchMedia('(max-width: 760px)').matches) {
+      swatBubble.style.left = '';
+      swatBubble.style.bottom = '';
+      return;
+    }
     const s = swatScene.getBoundingClientRect();
     const c = guardFrame.getBoundingClientRect();
     if (!s.width || !c.width) return;
@@ -110,9 +122,11 @@ export function initSwatDemo(frames: CatFramesHandle): void {
       retractMs: 700,
       onHit: () => {
         swatScene!.dataset.state = 'hit';
+        hitInProgress = true;
         tabBar.closeTab(tabId, true);
       },
       onDone: () => {
+        hitInProgress = false;
         swatScene!.dataset.state = 'idle';
         endSwatCat();
       },
@@ -135,9 +149,9 @@ export function initSwatDemo(frames: CatFramesHandle): void {
     pc?.swatAim?.(aim.dx, aim.dy);
 
     if (guardMode === 'gentle') {
-      // Matches src-tauri/src/guard/mod.rs: gentle warns with a head shake only — no arm reach, no tab close.
+      // Matches src-tauri/src/guard/mod.rs: gentle warns with a head shake only, no arm reach or tab close.
       if (swatBubble) swatBubble.textContent = `Easy on ${page.label}…`;
-      if (swatToast) swatToast.textContent = `Gentle nudge — ${page.label} left open.`;
+      if (swatToast) swatToast.textContent = `Gentle nudge: ${page.label} left open.`;
       positionSwatBubble();
       swatScene!.dataset.state = 'warn';
       pc?.swat?.('nono');

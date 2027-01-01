@@ -7,15 +7,15 @@ const catDemo = `${base}/cat-demo/index.html?embed=1`;
   <section class="section sounds" id="sounds">
     <div class="wrap">
       <div class="section-head center">
-        <span class="kicker">Ambient sound</span>
-        <h2>Rain, waves and <em>white noise.</em></h2>
-        <p>Mix real ambient recordings with soft noise. Every sound is bundled and plays locally in your browser.</p>
+        <span class="kicker">Ambient mixer</span>
+        <h2>Layer a few <em>sounds.</em></h2>
+        <p>Layer nature sounds, soft noise and ready-made mixes. They play locally in your browser or inside the app.</p>
       </div>
 
       <div class="sound-panel">
         <div class="sound-controls">
           <span class="mini-kicker">Now playing</span>
-          <h3>Tap a sound to listen</h3>
+          <h3>Layer a mix and press play</h3>
 
           <p class="sound-label">Mixes</p>
           <div class="mix-grid">
@@ -56,7 +56,7 @@ const catDemo = `${base}/cat-demo/index.html?embed=1`;
         </div>
 
         <div class="sound-pet">
-          <iframe
+          <iframe allowtransparency="true"
             class="cat-frame"
             data-cat-frame="sounds"
             src={catDemo}

@@ -12,7 +12,7 @@ interface Props {
 }
 
 const {
-  title = `${SITE.name} — the free desktop focus cat`,
+  title = `${SITE.name}: the free desktop focus cat`,
   description = SITE.description,
   image = '/screenshots/panel.png',
   noindex = false,
@@ -23,17 +23,28 @@ const ogImage = new URL(`${base}${image}`, Astro.site).toString();
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="midnight">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#fbf6ee" />
+    <meta name="theme-color" content="#07090d" />
+    <script is:inline>
+      try {
+        var savedTheme = localStorage.getItem('openmoka-theme');
+        if (savedTheme === 'paper' || savedTheme === 'midnight' || savedTheme === 'ocean') {
+          document.documentElement.dataset.theme = savedTheme;
+          var color = savedTheme === 'paper' ? '#f8f3ea' : savedTheme === 'ocean' ? '#040b12' : '#07090d';
+          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
+        }
+      } catch (e) {}
+    </script>
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex" />}
-    <link rel="icon" type="image/webp" href={`${base}/assets/mark.webp`} />
-    <link rel="apple-touch-icon" href={`${base}/assets/mark.webp`} />
+    <link rel="icon" type="image/webp" href={`${base}/assets/mark-badge.webp`} />
+    <link rel="icon" type="image/x-icon" href={`${base}/favicon.ico`} sizes="any" />
+    <link rel="apple-touch-icon" sizes="180x180" href={`${base}/apple-touch-icon.png`} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={SITE.name} />
     <meta property="og:title" content={title} />
@@ -63,5 +74,8 @@ const ogImage = new URL(`${base}${image}`, Astro.site).toString();
       <slot />
     </main>
     <Footer />
+    <script>
+      import '../scripts/theme';
+    </script>
   </body>
 </html>

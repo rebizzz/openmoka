@@ -18,10 +18,10 @@ export const SOUNDS: SoundItem[] = [
 ];
 
 export const MIXES: SoundItem[] = [
-  { id: 'window-rain', label: 'Window rain', icon: '<path d="M5 14h9a3 3 0 0 0 .5-5.95A4.5 4.5 0 0 0 6 6.5 3.5 3.5 0 0 0 5 14Z"/><path d="M7 17l-1 3M12 17l-1 3"/>' },
+  { id: 'rainy-night', label: 'Rainy night', icon: '<path d="M5 14h9a3 3 0 0 0 .5-5.95A4.5 4.5 0 0 0 6 6.5 3.5 3.5 0 0 0 5 14Z"/><path d="M7 17l-1 3M12 17l-1 3"/>' },
   { id: 'deep-focus', label: 'Deep focus', icon: '<path d="M3 12c2-5 4-5 6 0s4 5 6 0 4-5 6 0"/>' },
   { id: 'seaside', label: 'Seaside', icon: '<path d="M3 10c2.5-2 4.5-2 7 0s4.5 2 7 0M3 15c2.5-2 4.5-2 7 0s4.5 2 7 0"/><circle cx="18" cy="6" r="2"/>' },
   { id: 'countryside', label: 'Countryside', icon: '<path d="M4 19c0-5 1.5-9 4-12M10 19c0-4 .8-8 2.5-11M15 19c0-3 .5-6 2-9M4 19h16"/>' },
   { id: 'by-fire', label: 'By the fire', icon: '<path d="M12 20c3.5 0 6-2.5 6-6 0-3.5-2.5-5-4.5-9-1 3-2 4.5-3.5 5.5-.8-.8-1.5-1.8-1.5-3.5-1.8 2-2.5 4-2.5 7 0 3.5 2.5 6 6 6Z"/>' },
-  { id: 'evening-field', label: 'Evening field', icon: '<path d="M12 20V8M12 12c-3 0-5-1.5-6-4 3 0 5 1 6 3.5M12 15c3 0 5-1.5 6-4-3 0-5 1-6 3.5M4 20h16"/>' },
+  { id: 'evening-fields', label: 'Evening fields', icon: '<path d="M12 20V8M12 12c-3 0-5-1.5-6-4 3 0 5 1 6 3.5M12 15c3 0 5-1.5 6-4-3 0-5 1-6 3.5M4 20h16"/>' },
 ];

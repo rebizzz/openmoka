@@ -63,33 +63,36 @@ const TRASH_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true">
 
   <section class="hero" id="top">
     <div class="wrap hero-inner">
-      <h1>The cat that <em class="squiggle">keeps you focused.</em></h1>
-      <p class="hero-lead">
-        A small desktop cat that types along with you, runs your focus timer, keeps your task
-        note on the desk and closes distracting tabs while a session is on.
-      </p>
-      <div class="hero-actions">
-        <a class="button big" href={SITE.releases} target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3v11.2l3.6-3.6 1.5 1.5L12 17.2l-5.1-5.1 1.5-1.5L12 14.2V3zm-7 15h14v2H5v-2z"/></svg>
-          Download for free
-        </a>
-        <a class="button ghost" href="#coats">Meet the cats</a>
+      <div class="hero-head">
+        <div class="hero-title">
+          <h1>A small focus timer.<br /><em>A cat on the desk.</em></h1>
+        </div>
+        <div class="hero-side">
+          <p class="hero-lead">
+            OpenMoka is a free, open-source desktop companion for Linux, Windows and macOS. It sits
+            beside you while you work, with a focus timer, task note, ambient sounds and an optional
+            guard that closes distracting tabs. All of it runs locally.
+          </p>
+          <div class="hero-actions">
+            <a class="button big" href={SITE.releases} target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3v11.2l3.6-3.6 1.5 1.5L12 17.2l-5.1-5.1 1.5-1.5L12 14.2V3zm-7 15h14v2H5v-2z"/></svg>
+              Download free
+            </a>
+            <button type="button" class="button ghost" data-hero-play>Play with the live cat</button>
+          </div>
+        </div>
       </div>
 
-      <div class="desk-window" aria-label="OpenMoka desktop preview">
+      <div class="desk-window" role="group" aria-label="OpenMoka desktop preview">
         <div class="menubar">
           <div class="mb-left">
-            <img src={mark} alt="" width="18" height="18" />
+            <span class="mark-badge mb-badge"><img src={mark} alt="" width="18" height="18" /></span>
             <b>OpenMoka</b>
-            <span class="mb-menu">File</span>
-            <span class="mb-menu">Edit</span>
-            <span class="mb-menu">View</span>
-            <span class="mb-menu">Window</span>
-            <span class="mb-menu">Help</span>
+            <span class="mb-menu">LIVE DESK</span>
           </div>
           <div class="mb-right">
             <button type="button" class="mb-mode" data-hero-mode-toggle aria-pressed="false" title="Switch between focus and nap break">
-              Break
+              Nap break
             </button>
             <button type="button" class="mb-timer" data-hero-focus-toggle aria-pressed="true" title="Toggle focus session">
               <i aria-hidden="true"></i><b data-hero-clock>25:00</b>
@@ -125,7 +128,7 @@ const TRASH_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true">
             </button>
           </div>
 
-          <div class="pop-window pop-panel" data-pop="panel" hidden>
+          <div class="pop-window pop-panel" data-pop="panel" role="dialog" aria-label="OpenMoka panel preview" hidden>
             <div class="pop-bar">
               <span class="lights">
                 <button type="button" class="light close" data-pop-close aria-label="Close OpenMoka window"></button>
@@ -136,7 +139,7 @@ const TRASH_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true">
             </div>
             <div class="pop-body shot live">
               <div class="panel-shell" data-panel-shell>
-                <iframe
+                <iframe allowtransparency="true"
                   class="panel-frame"
                   src={`${base}/cat-demo/panel.html?demo=1`}
                   title="Live OpenMoka control panel"
@@ -146,7 +149,7 @@ const TRASH_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true">
             </div>
           </div>
 
-          <div class="pop-window pop-browser" data-pop="browser" hidden>
+          <div class="pop-window pop-browser" data-pop="browser" role="dialog" aria-label="Browser preview" hidden>
             <div class="pop-bar">
               <span class="lights">
                 <button type="button" class="light close" data-pop-close aria-label="Close browser window"></button>
@@ -191,7 +194,7 @@ const TRASH_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true">
             </div>
           </div>
 
-          <div class="pop-window pop-notes" data-pop="notes" hidden>
+          <div class="pop-window pop-notes" data-pop="notes" role="dialog" aria-label="Notes preview" hidden>
             <div class="pop-bar">
               <span class="lights">
                 <button type="button" class="light close" data-pop-close aria-label="Close notes window"></button>
@@ -213,9 +216,9 @@ const TRASH_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true">
           </div>
 
           <div class="hero-guard-toast" data-hero-guard-toast role="status" aria-live="polite" hidden>Tab closed. Back to focus.</div>
-          <div class="hero-bubble" data-hero-bubble role="status" aria-live="polite">Ready when you are.</div>
+          <div class="hero-bubble" data-hero-bubble role="status" aria-live="polite">Click the clock or give me a pat.</div>
           <div class="hero-pet">
-            <iframe
+            <iframe allowtransparency="true"
               class="cat-frame"
               data-cat-frame="hero"
               src={catDemo}
@@ -257,6 +260,6 @@ const TRASH_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true">
         </button>
       </div>
 
-      <p class="hero-note"><b>Free forever.</b> No account, no telemetry, no license key.</p>
+      <p class="hero-note"><b>Free and open source.</b> AGPL-3.0-only · No account · No telemetry · Local-first.</p>
     </div>
   </section>

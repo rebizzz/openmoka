@@ -1,14 +1,16 @@
-import { initAmbientMixer } from './ambient-mixer';
-import { initDesktopPreview } from './desktop-preview';
 import { initCatFrames } from './frames';
 import { initAccordions, initScrollReveals } from './motion';
-import { initSwatDemo } from './swat-demo';
-import { initSubpageWidgets } from './timer-widget';
+import { initDemoPanelLinks } from './paneldemo';
+import { initDesktopPreview } from './deskpreview';
+import { initAmbientMixer } from './soundmixer';
+import { initSwatDemo } from './swatdemo';
+import { initSubpageWidgets } from './timerwidget';
 
 const frames = initCatFrames();
 initDesktopPreview(frames);
 initSwatDemo(frames);
 initAmbientMixer(frames.catFrames);
 initSubpageWidgets(frames.catFrames);
+initDemoPanelLinks();
 initScrollReveals();
 initAccordions();

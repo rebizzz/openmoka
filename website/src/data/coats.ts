@@ -10,7 +10,7 @@ export const COATS: Coat[] = [
     id: 'calico',
     name: 'Calico',
     image: 'calico.webp',
-    blurb: 'Patchwork orange, ink and cream — the default desk supervisor.',
+    blurb: 'Patchwork orange, ink and cream: the default desk supervisor.',
   },
   {
     id: 'black',

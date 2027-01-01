@@ -77,7 +77,7 @@ export const TOPICS: Topic[] = [
   {
     slug: 'routines',
     label: 'Routines',
-    summary: 'Building repeatable morning starts, afternoon resets, and end-of-day check-ins.',
+    summary: 'Simple routines for starting work, taking breaks and wrapping up.',
     guides: [
       {
         title: 'Keyboard shortcuts for faster blocks',
@@ -114,8 +114,8 @@ export const TOPICS: Topic[] = [
     summary: 'Customizing coats, hats, glasses, neckwear, keyboard themes, mouse styles, and clock faces.',
     guides: [
       {
-        title: 'Ten coats and full wardrobe',
-        summary: 'Every coat and accessory is bundled locally with zero paid packs.',
+        title: 'Coats and wardrobe options',
+        summary: 'Coats and accessories are bundled locally with no paid packs.',
         href: '/#coats',
       },
       {

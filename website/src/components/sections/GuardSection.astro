@@ -8,10 +8,10 @@ const catDemo = `${base}/cat-demo/index.html?embed=1`;
     <div class="wrap swat-wrap">
       <div class="swat-copy">
         <span class="kicker">Focus guard</span>
-        <h2>No scrolling. <em>The tab closes.</em></h2>
+        <h2>A small nudge <em>when you drift.</em></h2>
         <p>
-          While a focus session runs, OpenMoka checks the site in your active browser tab. If it is on
-          your distraction list, the cat reaches over and closes it. You can pick how much warning you get.
+          During a focus session OpenMoka checks the active browser tab. If you open a site from your
+          distraction list, the cat reaches over to close the tab. You choose how much warning to get first.
         </p>
         <div class="guard-modes" role="group" aria-label="Focus guard mode">
           <button type="button" data-guard-mode="gentle" aria-pressed="false"><b>Gentle</b><span>Catches your eye and leaves the tab open.</span></button>
@@ -65,7 +65,7 @@ const catDemo = `${base}/cat-demo/index.html?embed=1`;
         <div class="swat-bubble" data-swat-bubble role="status" aria-live="polite">No scrolling.</div>
         <div class="swat-toast" data-swat-toast role="status" aria-live="polite">Tab closed. Back to focus.</div>
         <div class="swat-pet">
-          <iframe
+          <iframe allowtransparency="true"
             class="cat-frame"
             data-cat-frame="guard"
             src={catDemo}

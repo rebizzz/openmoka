@@ -5,9 +5,9 @@ import { base } from '../../data/site';
   <section class="section features" id="features">
     <div class="wrap">
       <div class="section-head center">
-        <span class="kicker">Inside the app</span>
-        <h2>Everything you need <em>on one desk.</em></h2>
-        <p>No extra dashboard to check. The timer, task note, to-dos and presets live in one panel next to the cat.</p>
+        <span class="kicker">The panel</span>
+        <h2>A small panel <em>for the session.</em></h2>
+        <p>Timer, task note, to-dos, sound mixer and guard controls sit together in this live panel. You can try it here.</p>
       </div>
 
       <div class="panel-showcase">
@@ -17,19 +17,19 @@ import { base } from '../../data/site';
             <span>OpenMoka</span>
           </div>
           <div class="shot-body panel-shell" data-panel-shell>
-            <iframe
+            <iframe allowtransparency="true"
               class="panel-frame"
               data-showcase-panel-frame
               src={`${base}/cat-demo/panel.html?demo=1&page=timer`}
-              title="Live OpenMoka panel — click the sidebar to switch pages"
+              title="Live OpenMoka panel: click the sidebar to switch pages"
               loading="lazy"
             ></iframe>
           </div>
         </div>
         <div class="feature-copy">
           <span class="kicker">Live panel</span>
-          <h3>One panel for the whole session.</h3>
-          <p>This is the real panel, running live. Jump straight to a tab below or click around inside.</p>
+          <h3>Tools for a focus session.</h3>
+          <p>This is the actual panel, running live. Jump between tabs below or click around inside.</p>
           <div class="panel-jumps" role="group" aria-label="Jump to panel page">
             <button type="button" data-panel-jump="timer" aria-pressed="true">Timer</button>
             <button type="button" data-panel-jump="stats" aria-pressed="false">Stats</button>
@@ -69,15 +69,15 @@ import { base } from '../../data/site';
             </div>
           </div>
           <div class="feature-card-copy">
-            <h3>Your task stays by the cat.</h3>
-            <p>A little sticky note shows what you are working on while the timer runs. Pick a color and style in the panel, or mark it done when you finish.</p>
+            <h3>A note that stays in sight.</h3>
+            <p>Keep the current task pinned beside the cat while the timer runs. Restyle it in the panel or tick it off when it is done.</p>
           </div>
         </article>
 
         <article class="feature-card list-card">
           <div class="feature-card-copy">
-            <h3>Also on the desk.</h3>
-            <p>Small things that make a long session easier.</p>
+            <h3>A few extra details.</h3>
+            <p>Small touches that can make longer sessions easier.</p>
           </div>
           <ul class="check-grid">
             <li>Typing cat with key sounds</li>

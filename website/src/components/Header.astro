@@ -18,7 +18,7 @@ const isCurrent = (match: string): boolean => !match.includes('#') && pathname =
 <header class="site-header">
   <div class="wrap bar">
     <a class="brand" href={url('/')} aria-label={`${SITE.name} home`}>
-      <img src={`${base}/assets/mark.webp`} alt="" width="42" height="42" />
+      <span class="mark-badge"><img src={`${base}/assets/mark.webp`} alt="" width="42" height="42" /></span>
       {SITE.name}
     </a>
     <nav class="nav" aria-label="Main navigation">
@@ -29,7 +29,36 @@ const isCurrent = (match: string): boolean => !match.includes('#') && pathname =
       ))}
     </nav>
     <div class="hdr-right">
-      <a class="mini" href={url('/download/')}>Download free</a>
+      <a class="gh-star header-star" href={SITE.repo} target="_blank" rel="noopener noreferrer" aria-label="Star OpenMoka on GitHub" title="Star OpenMoka on GitHub">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.2.8-.6v-2c-3.3.7-4-1.4-4-1.4-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.4-5.5-6a4.7 4.7 0 0 1 1.2-3.2 4.4 4.4 0 0 1 .1-3.2s1-.3 3.3 1.2a11.3 11.3 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2a4.4 4.4 0 0 1 .1 3.2 4.7 4.7 0 0 1 1.2 3.2c0 4.6-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .4.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>
+        <svg class="gh-star-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9L12 2.6Z"/></svg>
+        <span class="gh-star-label">Star</span>
+      </a>
+      <div class="theme-switch" data-theme-picker>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-haspopup="listbox" aria-expanded="false" aria-label="Change color theme">
+          <span class="theme-dot" aria-hidden="true"></span>
+          <span data-theme-label>Midnight</span>
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="theme-menu" data-theme-menu role="listbox" aria-label="Color theme" hidden>
+          <button type="button" class="theme-option" data-set-theme="midnight" role="option" aria-selected="true">
+            <i class="theme-swatch swatch-midnight" aria-hidden="true"></i>
+            <span><b>Midnight</b><small>Dark studio</small></span>
+          </button>
+          <button type="button" class="theme-option" data-set-theme="paper" role="option" aria-selected="false">
+            <i class="theme-swatch swatch-paper" aria-hidden="true"></i>
+            <span><b>Paper</b><small>Warm editorial</small></span>
+          </button>
+          <button type="button" class="theme-option" data-set-theme="ocean" role="option" aria-selected="false">
+            <i class="theme-swatch swatch-ocean" aria-hidden="true"></i>
+            <span><b>Ocean</b><small>Cool blue studio</small></span>
+          </button>
+        </div>
+      </div>
+      <a class="mini" href={url('/download/')}>
+        <span class="mini-label-full">Download free</span>
+        <span class="mini-label-short">Download</span>
+      </a>
       <details class="mob-menu">
         <summary aria-label="Open menu">☰</summary>
         <nav class="mob-drawer" aria-label="Mobile navigation">
@@ -43,3 +72,23 @@ const isCurrent = (match: string): boolean => !match.includes('#') && pathname =
     </div>
   </div>
 </header>
+
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>('.mob-menu');
+  if (menu) {
+    const summary = menu.querySelector<HTMLElement>('summary');
+    const closeMenu = () => {
+      menu.open = false;
+    };
+    menu.querySelectorAll('.mob-drawer a').forEach((link) => link.addEventListener('click', closeMenu));
+    document.addEventListener('pointerdown', (event) => {
+      if (menu.open && !menu.contains(event.target as Node)) closeMenu();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menu.open) {
+        closeMenu();
+        summary?.focus();
+      }
+    });
+  }
+</script>

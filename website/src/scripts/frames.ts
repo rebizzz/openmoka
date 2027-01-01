@@ -54,6 +54,7 @@ export function initCatFrames(): CatFramesHandle {
     const style = doc.createElement('style');
     style.id = 'site-frame-style';
     style.textContent = `
+      html { color-scheme: light !important; }
       html, body { background: transparent !important; overflow: hidden !important; }
       .app {
         padding: 0 !important; min-height: 0 !important; max-width: none !important;
@@ -70,6 +71,32 @@ export function initCatFrames(): CatFramesHandle {
     return true;
   }
 
+  function lockCatTimer(frame: HTMLIFrameElement): void {
+    if (frame === heroFrame) return;
+    const doc = frame.contentDocument;
+    if (!doc?.documentElement || doc.documentElement.dataset.timerLocked === '1') return;
+    doc.documentElement.dataset.timerLocked = '1';
+    const clockSelector = '#tomato, #clock, #clockText, #clockBar';
+    const blockClock = (event: Event) => {
+      const target = event.target as Element | null;
+      if (!target?.closest(clockSelector)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    doc.addEventListener('pointerdown', blockClock, true);
+    doc.addEventListener('wheel', blockClock, { capture: true, passive: false });
+    doc.addEventListener('dblclick', blockClock, true);
+    doc.addEventListener(
+      'keydown',
+      (event: KeyboardEvent) => {
+        if (event.code !== 'Space') return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      },
+      true
+    );
+  }
+
   function setupCatFrame(frame: HTMLIFrameElement) {
     frame.setAttribute('scrolling', 'no');
     const markReady = () => {
@@ -78,10 +105,12 @@ export function initCatFrames(): CatFramesHandle {
     const start = () => {
       const doc = frame.contentDocument;
       if (doc?.head) injectFrameStyle(frame);
+      lockCatTimer(frame);
       if (!doc?.querySelector('#cat')) return;
       const deadline = performance.now() + 5000;
       const waitForCat = () => {
         injectFrameStyle(frame);
+        lockCatTimer(frame);
         if (catWindow(frame)?.PC) {
           syncFrame(frame);
           markReady();
@@ -172,37 +201,64 @@ export function initCatFrames(): CatFramesHandle {
   const typeLabel = $<HTMLElement>('[data-type-label]');
   let typingOn = false;
 
+  const isEditableTarget = (target: EventTarget | null): boolean => {
+    const el = target as HTMLElement | null;
+    if (!el || typeof el.tagName !== 'string') return false;
+    if (el.isContentEditable) return true;
+    return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT';
+  };
+
   function setTyping(on: boolean) {
     typingOn = on;
     typeToggle?.setAttribute('aria-pressed', String(on));
     if (typeLabel) {
       typeLabel.textContent = on
-        ? 'Listening… type anywhere (Esc to stop)'
+        ? 'Listening. Type anywhere (Esc to stop)'
         : 'Click here, then type to play';
     }
   }
 
-  typeToggle?.addEventListener('click', () => setTyping(!typingOn));
-
-  window.addEventListener('keydown', (event) => {
+  function handleTypingKey(event: KeyboardEvent, fromIframe: boolean): void {
     if (!typingOn) return;
     if (event.key === 'Escape') {
+      if (fromIframe) event.preventDefault();
       setTyping(false);
       return;
     }
-    if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab', 'ContextMenu'].includes(event.key)) {
-      return;
+    if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!fromIframe && isEditableTarget(event.target)) return;
+    let code = '';
+    if (event.key === 'Backspace') {
+      code = 'Backspace';
+    } else if (event.key.length === 1) {
+      code =
+        event.code ||
+        (event.key === ' '
+          ? 'Space'
+          : /^[a-z]$/i.test(event.key)
+            ? `Key${event.key.toUpperCase()}`
+            : event.key);
     }
+    if (!code) return;
     event.preventDefault();
-    const code =
-      event.code ||
-      (event.key === ' '
-        ? 'Space'
-        : event.key.length === 1
-          ? `Key${event.key.toUpperCase()}`
-          : event.key);
+    if (fromIframe) {
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+    }
     catWindow(heroFrame)?.PC?.key?.(code);
-  });
+  }
+
+  const bindTypingWindow = (): void => {
+    const doc = heroFrame?.contentDocument;
+    if (!doc?.documentElement || doc.documentElement.dataset.typingBound === '1') return;
+    doc.documentElement.dataset.typingBound = '1';
+    doc.addEventListener('keydown', (event) => handleTypingKey(event, true), true);
+  };
+
+  typeToggle?.addEventListener('click', () => setTyping(!typingOn));
+  window.addEventListener('keydown', (event) => handleTypingKey(event, false));
+  heroFrame?.addEventListener('load', bindTypingWindow);
+  bindTypingWindow();
 
   document.addEventListener('pointerdown', (event) => {
     if (!typingOn) return;

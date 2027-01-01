@@ -5,7 +5,7 @@ The landing site lives next to the app so downloads, screenshots and feature cop
 ## Stack
 
 - [Astro](https://astro.build/) with plain HTML/CSS and a small vanilla TypeScript enhancement script.
-- Static output in `website/dist` — deploy anywhere, no server runtime.
+- Static output in `website/dist`: deploy anywhere, no server runtime.
 - No trackers, remote fonts or analytics.
 
 ## Development
@@ -37,9 +37,10 @@ The output is static HTML, CSS, JS and assets under `website/dist/`.
 website/
 ├── public/
 │   ├── assets/         # app mark, cat coat art and accessory icons
-│   ├── cat-demo/       # built app frontend (live cat + live panel demo)
+│   ├── cat-demo/       # generated app frontend (live cat + live panel demo)
 │   ├── fonts/          # bundled Fredoka + Nunito variable fonts
 │   ├── screenshots/    # social preview screenshot of the real app
+│   ├── apple-touch-icon.png
 │   └── robots.txt
 ├── src/
 │   ├── components/     # header, footer
@@ -64,23 +65,17 @@ static screenshots:
 - Focus Guard swat demo driven by the app's own `PC.swat` / `PC.armOut` / `PC.armIn` path.
 - Ambient sound mixer that plays the bundled recordings plus local noise layers.
 
-The browser demo bundle in `website/public/cat-demo/` is copied from the app's production
-`dist/`. After changing app frontend code, rebuild and copy it again:
-
-```bash
-bun run build
-rm -rf website/public/cat-demo && mkdir -p website/public/cat-demo
-cp -a dist/. website/public/cat-demo/
-```
+`bun run build` and `bun run dev` run `scripts/syncdemo.ts`, which rebuilds the root
+frontend with `bun run build` and copies the fresh `dist/` into `website/public/cat-demo/`.
 
 The panel supports a browser preview mode at `cat-demo/panel.html?demo=1` (optionally
 `&page=stats`) so the website can embed the real interactive panel without Tauri.
 
 ## Deploying
 
-`.github/workflows/website.yml` builds and deploys `website/dist` to GitHub Pages only
-when files under `website/**` (or the workflow itself) change. A blog or copy edit does not
-rebuild the desktop app; the desktop release workflow does not rebuild the website.
+`.github/workflows/website.yml` builds and deploys `website/dist` to GitHub Pages when
+website, shared frontend source, or build-script files change. The desktop release workflow
+does not rebuild the website.
 
 ## Content rules
 

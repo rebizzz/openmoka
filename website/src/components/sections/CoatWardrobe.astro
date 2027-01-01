@@ -17,14 +17,14 @@ const isPressed = (slot: string, value: string): boolean => {
   <section class="section coats" id="coats">
     <div class="wrap">
       <div class="section-head center">
-        <span class="kicker">Coats &amp; wardrobe</span>
-        <h2><span class="h1a">Ten coats.</span> <em>One very good cat.</em></h2>
-        <p>Pick a coat, then dress your cat up. Hats, glasses, neckwear, keyboards, mice and clocks all work on the live cat below.</p>
+        <span class="kicker">Wardrobe</span>
+        <h2><span class="h1a">Choose a coat</span> <em>and a few extras.</em></h2>
+        <p>Pick a coat, then add a hat, glasses, a collar or matching desk gear. The preview updates as you click.</p>
       </div>
 
       <div class="coatstage">
         <div class="cstage" data-coat-stage>
-          <iframe
+          <iframe allowtransparency="true"
             class="cat-frame coat-frame"
             data-cat-frame="coat"
             src={catDemo}
