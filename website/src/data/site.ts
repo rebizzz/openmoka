@@ -6,6 +6,7 @@ export const SITE = {
   releases: 'https://github.com/rebizzz/openmoka/releases/latest',
   issues: 'https://github.com/rebizzz/openmoka/issues/new/choose',
   license: 'https://github.com/rebizzz/openmoka/blob/main/LICENSE',
+  email: 'guardiansofspartax@gmail.com',
 };
 
 export const base = import.meta.env.BASE_URL.replace(/\/$/, '');

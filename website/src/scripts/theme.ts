@@ -64,13 +64,20 @@ function syncPanelThemes(theme: ThemeName): void {
   });
 }
 
-function closeMenus(): void {
+function closeMenus(focusToggle = false): void {
+  let openToggle: HTMLButtonElement | null = null;
   document.querySelectorAll<HTMLElement>('[data-theme-menu]').forEach((menu) => {
+    if (!menu.hidden) {
+      openToggle = menu
+        .closest<HTMLElement>('[data-theme-picker]')
+        ?.querySelector<HTMLButtonElement>('[data-theme-toggle]') ?? null;
+    }
     menu.hidden = true;
   });
   document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((button) => {
     button.setAttribute('aria-expanded', 'false');
   });
+  if (focusToggle) openToggle?.focus();
 }
 
 function applyTheme(theme: ThemeName): void {
@@ -96,17 +103,27 @@ function initTheme(): void {
   applyTheme(isTheme(saved) ? saved : 'midnight');
 
   document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((toggle) => {
+    const openMenu = (): void => {
+      const picker = toggle.closest<HTMLElement>('[data-theme-picker]');
+      const menu = picker?.querySelector<HTMLElement>('[data-theme-menu]');
+      if (!menu) return;
+      closeMenus();
+      menu.hidden = false;
+      toggle.setAttribute('aria-expanded', 'true');
+      menu.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus();
+    };
     toggle.addEventListener('click', (event) => {
       event.stopPropagation();
       const picker = toggle.closest<HTMLElement>('[data-theme-picker]');
       const menu = picker?.querySelector<HTMLElement>('[data-theme-menu]');
       if (!menu) return;
-      const willOpen = menu.hidden;
-      closeMenus();
-      menu.hidden = !willOpen;
-      toggle.setAttribute('aria-expanded', String(willOpen));
-      if (willOpen) {
-        menu.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus();
+      if (menu.hidden) openMenu();
+      else closeMenus();
+    });
+    toggle.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        openMenu();
       }
     });
   });
@@ -116,11 +133,26 @@ function initTheme(): void {
       const value = option.dataset.setTheme ?? null;
       if (!isTheme(value)) return;
       applyTheme(value);
-      closeMenus();
+      closeMenus(true);
       try {
         localStorage.setItem(STORAGE_KEY, value);
       } catch {
         // Private mode: theme still applies for this page view.
+      }
+    });
+    option.addEventListener('keydown', (event) => {
+      const menu = option.closest<HTMLElement>('[data-theme-menu]');
+      if (!menu) return;
+      const options = Array.from(menu.querySelectorAll<HTMLButtonElement>('[data-set-theme]'));
+      const index = options.indexOf(option);
+      let next = -1;
+      if (event.key === 'ArrowDown') next = (index + 1) % options.length;
+      else if (event.key === 'ArrowUp') next = (index - 1 + options.length) % options.length;
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = options.length - 1;
+      if (next >= 0) {
+        event.preventDefault();
+        options[next]?.focus();
       }
     });
   });
@@ -130,7 +162,9 @@ function initTheme(): void {
     if (!target?.closest('[data-theme-picker]')) closeMenus();
   });
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') closeMenus();
+    if (event.key === 'Escape' && document.querySelector('[data-theme-menu]:not([hidden])')) {
+      closeMenus(true);
+    }
   });
 }
 

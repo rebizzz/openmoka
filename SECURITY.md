@@ -32,4 +32,6 @@ If you discover a security issue (for example, arbitrary command execution, IPC 
 
   https://github.com/rebizzz/openmoka/security/advisories
 
+For complaints, takedown requests, license questions, or anything that needs a direct reply, contact the maintainer at **guardiansofspartax@gmail.com**.
+
 For license compliance or corresponding-source requests under **AGPL-3.0-only**, see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).

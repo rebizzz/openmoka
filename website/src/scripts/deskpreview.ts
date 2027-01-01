@@ -10,6 +10,8 @@ import { initPanelJumps, initPanelScaling } from './deskpanels';
 import { createHeroDeskState, HERO_BREAK_SECS, HERO_FOCUS_SECS, isHeroGuardActive } from './deskstate';
 
 export function initDesktopPreview(frames: CatFramesHandle): void {
+  const deskWindow = $<HTMLElement>('.desk-window');
+  if (!deskWindow) return;
   const guardToggle = $<HTMLButtonElement>('[data-guard-toggle]');
   const guardStateLabel = $<HTMLElement>('[data-guard-state]');
   const focusToggle = $<HTMLButtonElement>('[data-hero-focus-toggle]');
@@ -19,7 +21,6 @@ export function initDesktopPreview(frames: CatFramesHandle): void {
   const heroBubbleEl = $<HTMLElement>('[data-hero-bubble]');
   const heroGuardToast = $<HTMLElement>('[data-hero-guard-toast]');
   const deskScene = $<HTMLElement>('.desk-scene');
-  const deskWindow = $<HTMLElement>('.desk-window');
   const heroPlay = $<HTMLButtonElement>('[data-hero-play]');
   const browserPop = $<HTMLElement>('[data-pop="browser"]');
   const heroArmSvg = document.querySelector<SVGSVGElement>('[data-hero-arm]');

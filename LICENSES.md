@@ -19,7 +19,7 @@ All original OpenMoka artwork is **AGPL-3.0-only** and lives with its notice:
 | Assets | Location | Notice |
 | --- | --- | --- |
 | Cat rig, desk, wardrobe, nap/basket SVG models | `src/cat/models/` | [src/cat/models/LICENSE.txt](src/cat/models/LICENSE.txt) |
-| Catnip overlays and face art | `src/cat/nip-art.ts` | [LICENSE](LICENSE) |
+| Catnip overlays and face art | `src/cat/nipArt.ts` | [LICENSE](LICENSE) |
 | Inline UI, wardrobe and desk SVG art | `src/cat/desk.ts`, `src/panel/data/assets.ts`, `src/panel/view/` | [LICENSE](LICENSE) |
 | Coat preview renders | `public/coats/`, `public/cat.webp` | [public/coats/LICENSE.txt](public/coats/LICENSE.txt) |
 | Custom cursor SVGs | `public/cursors/` | [public/cursors/LICENSE.txt](public/cursors/LICENSE.txt) |

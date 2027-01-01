@@ -71,3 +71,5 @@ On Wayland, global typing mirroring needs `input` group access. See [SECURITY.md
 ## Credits
 
 Source code and original artwork are licensed under AGPL-3.0-only. See [LICENSE](LICENSE), [NOTICE](NOTICE), and [LICENSES.md](LICENSES.md) for the full asset and third-party license index. Bundled keyboard and ambient sounds are CC0 1.0.
+
+Questions, complaints, or takedown requests: **guardiansofspartax@gmail.com**.

@@ -19,7 +19,7 @@ Original OpenMoka artwork is part of the source tree under AGPL-3.0-only:
 
 - Cat rig, nap/basket and shared SVG models: src/cat/models/ (see
   src/cat/models/LICENSE.txt).
-- Catnip overlays and face art: src/cat/nip-art.ts.
+- Catnip overlays and face art: src/cat/nipArt.ts.
 - Cat coat preview renders: public/coats/ and public/cat.webp (see
   public/coats/LICENSE.txt).
 - Cursor SVGs: public/cursors/ (see public/cursors/LICENSE.txt).

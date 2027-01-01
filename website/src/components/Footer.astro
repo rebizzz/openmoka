@@ -42,13 +42,14 @@ const year = new Date().getFullYear();
           <a href={`${SITE.repo}#readme`} target="_blank" rel="noopener noreferrer">Build from source</a>
           <a href={url('/privacy/')}>Privacy</a>
           <a href={url('/terms/')}>Terms &amp; license</a>
+          <a href={`mailto:${SITE.email}`}>Contact</a>
         </div>
       </details>
     </div>
   </div>
   <div class="wrap footer-bottom">
     <span>© {year} OpenMoka Contributors · AGPL-3.0-only · Free and open source</span>
-    <span>Local-first · No account · No telemetry</span>
+    <span>Local-first · No account · Contact: <a href={`mailto:${SITE.email}`}>{SITE.email}</a></span>
   </div>
 </footer>
 
